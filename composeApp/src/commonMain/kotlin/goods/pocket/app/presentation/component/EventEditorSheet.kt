@@ -89,14 +89,14 @@ fun EventEditorSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
         contentColor = Color(0xFF202838),
-        scrimColor = Color.Black.copy(alpha = 0.48f),
+        scrimColor = Color.Black.copy(alpha = 0.55f),
         tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
             Modifier.fillMaxWidth().height(
                 availableHeight.coerceAtMost(438.dp),
-            ).navigationBarsPadding(),
+            ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = 79.dp)) {
                 Box(
@@ -112,7 +112,7 @@ fun EventEditorSheet(
                     ).padding(start = 20.dp, end = 58.dp, top = 35.dp),
                     fontSize = 22.sp,
                     lineHeight = 27.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                 )
                 val closeLabel = tr(Res.string.action_close)
                 IconButton(
@@ -131,7 +131,6 @@ fun EventEditorSheet(
                 ).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(15.dp),
             ) {
-                FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
                 EditorField(
                     draft.title,
                     tr(Res.string.field_title),
@@ -140,6 +139,7 @@ fun EventEditorSheet(
                             draft.copy(title = it)
                     },
                     outlineColor = Color(0xFFDFDFE5),
+                    inputFontSize = 13.sp,
                 )
                 EditorField(
                     draft.targetDate,
@@ -149,6 +149,7 @@ fun EventEditorSheet(
                             draft.copy(targetDate = it)
                     },
                     outlineColor = Color(0xFFDFDFE5),
+                    inputFontSize = 13.sp,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -215,6 +216,7 @@ fun EventEditorSheet(
                     }
                 }
             }
+            FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Button(
                 onClick = { onSave(draft.title, draft.targetDate, draft.eventType) },
                 enabled = draft.canSubmit && !commandState.isRunning,

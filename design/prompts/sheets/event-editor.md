@@ -59,3 +59,16 @@ No photos, memo, location, delete action, tabs or calendar popup.
 - These sampled geometry bounds are within 1px; they do not certify every
   glyph, antialiased edge or surface pixel. Device-visible storage failure
   injection remains outside this pass; existing device records were untouched.
+
+## November 29 simulator verification
+
+- The iPhone 16 editor and reference both start at y414 in 393×852 captures.
+  The save button fill spans y752–793 with the keyboard closed. With the
+  Korean software keyboard open, the gap below the button measures 24px.
+- Blank title and date each disable save. Cancelling restores the original
+  detail. A failed SQLite update in the isolated simulator app leaves the
+  draft visible, with retry above the save button. Retry updates the same
+  event. Relaunching the app shows the saved title and type, original date,
+  linked reservation, location and memo.
+- Comparison and failure-state captures are in
+  `build/visual-comparison/event-editor-review/`. Visual approval is pending.

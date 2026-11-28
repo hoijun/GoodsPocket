@@ -1,0 +1,75 @@
+package goods.pocket.app.presentation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.RESERVED_COLLECTION_CATEGORY_CODE
+import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.state.CommandState
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ReservedEditorFeedbackTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun editingMemoKeepsCategoryCodeAndShowsRetryWithoutScrolling() {
+        val entry = CollectionEntry(
+            id = "reserved-1",
+            name = "키링",
+            category = RESERVED_COLLECTION_CATEGORY_CODE,
+            status = CollectionEntryStatus.RESERVED,
+            reservationStore = "예약처",
+            releaseDate = "2027-01-10",
+            createdAt = "2026-11-29",
+            updatedAt = "2026-11-29",
+        )
+        val command = mutableStateOf(CommandState())
+        var submittedCategory: String? = null
+        var submittedNote: String? = null
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    CollectionEntryEditorSheet(
+                        entry = entry,
+                        commandState = command.value,
+                        onDismiss = {},
+                        onSave = { _, category, _, _, _, _, _, _, note ->
+                            submittedCategory = category
+                            submittedNote = note
+                            command.value = CommandState(hasFailure = true)
+                        },
+                    )
+                }
+            }
+        }
+
+        val category = compose.onNodeWithContentDescription("카테고리")
+        category.assertTextEquals("예약 굿즈")
+        compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("배송 확인")
+        val save = compose.onNodeWithText("변경사항 저장")
+        save.performClick()
+        compose.onNodeWithText("다시 시도").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(RESERVED_COLLECTION_CATEGORY_CODE, submittedCategory)
+            assertEquals("배송 확인", submittedNote)
+        }
+
+        category.performScrollTo().performTextReplacement("아크릴")
+        save.performClick()
+        compose.runOnIdle { assertEquals("아크릴", submittedCategory) }
+    }
+}

@@ -48,10 +48,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.presentation.i18n.localizedCategory
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
@@ -119,7 +121,7 @@ fun CollectionEntryEditorSheet(
         Column(
             Modifier.fillMaxWidth().height(
                 availableHeight.coerceAtMost(648.dp),
-            ).navigationBarsPadding(),
+            ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                 Box(
@@ -156,15 +158,19 @@ fun CollectionEntryEditorSheet(
                 ).padding(start = 20.dp, end = 20.dp, top = 1.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp),
             ) {
-                FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
                 EditorField(draft.name, tr(Res.string.quick_add_item_name), {
                     draft =
                         draft.copy(name = it)
                 })
-                EditorField(draft.category, tr(Res.string.field_category), {
-                    draft =
-                        draft.copy(category = it)
-                })
+                val originalLabel = entry.localizedCategory()
+                EditorField(
+                    value = if (draft.category == entry.category) originalLabel else draft.category,
+                    label = tr(Res.string.field_category),
+                    onValueChange = { label ->
+                        val category = if (label == originalLabel) entry.category else label
+                        draft = draft.copy(category = category)
+                    },
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     EditorLabel(tr(Res.string.field_status))
                     Row(
@@ -174,6 +180,7 @@ fun CollectionEntryEditorSheet(
                             RoundedCornerShape(8.dp),
                         )
                             .padding(2.dp).selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         editableCollectionStatuses(entry.status).forEach { status ->
                             val selected = draft.status == status
@@ -236,6 +243,7 @@ fun CollectionEntryEditorSheet(
                     draft = draft.copy(note = it)
                 }, multiline = true)
             }
+            FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Button(
                 onClick = {
                     onSave(
@@ -251,7 +259,7 @@ fun CollectionEntryEditorSheet(
                 modifier = Modifier.fillMaxWidth().padding(
                     start = 20.dp,
                     end = 20.dp,
-                    top = 8.dp,
+                    top = 5.dp,
                     bottom = 11.dp,
                 ).heightIn(min = 42.dp),
                 shape = RoundedCornerShape(8.dp),
@@ -290,6 +298,7 @@ internal fun EditorField(
     onValueChange: (String) -> Unit,
     multiline: Boolean = false,
     outlineColor: Color = EditorOutline,
+    inputFontSize: TextUnit = 14.sp,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EditorLabel(label)
@@ -304,7 +313,7 @@ internal fun EditorField(
             singleLine = !multiline,
             textStyle = TextStyle(
                 color = EditorInk,
-                fontSize = 14.sp,
+                fontSize = inputFontSize,
                 lineHeight = 18.sp,
                 letterSpacing = 0.sp,
                 fontWeight = FontWeight.Medium,
