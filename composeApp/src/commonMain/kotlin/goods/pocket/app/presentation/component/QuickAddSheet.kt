@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.domain.collection.CollectionEntryStatus
@@ -63,6 +64,7 @@ fun QuickAddSheet(
     var event by rememberSaveable(stateSaver = EventDraftSaver) { mutableStateOf(EventDraft()) }
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY
     QuickAddReferenceSheet(
+        fieldSpacing = if (isCollection && !entry.isReserved) 10.dp else 9.dp,
         canSubmit =
         !commandState.isRunning && if (isCollection) entry.canSubmit else event.canSubmit,
         onDismiss = onDismiss,
@@ -114,7 +116,7 @@ fun QuickAddSheet(
                     CollectionEntryStatus.PLANNED_CLEANUP,
                 )
             Column(
-                Modifier.padding(bottom = 4.dp),
+                Modifier.padding(bottom = if (entry.isReserved) 2.dp else 4.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 Text(
@@ -161,7 +163,7 @@ fun QuickAddSheet(
                             entry.copy(purchaseStore = it)
                         }
                 },
-                minHeight = 44.dp,
+                minHeight = if (entry.isReserved) 42.dp else 44.dp,
             )
             if (entry.isReserved) {
                 QuickAddField(entry.releaseDate, tr(Res.string.quick_add_release_date), {
@@ -187,6 +189,7 @@ fun QuickAddSheet(
                     tr(Res.string.quick_add_event_type),
                     color = Color(0xFF8A8F9B),
                     fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
                     lineHeight = 14.sp,
                 )
                 QuickAddSegments(

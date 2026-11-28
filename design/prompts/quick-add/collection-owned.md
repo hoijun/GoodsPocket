@@ -28,3 +28,5 @@ reference it retracted that conclusion and identified smaller text/icon sizing.
 Geometry decisions use the normalized local captures rather than that initial
 review. Header 22sp, segment labels 14sp, input text 15sp, save label 18sp are the
 subsequent typography pass. Global pixel-perfect approval remains outstanding.
+
+During the iPhone 16 owned-form review, the 18sp save label rendered wider and higher than the reference. The shared footer now uses 15sp text with a 20sp line height, keeping its original minimum button height. The close glyph uses a 20dp vector inside the existing IconButton touch target. The header minimum height is 73dp.

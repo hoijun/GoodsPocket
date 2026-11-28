@@ -66,6 +66,7 @@ private val QuickAddOrange = Color(0xFFFF7445)
 @Composable
 internal fun QuickAddReferenceSheet(
     canSubmit: Boolean,
+    fieldSpacing: Dp,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -89,9 +90,9 @@ internal fun QuickAddReferenceSheet(
         Column(
             Modifier.fillMaxWidth().height(
                 availableHeight.coerceAtMost(648.dp),
-            ).navigationBarsPadding(),
+            ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
         ) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 73.dp)) {
                 Box(
                     Modifier.align(Alignment.TopCenter).padding(top = 11.dp)
                         .width(
@@ -111,18 +112,18 @@ internal fun QuickAddReferenceSheet(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 5.dp, top = 10.dp).semantics {
+                        .padding(end = 5.dp, top = 12.dp).semantics {
                             contentDescription = closeLabel
                         },
                 ) {
-                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(22.dp), tint = QuickAddMuted)
+                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = QuickAddMuted)
                 }
             }
             Column(
                 modifier = Modifier.weight(
                     1f,
                 ).verticalScroll(rememberScrollState()).padding(horizontal = 19.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(fieldSpacing),
                 content = content,
             )
             Button(
@@ -139,7 +140,7 @@ internal fun QuickAddReferenceSheet(
                     disabledContentColor = Color.White,
                 ),
             ) {
-                Text(tr(Res.string.action_save), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr(Res.string.action_save), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
