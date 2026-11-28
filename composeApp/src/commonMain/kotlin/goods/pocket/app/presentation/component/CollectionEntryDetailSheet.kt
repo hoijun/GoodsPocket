@@ -1,7 +1,6 @@
 package goods.pocket.app.presentation.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +71,8 @@ import goodspocket.composeapp.generated.resources.detail_related_link
 import goodspocket.composeapp.generated.resources.detail_reservation_amount
 import goodspocket.composeapp.generated.resources.detail_reservation_store
 import goodspocket.composeapp.generated.resources.field_note
+import goodspocket.composeapp.generated.resources.ic_close
+import org.jetbrains.compose.resources.painterResource
 
 private val MediaPlaceholder = Color(0xFFD7D2CC)
 private val DetailInk = Color(0xFF202838)
@@ -163,32 +164,7 @@ private fun CollectionDetailHeader(onDismiss: () -> Unit) {
                 .size(40.dp)
                 .semantics { contentDescription = closeDescription },
         ) {
-            Canvas(modifier = Modifier.size(CollectionDetailReferenceMetrics.CloseIconSize)) {
-                val strokeWidth = 1.25.dp.toPx()
-                drawLine(
-                    color = DetailMutedInk,
-                    start = androidx.compose.ui.geometry.Offset(2.dp.toPx(), 2.dp.toPx()),
-                    end = androidx.compose.ui.geometry.Offset(
-                        size.width - 2.dp.toPx(),
-                        size.height - 2.dp.toPx(),
-                    ),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = DetailMutedInk,
-                    start = androidx.compose.ui.geometry.Offset(
-                        size.width - 2.dp.toPx(),
-                        2.dp.toPx(),
-                    ),
-                    end = androidx.compose.ui.geometry.Offset(
-                        2.dp.toPx(),
-                        size.height - 2.dp.toPx(),
-                    ),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-            }
+            Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(CollectionDetailReferenceMetrics.CloseIconSize), tint = DetailMutedInk)
         }
     }
 }

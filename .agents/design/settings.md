@@ -57,7 +57,7 @@ The locked heights describe the default font scale. Text-bearing headers/cards/r
 - Page title `18sp/22sp` bold; section title `14sp/19sp` bold.
 - Language label `14sp/20sp` semibold; segment label `13sp/16sp` semibold.
 - Read-only row text `12sp/17sp` semibold.
-- Back, currency, and calendar symbols are native Compose line drawings.
+- Back, currency, and calendar symbols use the corresponding SVG-derived Compose vector resources.
 
 ## State And Behavior
 

@@ -84,6 +84,6 @@ The active tab uses the screen contract's accent treatment. Navigation remains g
 
 ## Iconography
 
-Icons are simple, rounded, friendly, and readable at small sizes. Prefer a project icon library when available. Use native Compose drawing for reference-specific symbols that cannot be matched otherwise.
+Icons are simple, rounded, friendly, and readable at small sizes. Edit app icons as SVG paths in `design/icons`. Run `python3 scripts/generate-icons.py` after changing them to update the shared Compose vector drawables. Apply theme colors at the call site.
 
 Icons support data and actions; they do not become the visual focal point. Provide accessibility labels for meaningful icons and mark decorative visuals appropriately.

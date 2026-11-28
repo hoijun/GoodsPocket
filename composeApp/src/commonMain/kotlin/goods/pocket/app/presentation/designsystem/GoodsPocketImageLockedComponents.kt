@@ -1,7 +1,6 @@
 package goods.pocket.app.presentation.designsystem
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -27,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -35,14 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +47,17 @@ import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.ic_calendar
+import goodspocket.composeapp.generated.resources.ic_calendar_selected
+import goodspocket.composeapp.generated.resources.ic_cube
+import goodspocket.composeapp.generated.resources.ic_cube_selected
+import goodspocket.composeapp.generated.resources.ic_home
+import goodspocket.composeapp.generated.resources.ic_home_selected
+import goodspocket.composeapp.generated.resources.ic_plus
+import goodspocket.composeapp.generated.resources.ic_user
+import goodspocket.composeapp.generated.resources.ic_user_selected
 import goodspocket.composeapp.generated.resources.quick_add_title
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun GoodsPocketImageLockedCard(
@@ -259,24 +261,7 @@ fun GoodsPocketCenteredQuickAddButton(onClick: () -> Unit, modifier: Modifier = 
         shadowElevation = ImageLockedNavigationMetrics.QuickAddShadowElevation,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(18.dp)) {
-                val inset = 2.5.dp.toPx()
-                val stroke = 2.5.dp.toPx()
-                drawLine(
-                    Color.White,
-                    Offset(inset, center.y),
-                    Offset(size.width - inset, center.y),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    Color.White,
-                    Offset(center.x, inset),
-                    Offset(center.x, size.height - inset),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
+            Icon(painterResource(Res.drawable.ic_plus), null, Modifier.size(18.dp), tint = Color.White)
         }
     }
 }
@@ -347,149 +332,20 @@ private fun GoodsPocketBottomNavIcon(destination: AppDestination, selected: Bool
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Canvas(
-        modifier = Modifier
-            .offset(y = destination.referenceBottomNavIconOffset())
-            .size(ImageLockedNavigationMetrics.IconSize),
-    ) {
-        val strokeWidth = NavigationIconDrawingMetrics.StrokeWidth.toPx()
-        val stroke = Stroke(width = strokeWidth)
-        when (destination) {
-            AppDestination.Home -> {
-                val roof = Path().apply {
-                    moveTo(size.width * 0.16f, size.height * 0.46f)
-                    lineTo(size.width * 0.50f, size.height * 0.18f)
-                    lineTo(size.width * 0.84f, size.height * 0.46f)
-                    lineTo(size.width * 0.78f, size.height * 0.46f)
-                    lineTo(size.width * 0.78f, size.height * 0.82f)
-                    lineTo(size.width * 0.60f, size.height * 0.82f)
-                    lineTo(size.width * 0.60f, size.height * 0.60f)
-                    lineTo(size.width * 0.40f, size.height * 0.60f)
-                    lineTo(size.width * 0.40f, size.height * 0.82f)
-                    lineTo(size.width * 0.22f, size.height * 0.82f)
-                    lineTo(size.width * 0.22f, size.height * 0.46f)
-                    close()
-                }
-                if (selected) {
-                    drawPath(path = roof, color = color)
-                } else {
-                    drawPath(path = roof, color = color, style = stroke)
-                }
-            }
-            AppDestination.Collection -> {
-                val cube = Path().apply {
-                    moveTo(size.width * 0.50f, size.height * 0.14f)
-                    lineTo(size.width * 0.82f, size.height * 0.30f)
-                    lineTo(size.width * 0.82f, size.height * 0.68f)
-                    lineTo(size.width * 0.50f, size.height * 0.86f)
-                    lineTo(size.width * 0.18f, size.height * 0.68f)
-                    lineTo(size.width * 0.18f, size.height * 0.30f)
-                    close()
-                }
-                if (selected) {
-                    drawPath(path = cube, color = color)
-                } else {
-                    drawPath(path = cube, color = color, style = stroke)
-                }
-                val edgeColor = if (selected) Color.White else color
-                drawLine(
-                    color = edgeColor,
-                    start = Offset(size.width * 0.18f, size.height * 0.30f),
-                    end = Offset(size.width * 0.50f, size.height * 0.47f),
-                    strokeWidth = strokeWidth,
-                )
-                drawLine(
-                    color = edgeColor,
-                    start = Offset(size.width * 0.82f, size.height * 0.30f),
-                    end = Offset(size.width * 0.50f, size.height * 0.47f),
-                    strokeWidth = strokeWidth,
-                )
-                drawLine(
-                    color = edgeColor,
-                    start = Offset(size.width * 0.50f, size.height * 0.47f),
-                    end = Offset(size.width * 0.50f, size.height * 0.86f),
-                    strokeWidth = strokeWidth,
-                )
-            }
-            AppDestination.Events -> {
-                if (selected) {
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(size.width * 0.18f, size.height * 0.24f),
-                        size = Size(size.width * 0.64f, size.height * 0.58f),
-                        cornerRadius = CornerRadius(NavigationIconDrawingMetrics.CornerRadius.toPx()),
-                    )
-                }
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(size.width * 0.18f, size.height * 0.24f),
-                    size = Size(size.width * 0.64f, size.height * 0.58f),
-                    cornerRadius = CornerRadius(NavigationIconDrawingMetrics.CornerRadius.toPx()),
-                    style = stroke,
-                )
-                drawLine(
-                    color = if (selected) Color.White else color,
-                    start = Offset(size.width * 0.18f, size.height * 0.42f),
-                    end = Offset(size.width * 0.82f, size.height * 0.42f),
-                    strokeWidth = strokeWidth,
-                )
-                drawLine(
-                    color = color,
-                    start = Offset(size.width * 0.34f, size.height * 0.14f),
-                    end = Offset(size.width * 0.34f, size.height * 0.30f),
-                    strokeWidth = strokeWidth,
-                )
-                drawLine(
-                    color = color,
-                    start = Offset(size.width * 0.66f, size.height * 0.14f),
-                    end = Offset(size.width * 0.66f, size.height * 0.30f),
-                    strokeWidth = strokeWidth,
-                )
-            }
-            AppDestination.My -> {
-                val headCenter = if (selected) Offset(0.44f, 0.39f) else Offset(0.50f, 0.28f)
-                val headRadius = if (selected) 0.175f else 0.16f
-                drawCircle(
-                    color = color,
-                    radius = size.minDimension * headRadius,
-                    center = Offset(size.width * headCenter.x, size.height * headCenter.y),
-                    style = if (selected) Fill else stroke,
-                )
-                val shoulders = Path().apply {
-                    if (selected) {
-                        moveTo(size.width * 0.125f, size.height * 0.96f)
-                        cubicTo(
-                            size.width * 0.125f,
-                            size.height * 0.52f,
-                            size.width * 0.75f,
-                            size.height * 0.52f,
-                            size.width * 0.75f,
-                            size.height * 0.96f,
-                        )
-                    } else {
-                        moveTo(size.width * 0.22f, size.height * 0.84f)
-                        cubicTo(
-                            size.width * 0.28f,
-                            size.height * 0.60f,
-                            size.width * 0.72f,
-                            size.height * 0.60f,
-                            size.width * 0.78f,
-                            size.height * 0.84f,
-                        )
-                    }
-                    if (selected) close()
-                }
-                drawPath(path = shoulders, color = color, style = if (selected) Fill else stroke)
-            }
-            AppDestination.Settings -> Unit
-        }
+    val resource = when (destination) {
+        AppDestination.Home -> if (selected) Res.drawable.ic_home_selected else Res.drawable.ic_home
+        AppDestination.Collection -> if (selected) Res.drawable.ic_cube_selected else Res.drawable.ic_cube
+        AppDestination.Events -> if (selected) Res.drawable.ic_calendar_selected else Res.drawable.ic_calendar
+        AppDestination.My -> if (selected) Res.drawable.ic_user_selected else Res.drawable.ic_user
+        AppDestination.Settings -> return
     }
-}
-
-internal object NavigationIconDrawingMetrics {
-    // Preserve the approved 3x capture while keeping logical widths stable on other displays.
-    val StrokeWidth = (3.2f / 3f).dp
-    val CornerRadius = (5f / 3f).dp
+    Icon(
+        painterResource(resource),
+        contentDescription = null,
+        modifier = Modifier.offset(y = destination.referenceBottomNavIconOffset())
+            .size(ImageLockedNavigationMetrics.IconSize),
+        tint = color,
+    )
 }
 
 @Composable

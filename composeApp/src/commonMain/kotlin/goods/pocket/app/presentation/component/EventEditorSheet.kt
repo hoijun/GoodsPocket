@@ -1,6 +1,5 @@
 package goods.pocket.app.presentation.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -37,9 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -60,7 +58,9 @@ import goodspocket.composeapp.generated.resources.editor_event_heading
 import goodspocket.composeapp.generated.resources.editor_event_offline
 import goodspocket.composeapp.generated.resources.editor_owned_save
 import goodspocket.composeapp.generated.resources.field_title
+import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_event_type
+import org.jetbrains.compose.resources.painterResource
 
 private val EventEditorOrange = Color(0xFFFF7445)
 private val EventEditorMuted = Color(0xFF8A8F9B)
@@ -122,22 +122,7 @@ fun EventEditorSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Canvas(Modifier.size(20.dp)) {
-                        drawLine(
-                            EventEditorMuted,
-                            Offset(3.dp.toPx(), 3.dp.toPx()),
-                            Offset(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()),
-                            2.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                        drawLine(
-                            EventEditorMuted,
-                            Offset(size.width - 3.dp.toPx(), 3.dp.toPx()),
-                            Offset(3.dp.toPx(), size.height - 3.dp.toPx()),
-                            2.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                    }
+                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = EventEditorMuted)
                 }
             }
             Column(

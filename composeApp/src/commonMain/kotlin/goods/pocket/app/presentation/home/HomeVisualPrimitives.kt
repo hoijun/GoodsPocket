@@ -8,59 +8,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.ic_bell
+import goodspocket.composeapp.generated.resources.ic_chevron
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun HomeBellGlyph(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Canvas(modifier = modifier.size(30.dp)) {
-        val stroke = Stroke(width = 3.1f)
-        val bell = Path().apply {
-            moveTo(size.width * 0.25f, size.height * 0.68f)
-            cubicTo(
-                size.width * 0.31f,
-                size.height * 0.57f,
-                size.width * 0.30f,
-                size.height * 0.37f,
-                size.width * 0.50f,
-                size.height * 0.29f,
-            )
-            cubicTo(
-                size.width * 0.70f,
-                size.height * 0.37f,
-                size.width * 0.69f,
-                size.height * 0.57f,
-                size.width * 0.75f,
-                size.height * 0.68f,
-            )
-            lineTo(size.width * 0.25f, size.height * 0.68f)
-        }
-        drawPath(path = bell, color = color, style = stroke)
-        drawLine(
-            color = color,
-            start = Offset(size.width * 0.38f, size.height * 0.79f),
-            end = Offset(size.width * 0.62f, size.height * 0.79f),
-            strokeWidth = 3.1f,
-        )
-        drawCircle(
-            color = color,
-            radius = 2.9f,
-            center = Offset(size.width * 0.50f, size.height * 0.90f),
-        )
-        drawCircle(
-            color = color,
-            radius = 2.5f,
-            center = Offset(size.width * 0.50f, size.height * 0.22f),
-        )
-    }
+    Icon(painterResource(Res.drawable.ic_bell), null, modifier.size(30.dp), tint = color)
 }
 
 @Composable
@@ -95,21 +58,7 @@ internal fun HomeScheduleMediaPlaceholder(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun HomeViewAllChevron(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val strokeWidth = 1.3f
-        drawLine(
-            color = HomeMuted,
-            start = Offset(size.width * 0.18f, size.height * 0.10f),
-            end = Offset(size.width * 0.78f, size.height * 0.50f),
-            strokeWidth = strokeWidth,
-        )
-        drawLine(
-            color = HomeMuted,
-            start = Offset(size.width * 0.78f, size.height * 0.50f),
-            end = Offset(size.width * 0.18f, size.height * 0.90f),
-            strokeWidth = strokeWidth,
-        )
-    }
+    Icon(painterResource(Res.drawable.ic_chevron), null, modifier, tint = HomeMuted)
 }
 
 @Composable

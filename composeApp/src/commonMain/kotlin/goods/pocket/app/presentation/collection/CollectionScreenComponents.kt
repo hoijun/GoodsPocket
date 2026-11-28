@@ -1,7 +1,6 @@
 package goods.pocket.app.presentation.collection
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
+import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.ic_search
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun CollectionHeader(
@@ -214,21 +215,7 @@ private fun CollectionSearchField(
 
 @Composable
 private fun CollectionSearchIcon() {
-    Canvas(modifier = Modifier.size(17.dp)) {
-        val color = Color(GoodsPocketVisualTokens.MUTED_INK)
-        drawCircle(
-            color = color,
-            radius = size.minDimension * 0.31f,
-            center = Offset(size.width * 0.42f, size.height * 0.40f),
-            style = Stroke(width = 2.1f),
-        )
-        drawLine(
-            color = color,
-            start = Offset(size.width * 0.64f, size.height * 0.63f),
-            end = Offset(size.width * 0.88f, size.height * 0.87f),
-            strokeWidth = 2.1f,
-        )
-    }
+    Icon(painterResource(Res.drawable.ic_search), null, Modifier.size(17.dp), tint = Color(GoodsPocketVisualTokens.MUTED_INK))
 }
 
 @Composable

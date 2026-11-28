@@ -1,7 +1,6 @@
 package goods.pocket.app.presentation.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,9 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +57,8 @@ import goodspocket.composeapp.generated.resources.detail_related_item
 import goodspocket.composeapp.generated.resources.detail_related_preorder
 import goodspocket.composeapp.generated.resources.detail_target_date
 import goodspocket.composeapp.generated.resources.field_note
+import goodspocket.composeapp.generated.resources.ic_close_full
+import org.jetbrains.compose.resources.painterResource
 
 private val EventDetailInk = Color(0xFF202838)
 private val EventDetailMuted = Color(0xFF8A8F9B)
@@ -174,22 +174,7 @@ private fun EventDetailHandle(onDismiss: () -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = 4.dp)
                 .semantics { contentDescription = closeLabel },
         ) {
-            Canvas(Modifier.size(14.dp)) {
-                drawLine(
-                    EventDetailMuted,
-                    Offset.Zero,
-                    Offset(size.width, size.height),
-                    1.7.dp.toPx(),
-                    StrokeCap.Round,
-                )
-                drawLine(
-                    EventDetailMuted,
-                    Offset(size.width, 0f),
-                    Offset(0f, size.height),
-                    1.7.dp.toPx(),
-                    StrokeCap.Round,
-                )
-            }
+            Icon(painterResource(Res.drawable.ic_close_full), null, Modifier.size(14.dp), tint = EventDetailMuted)
         }
     }
 }

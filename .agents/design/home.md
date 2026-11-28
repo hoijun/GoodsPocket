@@ -67,7 +67,7 @@ Never use the old `3dp` or `4dp` card elevation on Home. Do not stack a border, 
 | Schedule content | `7 + 40 + 14 + 40 + 7dp` vertical rhythm |
 | Schedule horizontal padding | `11dp` |
 | Bottom navigation | Interactive content at least `56dp`, plus real system/cutout bottom inset |
-| Bottom nav icon canvas | `24dp` |
+| Bottom nav icon viewport | `24dp` |
 | Center quick-add | `38dp` diameter |
 
 Home preserves Scaffold safeDrawing insets on all sides and applies/consumes innerPadding once. The former `25dp` top reduction is superseded. Bottom navigation uses the shared inset-aware sizing policy rather than a fixed total height.
@@ -104,7 +104,7 @@ Use `FontWeight.Bold` for normal hierarchy. `ExtraBold` is reserved for the bran
 - Recent-goods subtitles display the entry's series name; missing/blank series uses localized unknown copy, not generic activity-kind text. Activity identity and click navigation remain unchanged.
 
 - `View all` is text plus a separate thin chevron glyph, never a typed `>` character.
-- Bell, navigation, chart, placeholder, and chevron visuals are native Compose components or drawing, never cropped screenshot assets.
+- Bell, navigation and chevron icons use the shared SVG resources. Compose renders the chart and media placeholders.
 - Recent goods cards have no favorite affordance because the current domain and event contract does not support favorites.
 - The third summary metric is the active reservation count, labeled `예약`, and uses the reservation orange treatment.
 - Missing media uses a gray placeholder while preserving the exact image box. Do not use initials as fake artwork.
@@ -112,4 +112,4 @@ Use `FontWeight.Bold` for normal hierarchy. `ExtraBold` is reserved for the bran
 - Summary, spending, recent activity, and schedule values come from domain state. Do not hardcode reference-only values into production UI.
 - Existing event handlers and navigation callbacks stay attached to the visible action component.
 - A screenshot is a visual comparison source only, never an app `Image` replacing the UI.
-- The quick-add plus is a rounded, native-drawn glyph with about `15dp` visible bounds inside an `18dp` canvas. It does not scale with text preferences; preserve its accessible action label and touch target.
+- The quick-add plus is a rounded SVG glyph with about `15dp` visible bounds inside an `18dp` viewport. It does not scale with text preferences; preserve its accessible action label and touch target.

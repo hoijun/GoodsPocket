@@ -1,6 +1,5 @@
 package goods.pocket.app.presentation.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -55,7 +54,9 @@ import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_save
+import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_title
+import org.jetbrains.compose.resources.painterResource
 
 private val QuickAddInk = Color(0xFF202838)
 private val QuickAddMuted = Color(0xFF8A8F9B)
@@ -114,28 +115,7 @@ internal fun QuickAddReferenceSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Canvas(Modifier.size(22.dp)) {
-                        drawLine(
-                            QuickAddMuted,
-                            Offset(3.dp.toPx(), 3.dp.toPx()),
-                            Offset(
-                                size.width - 3.dp.toPx(),
-                                size.height - 3.dp.toPx(),
-                            ),
-                            1.75.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                        drawLine(
-                            QuickAddMuted,
-                            Offset(size.width - 3.dp.toPx(), 3.dp.toPx()),
-                            Offset(
-                                3.dp.toPx(),
-                                size.height - 3.dp.toPx(),
-                            ),
-                            1.75.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                    }
+                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(22.dp), tint = QuickAddMuted)
                 }
             }
             Column(

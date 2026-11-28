@@ -1,6 +1,5 @@
 package goods.pocket.app.presentation.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -38,10 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -66,12 +64,14 @@ import goodspocket.composeapp.generated.resources.field_character
 import goodspocket.composeapp.generated.resources.field_note
 import goodspocket.composeapp.generated.resources.field_series
 import goodspocket.composeapp.generated.resources.field_status
+import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_item_name
 import goodspocket.composeapp.generated.resources.quick_add_owned
 import goodspocket.composeapp.generated.resources.quick_add_release_date
 import goodspocket.composeapp.generated.resources.quick_add_reservation_store
 import goodspocket.composeapp.generated.resources.quick_add_reserved
 import goodspocket.composeapp.generated.resources.quick_add_store
+import org.jetbrains.compose.resources.painterResource
 
 private val EditorInk = Color(0xFF202838)
 private val EditorMuted = Color(0xFF8A8F9B)
@@ -145,22 +145,7 @@ fun CollectionEntryEditorSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Canvas(Modifier.size(20.dp)) {
-                        drawLine(
-                            EditorMuted,
-                            Offset(3.dp.toPx(), 3.dp.toPx()),
-                            Offset(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()),
-                            1.75.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                        drawLine(
-                            EditorMuted,
-                            Offset(size.width - 3.dp.toPx(), 3.dp.toPx()),
-                            Offset(3.dp.toPx(), size.height - 3.dp.toPx()),
-                            1.75.dp.toPx(),
-                            StrokeCap.Round,
-                        )
-                    }
+                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = EditorMuted)
                 }
             }
             Column(
