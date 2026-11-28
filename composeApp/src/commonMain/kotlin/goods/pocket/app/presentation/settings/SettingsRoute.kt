@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 
 @Composable
 fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
+    SettingsSystemBackHandler(onBack)
     val state by holder.state.collectAsState()
     SettingsScreen(
         state = state,
@@ -15,3 +16,6 @@ fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
         onBack = onBack,
     )
 }
+
+@Composable
+internal expect fun SettingsSystemBackHandler(onBack: () -> Unit)

@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation
 
 import android.content.Context
+import android.view.KeyEvent
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -80,6 +81,20 @@ class ActivityRecreationTest {
             settings.updateAppPreferences(originalPreferences)
         }
         driver.close()
+    }
+
+    @Test
+    fun systemBackFromRecreatedSettingsReturnsToMy() {
+        launch()
+        compose.onNode(hasText("My") and hasClickAction()).performClick()
+        compose.onNode(hasText("Settings") and hasClickAction()).performClick()
+        checkNotNull(scenario).recreate()
+        compose.onNodeWithText("Quick preferences").assertExists()
+
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+
+        compose.onNode(hasText("My") and hasClickAction()).assertExists()
+        compose.onNodeWithContentDescription("Quick Add").assertExists()
     }
 
     @Test
