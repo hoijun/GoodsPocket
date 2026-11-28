@@ -11,6 +11,7 @@ import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
@@ -33,6 +34,57 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class FeatureStateHoldersTest {
+    @Test
+    fun addingAnEntryClearsSearchOnlyAfterItIsSaved() = runTest {
+        val repository = InMemoryCollectionRepository(emptyList())
+        val holder = CollectionStateHolder(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids(),
+            backgroundScope,
+        )
+        holder.selectSegment(CollectionSegment.RESERVED)
+        holder.updateQuery("Previous search")
+        holder.beginCreate()
+        runCurrent()
+        assertEquals("Previous search", holder.state.value.query)
+
+        holder.save(CollectionDraft("New figure", "Figure", CollectionEntryStatus.OWNED)) {}
+        runCurrent()
+        assertEquals("", holder.state.value.query)
+        assertEquals(CollectionSegment.OWNED, holder.state.value.segment)
+    }
+
+    @Test
+    fun editingItemFromAllPreservesSegmentAndSearchOnReturn() = runTest {
+        val original = entry()
+        val repository = InMemoryCollectionRepository(listOf(original))
+        val holder = CollectionStateHolder(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids(),
+            backgroundScope,
+        )
+        holder.selectSegment(CollectionSegment.ALL)
+        holder.updateQuery(original.name)
+        runCurrent()
+
+        val draft = CollectionDraft(
+            original.name,
+            original.category,
+            CollectionEntryStatus.PLANNED_CLEANUP,
+        )
+        holder.save(draft, original.id) {}
+        runCurrent()
+
+        val saved = repository.getEntry(original.id)
+        assertEquals(CollectionEntryStatus.PLANNED_CLEANUP, saved?.status)
+        assertEquals(CollectionSegment.ALL, holder.state.value.segment)
+        assertEquals(original.name, holder.state.value.query)
+    }
+
     @Test
     fun receiptRefreshFailureBlocksStaleEditingAndRetriesOnlyRead() = runTest {
         val reserved = entry().copy(
@@ -274,6 +326,27 @@ class FeatureStateHoldersTest {
         backing.saveEntry(entry())
         runCurrent()
         assertTrue(session.collection.state.value.entries.isEmpty())
+    }
+
+    @Test
+    fun creatingAnEventOpensAllTypesWhileEditingPreservesTheFilter() = runTest {
+        val holder = EventsStateHolder(FakeEvents(), clock, ids(), backgroundScope)
+        holder.updateType(EventType.RELEASE)
+        holder.beginCreate()
+        runCurrent()
+        assertEquals(EventType.RELEASE, holder.state.value.selectedType)
+
+        val draft = EventDraft("Delivery", "2026-10-08", EventType.DELIVERY)
+        var savedId = ""
+        holder.save(draft) { savedId = it }
+        runCurrent()
+        assertEquals(null, holder.state.value.selectedType)
+        assertEquals(EventType.DELIVERY, holder.state.value.event(savedId)?.eventType)
+
+        holder.updateType(EventType.DELIVERY)
+        holder.save(draft.copy(title = "Updated"), savedId) {}
+        runCurrent()
+        assertEquals(EventType.DELIVERY, holder.state.value.selectedType)
     }
 
     @Test

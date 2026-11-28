@@ -104,7 +104,10 @@ class EventsStateHolder(
         )
         command.run(onSuccess = {
             savedEvent.value = PendingSavedContent(event, content.state.value.version)
-            if (eventId == null) newEventId = null
+            if (eventId == null) {
+                newEventId = null
+                filter.value = null
+            }
             onSuccess(id)
         }) { repository.saveEvent(event) }
     }

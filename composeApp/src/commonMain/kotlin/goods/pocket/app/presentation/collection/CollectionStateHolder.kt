@@ -142,11 +142,14 @@ class CollectionStateHolder(
         )
         command.run(onSuccess = {
             savedEntry.value = PendingSavedContent(entry, content.state.value.version)
-            if (entryId == null) newEntryId = null
-            segment.value = if (entry.status == CollectionEntryStatus.RESERVED) {
-                CollectionSegment.RESERVED
-            } else {
-                CollectionSegment.OWNED
+            if (entryId == null) {
+                newEntryId = null
+                val targetSegment = if (entry.status == CollectionEntryStatus.RESERVED) {
+                    CollectionSegment.RESERVED
+                } else {
+                    CollectionSegment.OWNED
+                }
+                resetFilters(targetSegment)
             }
             onSuccess(id)
         }) { repository.saveEntry(entry) }
