@@ -8,5 +8,7 @@ data class SettingsUiState(
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
-    val canEdit: Boolean = false,
-)
+    val hasLoaded: Boolean = false,
+) {
+    val canEdit: Boolean get() = hasLoaded && !command.isRunning
+}

@@ -230,7 +230,10 @@ private fun SettingsLanguageOptionVisual(label: String, selected: Boolean, modif
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .background(if (selected) SettingsReferenceColors.Primary else Color.Transparent),
+            .background(
+                color = if (selected) SettingsReferenceColors.Primary else Color.Transparent,
+                shape = RoundedCornerShape(6.dp),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -345,7 +348,7 @@ private fun SettingsFormatRow(text: String, icon: SettingsLineIconKind, showDivi
 }
 
 @Composable
-private fun SettingsReferenceSurface(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun SettingsReferenceSurface(modifier: Modifier, content: @Composable () -> Unit) {
     Surface(
         modifier = modifier
             .fillMaxWidth()

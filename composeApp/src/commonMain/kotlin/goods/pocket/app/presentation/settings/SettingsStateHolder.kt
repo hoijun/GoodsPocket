@@ -20,11 +20,11 @@ class SettingsStateHolder(private val repository: SettingsRepository, scope: Cor
             command,
         ->
         SettingsUiState(
-            data.value,
-            data.isLoading,
-            data.hasFailure,
-            command,
-            data.hasLoaded && !command.isRunning,
+            preferences = data.value,
+            isLoading = data.isLoading,
+            hasLoadFailure = data.hasFailure,
+            command = command,
+            hasLoaded = data.hasLoaded,
         )
     }.stateIn(scope, SharingStarted.Eagerly, SettingsUiState())
 

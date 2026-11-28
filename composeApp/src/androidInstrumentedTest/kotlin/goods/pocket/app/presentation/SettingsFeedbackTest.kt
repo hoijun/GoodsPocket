@@ -1,0 +1,120 @@
+package goods.pocket.app.presentation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import goods.pocket.app.domain.settings.AppPreference
+import goods.pocket.app.domain.settings.SettingsRepository
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.settings.SettingsRoute
+import goods.pocket.app.presentation.settings.SettingsStateHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(AndroidJUnit4::class)
+class SettingsFeedbackTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val repository = SettingsFeedbackRepository()
+    private val stored = AppPreference(currencyCode = "USD", dateFormat = "dd/MM/yyyy")
+
+    @After
+    fun close() {
+        scope.cancel()
+        repository.reads.close()
+    }
+
+    @Test
+    fun unavailablePreferencesKeepBackReachableAndAppearOnlyAfterSuccessfulRead() {
+        var backCount = 0
+        showSettings { backCount++ }
+        compose.onNodeWithText("설정을 불러오는 중이에요").assertIsDisplayed()
+        compose.onNodeWithContentDescription("영어").assertDoesNotExist()
+        compose.onNodeWithText("통화: KRW").assertDoesNotExist()
+
+        repository.reads.trySend(Result.failure(IllegalStateException("Fixture read failure")))
+        waitForText("설정을 불러오지 못했어요")
+        val retry = compose.onNodeWithText("다시 시도")
+        val header = compose.onNodeWithText("설정").fetchSemanticsNode().boundsInRoot
+        assertTrue(retry.fetchSemanticsNode().boundsInRoot.top >= header.bottom)
+        compose.onNodeWithContentDescription("뒤로").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, backCount) }
+        compose.onNodeWithContentDescription("한국어").assertDoesNotExist()
+
+        retry.performClick()
+        retry.assertDoesNotExist()
+        compose.onNodeWithText("설정을 불러오는 중이에요").assertIsDisplayed()
+        compose.onNodeWithContentDescription("한국어").assertDoesNotExist()
+        repository.reads.trySend(Result.success(stored))
+        waitForText("통화: USD")
+        compose.onNodeWithContentDescription("한국어").assertIsSelected()
+        compose.runOnIdle { assertTrue(repository.attempts.isEmpty()) }
+    }
+
+    @Test
+    fun failedLanguageWriteRetainsSelectionAndRetriesOnlyTheRequestedWrite() {
+        repository.reads.trySend(Result.success(stored))
+        showSettings()
+        waitForText("통화: USD")
+        compose.onNodeWithContentDescription("영어").performClick()
+        waitForText("언어 설정을 저장하지 못했어요")
+        compose.onNodeWithContentDescription("한국어").assertIsSelected()
+        val updated = stored.copy(languageCode = "en")
+        compose.runOnIdle { assertEquals(listOf(updated), repository.attempts) }
+
+        compose.onNodeWithText("다시 시도").performClick()
+        compose.onNodeWithContentDescription("영어").assertIsSelected()
+        compose.onNodeWithText("다시 시도").assertDoesNotExist()
+        compose.onNodeWithText("통화: USD").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(updated, updated), repository.attempts) }
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun showSettings(onBack: () -> Unit = {}) {
+        val holder = SettingsStateHolder(repository, scope)
+        compose.setContent {
+            GoodsPocketTheme {
+                ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                    SettingsRoute(holder, onBack)
+                }
+            }
+        }
+    }
+}
+
+private class SettingsFeedbackRepository : SettingsRepository {
+    val reads = Channel<Result<AppPreference>>(Channel.UNLIMITED)
+    val attempts = mutableListOf<AppPreference>()
+
+    override fun observePreferences(): Flow<AppPreference> = reads.receiveAsFlow().map { it.getOrThrow() }
+
+    override suspend fun getAppPreferences(): AppPreference = error("Route observes preferences")
+
+    override suspend fun updateAppPreferences(preferences: AppPreference) {
+        attempts.add(preferences)
+        if (attempts.size == 1) error("Fixture write failure")
+        reads.send(Result.success(preferences))
+    }
+}

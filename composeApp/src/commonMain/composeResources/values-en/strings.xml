@@ -127,6 +127,10 @@
     <string name="settings_display_format">Display format</string>
     <string name="settings_currency">Currency: %1$s</string>
     <string name="settings_date_format">Date format: %1$s</string>
+    <string name="settings_loading">Loading settings</string>
+    <string name="settings_load_failed">Couldn’t load settings</string>
+    <string name="settings_saving">Saving language preference</string>
+    <string name="settings_save_failed">Couldn’t save language preference</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_korean">Korean</string>
     <string name="settings_language_english">English</string>

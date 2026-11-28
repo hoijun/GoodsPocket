@@ -63,6 +63,7 @@ The locked heights describe the default font scale. Text-bearing headers/cards/r
 
 - The back affordance calls the existing `onBack` callback and returns to the selected primary destination.
 - `한국어` and `영어` are a real two-option selectable group and call the existing `onLanguageChange` callback with the existing language codes.
+- The page header stays above read and write feedback. Before the first successful read, show the loading or retry card under the quick preferences heading. Display language and format values after the first successful read, retaining them through subsequent read or write failures.
 - The visible selected option follows `AppPreference.languageCode`.
 - Currency and date-format rows remain dynamic, localized, and read-only.
 - Read-only rows have no chevrons, switches, click handlers, or menus.

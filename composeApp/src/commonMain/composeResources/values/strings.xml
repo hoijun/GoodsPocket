@@ -127,6 +127,10 @@
     <string name="settings_display_format">표시 형식</string>
     <string name="settings_currency">통화: %1$s</string>
     <string name="settings_date_format">날짜 형식: %1$s</string>
+    <string name="settings_loading">설정을 불러오는 중이에요</string>
+    <string name="settings_load_failed">설정을 불러오지 못했어요</string>
+    <string name="settings_saving">언어 설정을 저장하는 중이에요</string>
+    <string name="settings_save_failed">언어 설정을 저장하지 못했어요</string>
     <string name="settings_language">언어</string>
     <string name="settings_language_korean">한국어</string>
     <string name="settings_language_english">영어</string>
