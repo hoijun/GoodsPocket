@@ -15,7 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.home_notification_label
 import goodspocket.composeapp.generated.resources.ic_bell
 import goodspocket.composeapp.generated.resources.ic_chevron
 import org.jetbrains.compose.resources.painterResource
@@ -23,7 +25,12 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun HomeBellGlyph(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Icon(painterResource(Res.drawable.ic_bell), null, modifier.size(30.dp), tint = color)
+    Icon(
+        painterResource(Res.drawable.ic_bell),
+        contentDescription = tr(Res.string.home_notification_label),
+        modifier = modifier.size(30.dp),
+        tint = color,
+    )
 }
 
 @Composable

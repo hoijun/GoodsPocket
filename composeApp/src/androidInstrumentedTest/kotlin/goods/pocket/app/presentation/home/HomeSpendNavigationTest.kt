@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.dashboard.HomeSummary
+import goods.pocket.app.domain.event.Event
+import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.designsystem.GoodsPocketCenteredQuickAddButton
 import goods.pocket.app.presentation.designsystem.GoodsPocketImageLockedBottomBar
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -52,6 +54,13 @@ class HomeSpendNavigationTest {
         assertTrue(abs((month.top - title.bottom) / density - 9f) <= 1f)
         assertTrue(abs((amount.top - month.bottom) / density - 4f) <= 1f)
         assertTrue(abs((change.top - amount.bottom) / density - 4f) <= 1f)
+    }
+
+    @Test
+    fun englishHomeDisplaysMonthlySpendAndScheduleDates() {
+        showContent(language = "en")
+        compose.onNodeWithText("2024.05").assertExists()
+        compose.onNodeWithText("5/19", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -109,10 +118,14 @@ class HomeSpendNavigationTest {
         compose.runOnIdle { assertEquals(1, clicks) }
     }
 
-    private fun showContent(fontScale: Float = 1f, navigationOnly: Boolean = false) {
+    private fun showContent(
+        fontScale: Float = 1f,
+        navigationOnly: Boolean = false,
+        language: String = "ko",
+    ) {
         compose.setContent {
             GoodsPocketTheme {
-                ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                ProvideLocalizedResources(language, "KRW", "yyyy-MM-dd") {
                     density = LocalDensity.current.density
                     CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                         if (navigationOnly) {
@@ -128,6 +141,21 @@ class HomeSpendNavigationTest {
                                     "2024-05-18",
                                 )
                                 GoodsPocketCenteredQuickAddButton(onClick = { clicks++ })
+                                HomeUpcomingScheduleCard(
+                                    events = listOf(
+                                        Event(
+                                            id = "scheduled",
+                                            title = "Release",
+                                            eventType = EventType.RELEASE,
+                                            targetDate = "2024-05-19",
+                                            createdAt = "2024-05-01T00:00:00Z",
+                                            updatedAt = "2024-05-01T00:00:00Z",
+                                        ),
+                                    ),
+                                    currentDate = "2024-05-18",
+                                    onCardClick = {},
+                                    onEventClick = {},
+                                )
                             }
                         }
                     }

@@ -48,6 +48,7 @@ import goodspocket.composeapp.generated.resources.home_monthly_spend_title
 import goodspocket.composeapp.generated.resources.home_no_recent_activity
 import goodspocket.composeapp.generated.resources.home_no_upcoming_events
 import goodspocket.composeapp.generated.resources.home_recent_goods_title
+import goodspocket.composeapp.generated.resources.home_schedule_date
 import goodspocket.composeapp.generated.resources.home_upcoming_schedule_title
 import goodspocket.composeapp.generated.resources.home_view_all
 
@@ -187,7 +188,12 @@ internal fun HomeMonthlySpendCard(dashboardSummary: HomeSummary, currentDate: St
                 Spacer(Modifier.height(9.dp))
                 Text(
                     text = month?.let {
-                        tr(Res.string.home_monthly_spend_basis, it.year, it.month)
+                        tr(
+                            Res.string.home_monthly_spend_basis,
+                            it.year,
+                            it.month,
+                            it.month.toString().padStart(2, '0'),
+                        )
                     }.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 10.sp,
@@ -466,11 +472,12 @@ private fun Event.toHomeScheduleRowModel(index: Int, currentDate: String): HomeS
     )
 }
 
+@Composable
 private fun String.toHomeDateLabel(): String {
     val parts = split("-", ".", "/")
     val month = parts.getOrNull(1)?.toIntOrNull()
     val day = parts.getOrNull(2)?.toIntOrNull()
-    return if (month != null && day != null) "${month}월 ${day}일" else this
+    return if (month != null && day != null) tr(Res.string.home_schedule_date, month, day) else this
 }
 
 @Composable
