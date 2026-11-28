@@ -39,7 +39,9 @@ class CollectionDetailVisualContractTest {
         assertTrue(metricsSource.contains("ActionHeight = 38.dp"))
 
         assertTrue(detailSource.contains("MediaPlaceholder = Color(0xFFD7D2CC)"))
-        assertTrue(detailSource.contains("scrimColor = Color.Black.copy(alpha = 0.32f)"))
+        assertTrue(detailSource.contains("scrimColor = if (entry.status == CollectionEntryStatus.OWNED)"))
+        assertTrue(detailSource.contains("Color(0x88000000)"))
+        assertTrue(detailSource.contains("Color.Black.copy(alpha = 0.32f)"))
         assertTrue(detailSource.contains("contentWindowInsets = { WindowInsets(0, 0, 0, 0) }"))
         assertTrue(detailSource.contains("CollectionDetailReferenceMetrics.MediaHeight"))
         assertTrue(detailSource.contains("CollectionDetailReferenceMetrics.MediaContentGap"))

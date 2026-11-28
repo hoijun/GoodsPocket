@@ -117,6 +117,7 @@ Letter spacing is `0` for every Collection text style.
 - Metadata rows have inset bottom dividers drawn within the existing minimum row height; dividers must not accumulate extra vertical spacing.
 - The edit action remains present, but its future redesign is outside the current detail-field task.
 - Keep actions in a fixed footer above the system inset; scroll media and metadata within the remaining sheet height.
+- In owned detail, align the 38dp edit and delete button faces to the bottom of touch targets at least 48dp high. Use the saved reference's black scrim (alpha 136/255); the earlier image-generation prompt specified 32%.
 - Capture the real reserved card state and obtain user approval before locking its visible metadata fields and copy.
 
 ## Chrome

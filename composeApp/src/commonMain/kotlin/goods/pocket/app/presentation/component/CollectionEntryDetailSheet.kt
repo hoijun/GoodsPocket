@@ -108,7 +108,11 @@ fun CollectionEntryDetailSheet(
         ),
         containerColor = Color.White,
         contentColor = DetailInk,
-        scrimColor = Color.Black.copy(alpha = 0.32f),
+        scrimColor = if (entry.status == CollectionEntryStatus.OWNED) {
+            Color(0x88000000)
+        } else {
+            Color.Black.copy(alpha = 0.32f)
+        },
         tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
@@ -255,6 +259,10 @@ private fun CollectionDetailFooter(
                 Text(tr(Res.string.action_mark_received))
             }
             Spacer(modifier = Modifier.height(6.dp))
+        }
+        if (entry.status == CollectionEntryStatus.OWNED) {
+            OwnedDetailActions(isEnabled, onEdit, onDelete)
+            return@Column
         }
         CollectionDetailActions(
             isEnabled = isEnabled,

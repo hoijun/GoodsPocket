@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
@@ -146,15 +149,47 @@ class CollectionVisualRegressionTest {
     }
 
     @Test
+    fun ownedActionsRetainFullTouchTargetsAndPaintToTheSafeBottomEdge() {
+        val entry = reserved.copy(status = CollectionEntryStatus.OWNED, reservation = null)
+        val actions = mutableListOf<String>()
+        show {
+            CollectionEntryDetailSheet(
+                entry = entry,
+                onDismiss = {},
+                onEdit = { actions.add("edit") },
+                onDelete = { actions.add("delete") },
+            )
+        }
+
+        val edit = compose.onNode(hasClickAction() and hasText("수정")).fetchSemanticsNode()
+        val coordinates = edit.layoutInfo.coordinates
+        val rootOffset = coordinates.localToScreen(Offset.Zero) - coordinates.localToRoot(Offset.Zero)
+        val x = (edit.touchBoundsInRoot.center.x + rootOffset.x).roundToInt()
+        val y = (edit.touchBoundsInRoot.bottom + rootOffset.y - 2 * density).roundToInt()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val screenshot = automation.takeScreenshot()
+        val pixel = Color(screenshot.getPixel(x, y))
+        screenshot.recycle()
+        assertTrue(
+            pixel.red > 0.9f && pixel.green < 0.6f && pixel.blue < 0.4f,
+            "Owned edit surface should extend to the bottom of the touch target: $pixel",
+        )
+        tapFooterEdge("수정", atTop = true)
+        tapFooterEdge("삭제", atTop = false)
+        compose.runOnIdle { assertEquals(listOf("edit", "delete"), actions) }
+    }
+
+    @Test
     fun receivingScrolledReservationOpensOwnedDetailAtTheTop() {
         val note = "배송 전 메모"
         val entry = mutableStateOf(reserved.copy(note = note, relatedLink = "https://example.com"))
+        val actions = mutableListOf<String>()
         show {
             CollectionEntryDetailSheet(
                 entry = entry.value,
                 onDismiss = {},
-                onEdit = {},
-                onDelete = {},
+                onEdit = { actions.add("edit") },
+                onDelete = { actions.add("cancel") },
                 onMarkReceived = {
                     entry.value = entry.value.copy(status = CollectionEntryStatus.OWNED)
                 },
@@ -165,6 +200,9 @@ class CollectionVisualRegressionTest {
 
         compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
         assertTrue(scrollPosition() > 0f)
+        tapFooterEdge("수정", atTop = true)
+        tapFooterEdge("예약 취소", atTop = false)
+        compose.runOnIdle { assertEquals(listOf("edit", "cancel"), actions) }
         compose.onNodeWithText("수령 완료 처리").performClick()
         compose.onNodeWithText("보유 중").assertIsDisplayed()
         assertEquals(0f, scrollPosition())
@@ -192,6 +230,17 @@ class CollectionVisualRegressionTest {
         }
         compose.onNodeWithText("총 예약 금액").performScrollTo()
         compose.onNodeWithText("1,234원").assertDoesNotExist()
+    }
+
+    private fun tapFooterEdge(label: String, atTop: Boolean) {
+        val button = compose.onNode(hasClickAction() and hasText(label)).fetchSemanticsNode()
+        val bounds = button.touchBoundsInRoot
+        val minimum = (48 * density).roundToInt()
+        assertTrue(bounds.height >= minimum && bounds.width >= minimum, "$label: $bounds")
+        val sheet = compose.onNode(isRoot() and hasAnyDescendant(hasText(label)))
+        val origin = sheet.fetchSemanticsNode().boundsInRoot.topLeft
+        val y = if (atTop) bounds.top + density else bounds.bottom - density
+        sheet.performTouchInput { click(Offset(bounds.center.x, y) - origin) }
     }
 
     private fun showCollection(entries: List<CollectionEntry>, query: String = "") = show {
