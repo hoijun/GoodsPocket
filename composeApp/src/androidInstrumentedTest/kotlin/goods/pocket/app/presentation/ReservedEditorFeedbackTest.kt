@@ -3,6 +3,8 @@ package goods.pocket.app.presentation
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,7 +35,7 @@ class ReservedEditorFeedbackTest {
             category = RESERVED_COLLECTION_CATEGORY_CODE,
             status = CollectionEntryStatus.RESERVED,
             reservationStore = "예약처",
-            releaseDate = "2027-01-10",
+            releaseDate = "not-a-date",
             createdAt = "2026-11-29",
             updatedAt = "2026-11-29",
         )
@@ -59,8 +61,14 @@ class ReservedEditorFeedbackTest {
 
         val category = compose.onNodeWithContentDescription("카테고리")
         category.assertTextEquals("예약 굿즈")
-        compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("배송 확인")
         val save = compose.onNodeWithText("변경사항 저장")
+        save.assertIsNotEnabled()
+        val date = compose.onNodeWithContentDescription("발매 예정일").performScrollTo()
+        date.performTextReplacement("2027-02-29")
+        save.assertIsNotEnabled()
+        date.performTextReplacement("2028-02-29")
+        save.assertIsEnabled()
+        compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("배송 확인")
         save.performClick()
         compose.onNodeWithText("다시 시도").assertIsDisplayed()
         compose.runOnIdle {

@@ -4,8 +4,10 @@ import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.local.save
 import goods.pocket.app.data.local.toDomain
 import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.ReservationResult
+import goods.pocket.app.domain.service.isIsoCalendarDate
 import kotlinx.coroutines.flow.Flow
 
 class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionRepository {
@@ -30,7 +32,22 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
     }
 
     override suspend fun saveEntry(entry: CollectionEntry): Unit = store.write {
-        it.transaction { it.goodsPocketDatabaseQueries.save(entry) }
+        val queries = it.goodsPocketDatabaseQueries
+        it.transaction {
+            val releaseDate = entry.releaseDate
+            if (releaseDate == null) {
+                require(entry.status != CollectionEntryStatus.RESERVED) {
+                    "Missing reservation release date"
+                }
+            } else if (!releaseDate.isIsoCalendarDate()) {
+                // A received item can have a legacy date that its editor no longer exposes.
+                val stored = queries.selectEntry(entry.id).executeAsOneOrNull()
+                require(
+                    entry.status != CollectionEntryStatus.RESERVED && stored?.release_date == releaseDate,
+                ) { "Invalid reservation release date" }
+            }
+            queries.save(entry)
+        }
     }
 
     override suspend fun deleteEntry(id: String): Unit = store.write { database ->

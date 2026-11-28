@@ -4,6 +4,7 @@ import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.domain.service.isIsoCalendarDate
 import kotlinx.coroutines.flow.Flow
 
 class SqlEventRepository(private val store: GoodsPocketStore) : EventRepository {
@@ -15,6 +16,7 @@ class SqlEventRepository(private val store: GoodsPocketStore) : EventRepository 
     }
 
     override suspend fun saveEvent(event: Event): Unit = store.write {
+        require(event.targetDate.isIsoCalendarDate()) { "Invalid event target date" }
         it.transaction {
             if (it.goodsPocketDatabaseQueries.selectEvent(event.id).executeAsOneOrNull() == null) {
                 it.goodsPocketDatabaseQueries.upsertEvent(

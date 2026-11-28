@@ -32,6 +32,83 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class SqlRepositoryTest {
     @Test
+    fun `date validation rejects inserts and updates without changing stored rows`() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            GoodsPocketDatabase.Schema.create(driver)
+            val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
+            val entries = SqlCollectionRepository(store)
+            val events = SqlEventRepository(store)
+            val entry = reservedEntry()
+            val event = linkedEvent()
+
+            for (date in listOf("not-a-date", "2026-02-29")) {
+                assertFailsWith<RepositoryFailure> {
+                    entries.saveEntry(entry.copy(releaseDate = date))
+                }
+                assertFailsWith<RepositoryFailure> {
+                    events.saveEvent(event.copy(targetDate = date, relatedEntryId = null))
+                }
+            }
+            assertFailsWith<RepositoryFailure> { entries.saveEntry(entry.copy(releaseDate = null)) }
+            assertTrue(entries.getAllEntries().isEmpty())
+            assertTrue(events.getEvents().isEmpty())
+
+            entries.saveEntry(entry)
+            events.saveEvent(event)
+            assertFailsWith<RepositoryFailure> {
+                entries.saveEntry(entry.copy(name = "Changed", releaseDate = "2026-04-31"))
+            }
+            assertFailsWith<RepositoryFailure> {
+                events.saveEvent(event.copy(title = "Changed", targetDate = "2026-04-31"))
+            }
+            assertEquals(entry, entries.getEntry(entry.id))
+            assertEquals(event, events.getEvents().single())
+        } finally {
+            driver.close()
+        }
+    }
+
+    @Test
+    fun `legacy dates can be corrected and an unchanged hidden receipt date survives editing`() =
+        runTest {
+            val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+            try {
+                GoodsPocketDatabase.Schema.create(driver)
+                val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
+                val entries = SqlCollectionRepository(store)
+                val events = SqlEventRepository(store)
+                val entry = reservedEntry()
+                val event = linkedEvent()
+                entries.saveEntry(entry)
+                events.saveEvent(event)
+                driver.execute(null, "UPDATE collection_entry SET release_date = 'legacy'", 0)
+                driver.execute(null, "UPDATE event SET target_date = 'legacy'", 0)
+                assertEquals("legacy", entries.getEntry(entry.id)?.releaseDate)
+                assertEquals("legacy", events.getEvents().single().targetDate)
+
+                val correctedEvent = event.copy(targetDate = "2028-02-29")
+                events.saveEvent(correctedEvent)
+                entries.saveEntry(entry.copy(releaseDate = correctedEvent.targetDate))
+                assertEquals(correctedEvent, events.getEvents().single())
+                assertEquals(correctedEvent.targetDate, entries.getEntry(entry.id)?.releaseDate)
+
+                driver.execute(null, "UPDATE collection_entry SET release_date = 'legacy'", 0)
+                entries.receiveReservation(entry.id, "2026-10-08T09:00:00Z", "2026-10-08")
+                val received = assertNotNull(entries.getEntry(entry.id))
+                assertEquals(CollectionEntryStatus.OWNED, received.status)
+                val edited = received.copy(note = "New memo")
+                entries.saveEntry(edited)
+                assertFailsWith<RepositoryFailure> {
+                    entries.saveEntry(edited.copy(releaseDate = "another-invalid-date"))
+                }
+                assertEquals(edited, entries.getEntry(entry.id))
+            } finally {
+                driver.close()
+            }
+        }
+
+    @Test
     fun `event with a missing collection reference is rejected without partial save`() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         GoodsPocketDatabase.Schema.create(driver)

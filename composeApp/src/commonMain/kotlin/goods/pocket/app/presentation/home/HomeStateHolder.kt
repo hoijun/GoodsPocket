@@ -4,6 +4,7 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.event.isUpcomingOn
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.state.FeatureObservation
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ class HomeStateHolder(
                         today.take(7),
                         activities.calculate(entries, 5),
                     ),
-                    upcomingEvents = events.filter { it.targetDate >= today }
+                    upcomingEvents = events.filter { it.isUpcomingOn(today) }
                         .sortedBy { it.targetDate }.take(3),
                     currentDate = today,
                     isLoading = false,

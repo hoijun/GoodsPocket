@@ -233,6 +233,7 @@ fun CollectionEntryEditorSheet(
                         tr(Res.string.quick_add_release_date),
                         { draft = draft.copy(releaseDate = it) },
                     )
+                    CalendarDateFeedback(draft.releaseDate)
                 } else {
                     EditorField(draft.purchaseStore, tr(Res.string.quick_add_store), {
                         draft =

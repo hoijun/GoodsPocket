@@ -243,4 +243,5 @@
     <string name="events_loading_hint">Please wait a moment.</string>
     <string name="my_loading">Loading your summary</string>
     <string name="my_load_failed">Couldn’t load your summary</string>
+    <string name="invalid_calendar_date">Enter a valid calendar date in YYYY-MM-DD format.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -95,7 +96,14 @@ class QuickAddEventRetryTest {
             save.assertIsNotEnabled()
             name.performTextInput("Dispatch")
             save.assertIsNotEnabled()
-            date.performTextInput("2026-09-21")
+            date.performTextInput("not-a-date")
+            val dateError = compose.onNodeWithText("실제 달력에 있는 날짜를 YYYY-MM-DD 형식으로 입력해 주세요.")
+            dateError.assertExists()
+            save.assertIsNotEnabled()
+            date.performTextReplacement("2027-02-29")
+            save.assertIsNotEnabled()
+            date.performTextReplacement("2026-09-21")
+            dateError.assertDoesNotExist()
             val delivery = compose.onNode(hasText("배송") and tabRole)
             delivery.performScrollTo().performClick()
             save.assertIsEnabled().performClick()

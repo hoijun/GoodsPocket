@@ -243,4 +243,5 @@
     <string name="events_loading_hint">잠시만 기다려 주세요.</string>
     <string name="my_loading">요약을 불러오는 중이에요</string>
     <string name="my_load_failed">요약을 불러오지 못했어요</string>
+    <string name="invalid_calendar_date">실제 달력에 있는 날짜를 YYYY-MM-DD 형식으로 입력해 주세요.</string>
 </resources>

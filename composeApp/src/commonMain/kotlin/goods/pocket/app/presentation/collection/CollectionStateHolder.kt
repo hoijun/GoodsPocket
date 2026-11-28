@@ -130,8 +130,12 @@ class CollectionStateHolder(
             seriesName = draft.seriesName.trim().ifBlank { null },
             characterName = draft.characterName.trim().ifBlank { null },
             purchaseStore = draft.purchaseStore.trim().ifBlank { null },
-            releaseDate = draft.releaseDate.trim().ifBlank { null },
-            reservationStore = draft.reservationStore.trim().ifBlank { null },
+            releaseDate = if (draft.isReserved) draft.releaseDate.trim() else existing?.releaseDate,
+            reservationStore = if (draft.isReserved) {
+                draft.reservationStore.trim()
+            } else {
+                existing?.reservationStore
+            },
             reservation =
             existing?.reservation
                 ?: ReservationDetails(orderDate = clock.currentDate()).takeIf {

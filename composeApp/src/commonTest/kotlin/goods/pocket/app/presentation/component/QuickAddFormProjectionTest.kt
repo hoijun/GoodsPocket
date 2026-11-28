@@ -73,19 +73,6 @@ class QuickAddFormProjectionTest {
     }
 
     @Test
-    fun `reserved accepts nonblank release dates without parsing`() {
-        val draft = CollectionDraft(
-            name = "Figure",
-            category = "goods",
-            status = CollectionEntryStatus.RESERVED,
-            reservationStore = "Store",
-            releaseDate = "not-a-date",
-        )
-
-        assertTrue(draft.canSubmit)
-    }
-
-    @Test
     fun `status copies retain fields without changing the original draft`() {
         val owned = CollectionDraft(
             name = " Stand ",
@@ -136,11 +123,27 @@ class QuickAddFormProjectionTest {
     }
 
     @Test
-    fun `event accepts nonblank dates without parsing or changing draft text`() {
-        val draft = EventDraft(title = " Release ", targetDate = " not-a-date ")
+    fun `event and reservation forms require real ISO calendar dates`() {
+        val event = EventDraft(title = "Release")
+        val reservation = CollectionDraft(
+            name = "Figure",
+            category = "goods",
+            status = CollectionEntryStatus.RESERVED,
+            reservationStore = "Store",
+        )
 
-        assertTrue(draft.canSubmit)
-        assertEquals(" Release ", draft.title)
-        assertEquals(" not-a-date ", draft.targetDate)
+        val invalidDates = listOf(
+            "not-a-date", "2025-02-29", "2028-02-30", "2026-04-31",
+            "2026-13-01", "2026-00-10", "2026-12-00", "2026-1-07",
+            "2026/03/18", "2026.03.18", "2026-01-01T00:00:00Z",
+        )
+        for (date in invalidDates) {
+            assertFalse(event.copy(targetDate = date).canSubmit, date)
+            assertFalse(reservation.copy(releaseDate = date).canSubmit, date)
+        }
+        for (date in listOf("2028-02-29", "2000-02-29", " 2026-04-30 ")) {
+            assertTrue(event.copy(targetDate = date).canSubmit, date)
+            assertTrue(reservation.copy(releaseDate = date).canSubmit, date)
+        }
     }
 }

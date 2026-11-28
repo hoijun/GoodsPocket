@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,40 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class FeatureStateHoldersTest {
+    @Test
+    fun savingOwnedEntryIgnoresHiddenReservationInputAndPreservesExistingHistory() = runTest {
+        val original = entry().copy(releaseDate = "legacy", reservationStore = "Original store")
+        val repository = InMemoryCollectionRepository(listOf(original))
+        val holder = CollectionStateHolder(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids(),
+            backgroundScope,
+        )
+        val draft = CollectionDraft(
+            name = "New figure",
+            category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            releaseDate = "invalid hidden date",
+            reservationStore = "Hidden store",
+        )
+        runCurrent()
+        var newId = ""
+        holder.save(draft) { newId = it }
+        runCurrent()
+        val added = assertNotNull(repository.getEntry(newId))
+        assertNull(added.releaseDate)
+        assertNull(added.reservationStore)
+
+        holder.save(draft.copy(note = "New memo"), original.id) {}
+        runCurrent()
+        val updated = assertNotNull(repository.getEntry(original.id))
+        assertEquals("New memo", updated.note)
+        assertEquals(original.releaseDate, updated.releaseDate)
+        assertEquals(original.reservationStore, updated.reservationStore)
+    }
+
     @Test
     fun addingAnEntryClearsSearchOnlyAfterItIsSaved() = runTest {
         val repository = InMemoryCollectionRepository(emptyList())
@@ -326,6 +361,29 @@ class FeatureStateHoldersTest {
         backing.saveEntry(entry())
         runCurrent()
         assertTrue(session.collection.state.value.entries.isEmpty())
+    }
+
+    @Test
+    fun legacyInvalidDateRemainsEditableButIsExcludedFromUpcomingLists() = runTest {
+        val entries = InMemoryCollectionRepository()
+        val events = FakeEvents()
+        val session = PresentationSessionFactory(
+            entries, events, FakeSettings(), clock, ids(), MarkPreorderReceivedUseCase(entries, clock),
+            GetDashboardSummaryUseCase(entries), GetRecentActivitiesUseCase(entries),
+        ).create(backgroundScope)
+        val legacy = Event("legacy", "Release", EventType.RELEASE, "not-a-date", createdAt = "", updatedAt = "")
+        events.events.value = listOf(legacy)
+        runCurrent()
+
+        assertEquals(legacy, session.events.state.value.event(legacy.id))
+        assertTrue(session.home.state.value.upcomingEvents.isEmpty())
+        assertEquals(0, session.my.state.value.profile.upcomingEventCount)
+
+        session.events.save(EventDraft(legacy.title, clock.currentDate()), legacy.id) {}
+        runCurrent()
+        assertEquals(legacy.id, session.home.state.value.upcomingEvents.single().id)
+        assertEquals(1, session.my.state.value.profile.upcomingEventCount)
+        session.close()
     }
 
     @Test

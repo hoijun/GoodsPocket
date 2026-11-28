@@ -151,6 +151,7 @@ fun EventEditorSheet(
                     outlineColor = Color(0xFFDFDFE5),
                     inputFontSize = 13.sp,
                 )
+                CalendarDateFeedback(draft.targetDate)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         tr(Res.string.quick_add_event_type),

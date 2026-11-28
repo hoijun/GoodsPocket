@@ -3,6 +3,7 @@ package goods.pocket.app.presentation.my
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.event.isUpcomingOn
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.state.FeatureObservation
 import goods.pocket.app.presentation.state.MyPageUiModel
@@ -33,7 +34,7 @@ class MyStateHolder(
                 ownedItemCount = summary.ownedItemCount,
                 activePreorderCount = summary.activePreorderCount,
                 monthlySpend = summary.monthlySpend,
-                upcomingEventCount = events.count { it.targetDate >= today },
+                upcomingEventCount = events.count { it.isUpcomingOn(today) },
             )
         }
     }

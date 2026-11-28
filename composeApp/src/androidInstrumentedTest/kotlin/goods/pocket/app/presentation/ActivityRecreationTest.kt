@@ -2,6 +2,7 @@ package goods.pocket.app.presentation
 
 import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -227,7 +228,15 @@ class ActivityRecreationTest {
         compose.onAllNodes(hasText(EVENT_EDIT_NAME))[0].performClick()
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithContentDescription("Title").performTextReplacement(EVENT_EDITED_NAME)
-        compose.onNodeWithContentDescription("Scheduled Date").performTextReplacement("2030-05-06")
+        val scheduledDate = compose.onNodeWithContentDescription("Scheduled Date")
+        scheduledDate.performTextReplacement("not-a-date")
+        val dateError = compose.onNodeWithText("Enter a valid calendar date in YYYY-MM-DD format.")
+        dateError.assertExists()
+        compose.onNodeWithText("Save Changes").assertIsNotEnabled()
+        scheduledDate.performTextReplacement("2030-02-29")
+        compose.onNodeWithText("Save Changes").assertIsNotEnabled()
+        scheduledDate.performTextReplacement("2030-05-06")
+        dateError.assertDoesNotExist()
 
         checkNotNull(scenario).recreate()
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -104,7 +105,12 @@ class QuickAddCollectionRetryTest {
                 save.assertIsNotEnabled()
                 compose.onNodeWithContentDescription("예약 판매처").performScrollTo().performTextInput("테스트 상점")
                 save.assertIsNotEnabled()
-                compose.onNodeWithContentDescription("발매 예정일").performScrollTo().performTextInput("2026-09-21")
+                val releaseDate = compose.onNodeWithContentDescription("발매 예정일").performScrollTo()
+                releaseDate.performTextInput("not-a-date")
+                save.assertIsNotEnabled()
+                releaseDate.performTextReplacement("2026-04-31")
+                save.assertIsNotEnabled()
+                releaseDate.performTextReplacement("2026-09-21")
                 compose.onNodeWithContentDescription("메모").performScrollTo().performTextInput("예약 메모")
             }
             save.assertIsEnabled().performClick()

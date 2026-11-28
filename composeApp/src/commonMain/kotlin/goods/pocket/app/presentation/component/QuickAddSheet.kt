@@ -170,6 +170,7 @@ fun QuickAddSheet(
                     entry =
                         entry.copy(releaseDate = it)
                 })
+                CalendarDateFeedback(entry.releaseDate)
             }
             QuickAddField(entry.note, tr(Res.string.field_note), {
                 entry = entry.copy(note = it)
@@ -183,6 +184,7 @@ fun QuickAddSheet(
                 event =
                     event.copy(targetDate = it)
             })
+            CalendarDateFeedback(event.targetDate)
             val types = listOf(EventType.RELEASE, EventType.PAYMENT_DUE, EventType.DELIVERY)
             Column(
                 modifier = Modifier.padding(top = 3.dp),

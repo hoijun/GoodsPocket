@@ -1,5 +1,7 @@
 package goods.pocket.app.domain.event
 
+import goods.pocket.app.domain.service.isIsoCalendarDate
+
 data class Event(
     val id: String,
     val title: String,
@@ -11,6 +13,9 @@ data class Event(
     val createdAt: String,
     val updatedAt: String,
 )
+
+internal fun Event.isUpcomingOn(today: String): Boolean =
+    targetDate >= today && targetDate.isIsoCalendarDate()
 
 enum class EventType {
     RELEASE,
