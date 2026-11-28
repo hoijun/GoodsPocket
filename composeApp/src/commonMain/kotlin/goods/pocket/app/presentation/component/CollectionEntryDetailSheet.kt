@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +57,7 @@ import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.action_cancel_preorder
 import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_delete
 import goodspocket.composeapp.generated.resources.action_edit
@@ -172,10 +174,11 @@ private fun CollectionDetailHeader(onDismiss: () -> Unit) {
 
 @Composable
 private fun CollectionDetailContent(entry: CollectionEntry) {
+    val scrollState = key(entry.id, entry.status) { rememberScrollState() }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = CollectionDetailReferenceMetrics.HorizontalPadding),
     ) {
         Box(
@@ -255,6 +258,13 @@ private fun CollectionDetailFooter(
         }
         CollectionDetailActions(
             isEnabled = isEnabled,
+            deleteLabel = tr(
+                if (entry.status == CollectionEntryStatus.RESERVED) {
+                    Res.string.action_cancel_preorder
+                } else {
+                    Res.string.action_delete
+                },
+            ),
             onEdit = onEdit,
             onDelete = onDelete,
         )
@@ -428,7 +438,12 @@ private fun CollectionNote(
 }
 
 @Composable
-private fun CollectionDetailActions(isEnabled: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun CollectionDetailActions(
+    isEnabled: Boolean,
+    deleteLabel: String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -466,7 +481,7 @@ private fun CollectionDetailActions(isEnabled: Boolean, onEdit: () -> Unit, onDe
             ),
         ) {
             Text(
-                text = tr(Res.string.action_delete),
+                text = deleteLabel,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
             )

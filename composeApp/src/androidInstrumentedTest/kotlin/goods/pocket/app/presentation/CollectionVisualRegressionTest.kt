@@ -9,17 +9,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
@@ -32,6 +43,7 @@ import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.state.CollectionSegment
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Rule
@@ -93,6 +105,17 @@ class CollectionVisualRegressionTest {
     }
 
     @Test
+    fun searchFieldKeepsItsAccessibleNameAndFocusesWhenMagnifierIsTapped() {
+        showCollection(listOf(reserved), query = "NoMatch")
+        val search = compose.onNodeWithContentDescription("컬렉션 검색")
+        val bounds = search.fetchSemanticsNode().boundsInRoot
+        val count = compose.onNodeWithText("총 0개").fetchSemanticsNode().boundsInRoot
+        assertEquals(count.left, bounds.left)
+        search.performTouchInput { click(Offset(20.dp.toPx(), center.y)) }
+        search.assertIsFocused().assertTextEquals("NoMatch")
+    }
+
+    @Test
     fun noSearchResultsSuggestsChangingConditions() {
         showCollection(listOf(reserved), query = "없는 이름")
         compose.onNodeWithText("일치하는 굿즈가 없어요. 검색어나 상태를 바꿔 보세요.")
@@ -120,6 +143,31 @@ class CollectionVisualRegressionTest {
         val link = compose.onNodeWithText("https://example.com/item")
         link.performScrollTo().assertIsDisplayed()
         assertTrue(memo.fetchSemanticsNode().boundsInRoot.bottom <= link.fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun receivingScrolledReservationOpensOwnedDetailAtTheTop() {
+        val note = "배송 전 메모"
+        val entry = mutableStateOf(reserved.copy(note = note, relatedLink = "https://example.com"))
+        show {
+            CollectionEntryDetailSheet(
+                entry = entry.value,
+                onDismiss = {},
+                onEdit = {},
+                onDelete = {},
+                onMarkReceived = {
+                    entry.value = entry.value.copy(status = CollectionEntryStatus.OWNED)
+                },
+            )
+        }
+        fun scrollPosition() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(note)))
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+        compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
+        assertTrue(scrollPosition() > 0f)
+        compose.onNodeWithText("수령 완료 처리").performClick()
+        compose.onNodeWithText("보유 중").assertIsDisplayed()
+        assertEquals(0f, scrollPosition())
     }
 
     @Test

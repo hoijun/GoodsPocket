@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
+import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.collection_search_label
 import goodspocket.composeapp.generated.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
 
@@ -175,28 +179,27 @@ private fun CollectionSearchField(
         border = BorderStroke(1.dp, CollectionColors.Outline),
         shadowElevation = 0.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CollectionSearchIcon()
-            Spacer(modifier = Modifier.width(9.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                textStyle = TextStyle(
-                    color = Color(GoodsPocketVisualTokens.INK),
-                    fontSize = CollectionReferenceMetrics.SearchFontSize,
-                    lineHeight = CollectionReferenceMetrics.SearchLineHeight,
-                    fontWeight = FontWeight.Normal,
-                ),
-                cursorBrush = SolidColor(Color(GoodsPocketVisualTokens.PRIMARY)),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
+        val label = tr(Res.string.collection_search_label)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+            singleLine = true,
+            textStyle = TextStyle(
+                color = Color(GoodsPocketVisualTokens.INK),
+                fontSize = CollectionReferenceMetrics.SearchFontSize,
+                lineHeight = CollectionReferenceMetrics.SearchLineHeight,
+                fontWeight = FontWeight.Normal,
+            ),
+            cursorBrush = SolidColor(Color(GoodsPocketVisualTokens.PRIMARY)),
+            decorationBox = { innerTextField ->
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CollectionSearchIcon()
+                    Spacer(modifier = Modifier.width(9.dp))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
                             Text(
                                 text = placeholder,
@@ -207,9 +210,9 @@ private fun CollectionSearchField(
                         }
                         innerTextField()
                     }
-                },
-            )
-        }
+                }
+            },
+        )
     }
 }
 
