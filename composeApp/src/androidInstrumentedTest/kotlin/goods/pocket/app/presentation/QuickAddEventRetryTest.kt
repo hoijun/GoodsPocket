@@ -1,0 +1,130 @@
+package goods.pocket.app.presentation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.repository.SqlCollectionRepository
+import goods.pocket.app.data.repository.SqlEventRepository
+import goods.pocket.app.data.repository.SqlSettingsRepository
+import goods.pocket.app.db.GoodsPocketDatabase
+import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
+import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
+import goods.pocket.app.domain.event.Event
+import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.domain.service.AppClock
+import goods.pocket.app.domain.service.IdGenerator
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class QuickAddEventRetryTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun failedEventSaveRetainsDraftAndRetryCreatesOneEvent() {
+        val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, compose.activity, name = null)
+        val store = GoodsPocketStore({ driver }, Dispatchers.IO)
+        val entries = SqlCollectionRepository(store)
+        val events = SqlEventRepository(store)
+        val failFirstWrite = CompletableDeferred<Unit>()
+        val attempts = mutableListOf<Event>()
+        val repository = object : EventRepository by events {
+            override suspend fun saveEvent(event: Event) {
+                attempts.add(event)
+                if (attempts.size == 1) {
+                    failFirstWrite.await()
+                    error("Simulated write failure")
+                }
+                events.saveEvent(event)
+            }
+        }
+        val clock = object : AppClock {
+            override fun currentDate() = "2026-04-05"
+            override fun currentTimestamp() = "2026-04-05T09:00:00Z"
+        }
+        val ids = object : IdGenerator {
+            private var sequence = 0
+            override fun generate(prefix: String) = "$prefix-${++sequence}"
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val session = PresentationSessionFactory(
+            entries, repository, SqlSettingsRepository(store), clock, ids,
+            MarkPreorderReceivedUseCase(entries, clock), GetDashboardSummaryUseCase(entries),
+            GetRecentActivitiesUseCase(entries),
+        ).create(scope)
+        try {
+            compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }
+            compose.onNodeWithContentDescription("빠른 추가").performClick()
+            val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+            val targetTab = hasText("이벤트") and tabRole and hasAnyAncestor(hasScrollAction())
+            compose.onNode(targetTab).performClick()
+            val save = compose.onNodeWithText("저장")
+            val name = compose.onNodeWithContentDescription("이벤트 이름")
+            val date = compose.onNodeWithContentDescription("목표 날짜")
+            save.assertIsNotEnabled()
+            name.performTextInput("Dispatch")
+            save.assertIsNotEnabled()
+            date.performTextInput("2026-09-21")
+            val delivery = compose.onNode(hasText("배송") and tabRole)
+            delivery.performScrollTo().performClick()
+            save.assertIsEnabled().performClick()
+            save.assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle {
+                assertEquals(1, attempts.size)
+                failFirstWrite.complete(Unit)
+            }
+            val retry = compose.onNodeWithText("다시 시도")
+            retry.performScrollTo().assertExists()
+            name.assertTextEquals("Dispatch")
+            date.assertTextEquals("2026-09-21")
+            delivery.assertIsSelected()
+            assertEquals(emptyList(), runBlocking { events.getEvents() })
+
+            retry.performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
+            }
+            name.assertDoesNotExist()
+            val saved = runBlocking { events.getEvents().single() }
+            assertEquals(EventType.DELIVERY, saved.eventType)
+            assertEquals("Dispatch", saved.title)
+            assertEquals("2026-09-21", saved.targetDate)
+            compose.runOnIdle { assertEquals(listOf(saved, saved), attempts) }
+        } finally {
+            session.close()
+            scope.cancel()
+            driver.close()
+        }
+    }
+}

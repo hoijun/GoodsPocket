@@ -1,0 +1,149 @@
+package goods.pocket.app.presentation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.repository.SqlCollectionRepository
+import goods.pocket.app.data.repository.SqlEventRepository
+import goods.pocket.app.data.repository.SqlSettingsRepository
+import goods.pocket.app.db.GoodsPocketDatabase
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
+import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
+import goods.pocket.app.domain.service.AppClock
+import goods.pocket.app.domain.service.IdGenerator
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class QuickAddCollectionRetryTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun failedOwnedSaveRetainsFieldsAndRetryCreatesOneRecord() {
+        verifyRetry(CollectionEntryStatus.OWNED)
+    }
+
+    @Test
+    fun failedReservationRetainsReleaseDetailsAndRetryCreatesOneRecord() {
+        verifyRetry(CollectionEntryStatus.RESERVED)
+    }
+
+    private fun verifyRetry(status: CollectionEntryStatus) {
+        val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, compose.activity, name = null)
+        val store = GoodsPocketStore({ driver }, Dispatchers.IO)
+        val entries = SqlCollectionRepository(store)
+        val failFirstWrite = CompletableDeferred<Unit>()
+        val attempts = mutableListOf<CollectionEntry>()
+        val repository = object : CollectionRepository by entries {
+            override suspend fun saveEntry(entry: CollectionEntry) {
+                attempts.add(entry)
+                if (attempts.size == 1) {
+                    failFirstWrite.await()
+                    error("Simulated write failure")
+                }
+                entries.saveEntry(entry)
+            }
+        }
+        val clock = object : AppClock {
+            override fun currentDate() = "2026-04-05"
+            override fun currentTimestamp() = "2026-04-05T09:00:00Z"
+        }
+        val ids = object : IdGenerator {
+            private var sequence = 0
+            override fun generate(prefix: String) = "$prefix-${++sequence}"
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val session = PresentationSessionFactory(
+            repository, SqlEventRepository(store), SqlSettingsRepository(store), clock, ids,
+            MarkPreorderReceivedUseCase(repository, clock), GetDashboardSummaryUseCase(repository),
+            GetRecentActivitiesUseCase(repository),
+        ).create(scope)
+        try {
+            compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }
+            compose.onNodeWithContentDescription("빠른 추가").performClick()
+            val save = compose.onNodeWithText("저장")
+            save.assertIsNotEnabled()
+            val name = compose.onNodeWithContentDescription("굿즈명")
+            val category = compose.onNodeWithContentDescription("카테고리")
+            name.performTextInput("키링")
+            save.assertIsNotEnabled()
+            category.performTextInput("악세서리")
+            if (status == CollectionEntryStatus.RESERVED) {
+                val reservationTab = hasText("예약") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+                compose.onNode(reservationTab).performScrollTo().performClick()
+                save.assertIsNotEnabled()
+                compose.onNodeWithContentDescription("예약 판매처").performScrollTo().performTextInput("테스트 상점")
+                save.assertIsNotEnabled()
+                compose.onNodeWithContentDescription("발매 예정일").performScrollTo().performTextInput("2026-09-21")
+                compose.onNodeWithContentDescription("메모").performScrollTo().performTextInput("예약 메모")
+            }
+            save.assertIsEnabled().performClick()
+            save.assertIsNotEnabled().performTouchInput { click() }
+            compose.runOnIdle {
+                assertEquals(1, attempts.size)
+                failFirstWrite.complete(Unit)
+            }
+            val retry = compose.onNodeWithText("다시 시도")
+            retry.performScrollTo().assertExists()
+            name.assertTextEquals("키링")
+            category.assertTextEquals("악세서리")
+            if (status == CollectionEntryStatus.RESERVED) {
+                compose.onNodeWithContentDescription("예약 판매처").assertTextEquals("테스트 상점")
+                compose.onNodeWithContentDescription("발매 예정일").assertTextEquals("2026-09-21")
+                compose.onNodeWithContentDescription("메모").assertTextEquals("예약 메모")
+            }
+            assertEquals(emptyList(), runBlocking { entries.getAllEntries() })
+
+            retry.performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
+            }
+            name.assertDoesNotExist()
+            val saved = runBlocking { entries.getAllEntries().single() }
+            assertEquals(status, saved.status)
+            if (status == CollectionEntryStatus.RESERVED) {
+                assertEquals("테스트 상점", saved.reservationStore)
+                assertEquals("2026-09-21", saved.releaseDate)
+                assertEquals("예약 메모", saved.note)
+                assertEquals("2026-04-05", saved.reservation?.orderDate)
+            }
+            assertEquals("키링", saved.name)
+            assertEquals("악세서리", saved.category)
+            compose.runOnIdle { assertEquals(listOf(saved, saved), attempts) }
+        } finally {
+            session.close()
+            scope.cancel()
+            driver.close()
+        }
+    }
+}
