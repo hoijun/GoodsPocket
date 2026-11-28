@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.event.Event
@@ -65,6 +66,31 @@ class EventsVisualRegressionTest {
         assertTrue(inkWidth in 14f..17f, "Reference close glyph spans about 15dp: $inkWidth")
         close.performClick()
         compose.runOnIdle { assertTrue(dismissed) }
+    }
+
+    @Test
+    fun singleLineDetailRowsKeepMemoAtReferenceDistanceFromDate() {
+        show {
+            EventDetailSheet(
+                event = Event(
+                    id = "payment",
+                    title = "잔금 결제",
+                    eventType = EventType.PAYMENT_DUE,
+                    targetDate = "2026-03-22",
+                    relatedEntryId = "item",
+                    locationOrStore = "멜론북스",
+                    memo = "배송 주소 확인",
+                    createdAt = "2026-03-01",
+                    updatedAt = "2026-03-01",
+                ),
+                onDismiss = {},
+                onEdit = {},
+                onDelete = {},
+            )
+        }
+        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        val distance = (top("배송 주소 확인") - top("2026-03-22")) / density
+        assertTrue(distance in 132.5f..135.5f, "Expected about 134dp from date to memo: $distance")
     }
 
     private fun show(content: @Composable () -> Unit) {

@@ -82,7 +82,7 @@ fun EventDetailSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color.White,
         contentColor = EventDetailInk,
-        scrimColor = Color.Black.copy(alpha = 0.48f),
+        scrimColor = Color.Black.copy(alpha = 0.57f),
         tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
@@ -102,11 +102,12 @@ fun EventDetailSheet(
             ) {
                 Text(
                     event.title,
-                    fontSize = 22.sp,
+                    modifier = Modifier.padding(top = 1.dp),
+                    fontSize = 22.5.sp,
                     lineHeight = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(9.dp))
                 val accent = when (event.eventType) {
                     EventType.PAYMENT_DUE -> EventDetailOrange
                     EventType.DELIVERY -> Color(0xFF36C781)
@@ -139,7 +140,7 @@ fun EventDetailSheet(
                 ) {
                     Text(
                         tr(Res.string.action_edit),
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -152,7 +153,7 @@ fun EventDetailSheet(
                     Text(
                         tr(Res.string.action_delete),
                         color = EventDetailOrange,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -190,13 +191,13 @@ private fun EventDetailMetadata(field: EventDetailField, isFirst: Boolean) {
     }
     Row(
         Modifier.fillMaxWidth().heightIn(
-            min = if (isFirst) 42.dp else 46.dp,
-        ).padding(vertical = 9.dp),
+            min = if (isFirst) 41.dp else 45.dp,
+        ).padding(top = 12.dp, bottom = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Text(
             tr(label),
-            Modifier.width(115.dp),
+            Modifier.width(115.dp).padding(top = 1.dp),
             color = EventDetailMuted,
             fontSize = 12.sp,
             lineHeight = 20.sp,
@@ -212,8 +213,9 @@ private fun EventDetailMetadata(field: EventDetailField, isFirst: Boolean) {
             },
             Modifier.weight(1f),
             color = EventDetailInk,
-            fontSize = 14.sp,
+            fontSize = 13.25.sp,
             lineHeight = 20.sp,
+            letterSpacing = 0.sp,
         )
     }
 }

@@ -184,7 +184,10 @@ fun QuickAddSheet(
                     event.copy(targetDate = it)
             })
             val types = listOf(EventType.RELEASE, EventType.PAYMENT_DUE, EventType.DELIVERY)
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     tr(Res.string.quick_add_event_type),
                     color = Color(0xFF8A8F9B),
