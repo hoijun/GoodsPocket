@@ -6,4 +6,5 @@ data class MyUiState(
     val profile: MyPageUiModel = MyPageUiModel(),
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
+    val hasLoaded: Boolean = false,
 )

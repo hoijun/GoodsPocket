@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +27,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
+
+import goods.pocket.app.presentation.i18n.tr
+import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.action_retry
 
 internal data class MySummaryItem(
     val label: String,
@@ -317,6 +327,39 @@ private fun MyManagementRow(item: MyManagementItem, showDivider: Boolean, onClic
                     .height(1.dp)
                     .background(MyColors.Outline),
             )
+        }
+    }
+}
+
+@Composable
+internal fun MySummaryFeedback(title: String, isLoading: Boolean, onRetry: () -> Unit) {
+    MyReferenceSurface(Modifier, MyReferenceMetrics.SummaryCardRadius) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 21.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                fontSize = MyReferenceMetrics.SectionTitleFontSize,
+                lineHeight = MyReferenceMetrics.SectionTitleLineHeight,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(14.dp))
+            if (isLoading) {
+                Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), color = MyColors.Primary)
+                }
+            } else {
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MyColors.Primary, contentColor = Color.White),
+                ) {
+                    Text(tr(Res.string.action_retry))
+                }
+            }
         }
     }
 }

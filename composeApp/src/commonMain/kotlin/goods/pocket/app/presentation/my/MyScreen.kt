@@ -10,7 +10,8 @@ import androidx.compose.ui.graphics.Color
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatCurrency
 import goods.pocket.app.presentation.i18n.tr
-import goods.pocket.app.presentation.state.MyPageUiModel
+import goodspocket.composeapp.generated.resources.my_load_failed
+import goodspocket.composeapp.generated.resources.my_loading
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.my_account_management
 import goodspocket.composeapp.generated.resources.my_local_profile_label
@@ -30,7 +31,8 @@ import goodspocket.composeapp.generated.resources.my_utility_sync_backup_subtitl
 import goodspocket.composeapp.generated.resources.nav_my
 
 @Composable
-fun MyScreen(myPage: MyPageUiModel, onOpenSettings: () -> Unit) {
+fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
+    val myPage = state.profile
     val displayName = myPage.displayName.ifBlank { tr(Res.string.my_local_profile_label) }
     val syncStatus = myPage.syncStatusLabel.ifBlank { tr(Res.string.my_sync_not_connected) }
     val summaryItems = listOf(
@@ -109,8 +111,17 @@ fun MyScreen(myPage: MyPageUiModel, onOpenSettings: () -> Unit) {
                 bottomSpacing = MyReferenceMetrics.SectionTitleToCardSpacing,
             )
         }
-        item {
-            MySummaryCard(items = summaryItems)
+        if (state.isLoading || state.hasLoadFailure) {
+            item {
+                MySummaryFeedback(
+                    title = tr(if (state.isLoading) Res.string.my_loading else Res.string.my_load_failed),
+                    isLoading = state.isLoading,
+                    onRetry = onRetry,
+                )
+            }
+        }
+        if (state.hasLoaded) {
+            item { MySummaryCard(items = summaryItems) }
         }
         item {
             MySectionHeader(

@@ -38,7 +38,7 @@ class MyStateHolder(
         }
     }
     val state: kotlinx.coroutines.flow.StateFlow<MyUiState> = content.state.map {
-        MyUiState(it.value, it.isLoading, it.hasFailure)
+        MyUiState(it.value, it.isLoading, it.hasFailure, it.hasLoaded)
     }
         .stateIn(scope, SharingStarted.Eagerly, MyUiState())
 

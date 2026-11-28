@@ -236,4 +236,6 @@
     <string name="events_retry_hint">Please try again in a moment.</string>
     <string name="events_loading">Loading your events</string>
     <string name="events_loading_hint">Please wait a moment.</string>
+    <string name="my_loading">Loading your summary</string>
+    <string name="my_load_failed">Couldn’t load your summary</string>
 </resources>
