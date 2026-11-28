@@ -111,7 +111,7 @@ Letter spacing is `0` for every Collection text style.
 - `design/references/sheets/collection-detail-owned.png` is the single geometry reference for both states.
 - Do not generate a separate reserved-detail image when only status copy, metadata, or actions change.
 - Reserved detail keeps the real reservation transition callback; it never changes status directly in UI code.
-- Owned metadata shows purchase date, purchase store, purchase amount, related link, storage location, and memo.
+- Owned metadata shows purchase date, purchase store, purchase amount, storage location, and memo, followed by the related link. Keep a short memo readable above the fixed actions on the reference viewport.
 - Reserved metadata shows expected release date, reservation store, total preorder amount, related link, and memo.
 - Total preorder amount uses `reservation.totalPrice` when reservation details exist, including an unknown or zero total. Only older entries without reservation details use their existing purchase amount fallback. Do not replace an unknown reservation total with a different purchase amount.
 - Metadata rows have inset bottom dividers drawn within the existing minimum row height; dividers must not accumulate extra vertical spacing.

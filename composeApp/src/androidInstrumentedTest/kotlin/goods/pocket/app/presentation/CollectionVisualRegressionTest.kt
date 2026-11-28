@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -96,6 +97,29 @@ class CollectionVisualRegressionTest {
         showCollection(listOf(reserved), query = "없는 이름")
         compose.onNodeWithText("일치하는 굿즈가 없어요. 검색어나 상태를 바꿔 보세요.")
             .assertExists()
+    }
+
+    @Test
+    fun shortOwnedMemoIsVisibleBeforeScrollingToRelatedLink() {
+        val entry = reserved.copy(
+            status = CollectionEntryStatus.OWNED,
+            name = "보유 굿즈",
+            note = "소중한 컬렉션",
+            relatedLink = "https://example.com/item",
+            reservation = null,
+        )
+        show {
+            CollectionEntryDetailSheet(entry = entry, onDismiss = {}, onEdit = {}, onDelete = {})
+        }
+
+        val memo = compose.onNodeWithText("소중한 컬렉션")
+        memo.assertIsDisplayed()
+        val editTop = compose.onNodeWithText("수정").fetchSemanticsNode().boundsInRoot.top
+        val memoBottom = memo.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(editTop - memoBottom >= 4 * density, "Memo must clear the fixed action row")
+        val link = compose.onNodeWithText("https://example.com/item")
+        link.performScrollTo().assertIsDisplayed()
+        assertTrue(memo.fetchSemanticsNode().boundsInRoot.bottom <= link.fetchSemanticsNode().boundsInRoot.top)
     }
 
     @Test

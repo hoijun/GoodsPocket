@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.domain.collection.CollectionEntry
@@ -209,10 +210,14 @@ private fun CollectionDetailContent(entry: CollectionEntry) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.TitleMetadataGap))
+        val metadataGap = if (entry.status == CollectionEntryStatus.RESERVED) {
+            CollectionDetailReferenceMetrics.TitleMetadataGap
+        } else {
+            CollectionDetailReferenceMetrics.OwnedTitleMetadataGap
+        }
+        Spacer(modifier = Modifier.height(metadataGap))
         HorizontalDivider(color = DetailDivider)
         CollectionMetadata(entry = entry)
-        CollectionNote(note = entry.note ?: tr(Res.string.common_not_set))
     }
 }
 
@@ -228,7 +233,7 @@ private fun CollectionDetailFooter(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = CollectionDetailReferenceMetrics.HorizontalPadding)
-            .padding(top = CollectionDetailReferenceMetrics.ActionTopGap, bottom = 8.dp),
+            .padding(top = CollectionDetailReferenceMetrics.ActionTopGap),
     ) {
         if (entry.status == CollectionEntryStatus.RESERVED && onMarkReceived != null) {
             Button(
@@ -321,6 +326,7 @@ private fun CollectionMetadata(entry: CollectionEntry) {
                 label = tr(Res.string.detail_related_link),
                 value = entry.relatedLink ?: tr(Res.string.common_not_set),
             )
+            CollectionNote(note = entry.note ?: tr(Res.string.common_not_set))
         }
 
         CollectionEntryStatus.OWNED,
@@ -342,12 +348,16 @@ private fun CollectionMetadata(entry: CollectionEntry) {
                 } ?: tr(Res.string.common_not_set),
             )
             CollectionMetadataRow(
-                label = tr(Res.string.detail_related_link),
-                value = entry.relatedLink ?: tr(Res.string.common_not_set),
-            )
-            CollectionMetadataRow(
                 label = tr(Res.string.detail_collection_storage_location),
                 value = entry.storageLocationId ?: tr(Res.string.common_not_set),
+            )
+            CollectionNote(
+                note = entry.note ?: tr(Res.string.common_not_set),
+                topPadding = CollectionDetailReferenceMetrics.OwnedNoteTopPadding,
+            )
+            CollectionMetadataRow(
+                label = tr(Res.string.detail_related_link),
+                value = entry.relatedLink ?: tr(Res.string.common_not_set),
             )
         }
     }
@@ -386,12 +396,15 @@ private fun CollectionMetadataRow(label: String, value: String) {
 }
 
 @Composable
-private fun CollectionNote(note: String) {
+private fun CollectionNote(
+    note: String,
+    topPadding: Dp = CollectionDetailReferenceMetrics.NoteTopPadding,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = CollectionDetailReferenceMetrics.NoteHeight)
-            .padding(top = CollectionDetailReferenceMetrics.NoteTopPadding),
+            .padding(top = topPadding),
         verticalArrangement = Arrangement.spacedBy(CollectionDetailReferenceMetrics.NoteTextGap),
     ) {
         Text(
@@ -426,7 +439,7 @@ private fun CollectionDetailActions(isEnabled: Boolean, onEdit: () -> Unit, onDe
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = CollectionDetailReferenceMetrics.ActionHeight),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(4.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = Color.White,
@@ -445,7 +458,7 @@ private fun CollectionDetailActions(isEnabled: Boolean, onEdit: () -> Unit, onDe
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = CollectionDetailReferenceMetrics.ActionHeight),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(4.dp),
             border = BorderStroke(1.dp, DetailDanger),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.White,
