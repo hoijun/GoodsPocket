@@ -89,6 +89,7 @@ fun CollectionEntryDetailSheet(
     entry: CollectionEntry,
     commandState: CommandState = CommandState(),
     actionsEnabled: Boolean = true,
+    receiptEnabled: Boolean = true,
     onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
@@ -136,6 +137,7 @@ fun CollectionEntryDetailSheet(
             CollectionDetailFooter(
                 entry = entry,
                 isEnabled = actionsEnabled && !commandState.isRunning,
+                receiptEnabled = receiptEnabled,
                 onEdit = { if (!commandState.isRunning) onEdit() },
                 onDelete = { if (!commandState.isRunning) onDelete() },
                 onMarkReceived = onMarkReceived?.let { action ->
@@ -232,6 +234,7 @@ private fun CollectionDetailContent(entry: CollectionEntry) {
 private fun CollectionDetailFooter(
     entry: CollectionEntry,
     isEnabled: Boolean,
+    receiptEnabled: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMarkReceived: (() -> Unit)?,
@@ -245,7 +248,7 @@ private fun CollectionDetailFooter(
         if (entry.status == CollectionEntryStatus.RESERVED && onMarkReceived != null) {
             Button(
                 onClick = onMarkReceived,
-                enabled = isEnabled,
+                enabled = isEnabled && receiptEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = CollectionDetailReferenceMetrics.ActionHeight),

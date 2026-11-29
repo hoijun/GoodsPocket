@@ -162,7 +162,7 @@ class CollectionStateHolder(
     }
 
     fun markReceived(id: String, onSuccess: () -> Unit) {
-        if (receiptPendingId.value == id) return
+        if (receiptPendingId.value != null) return
         var received = false
         command.run(onSuccess = {
             if (received) {
