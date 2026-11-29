@@ -15,11 +15,9 @@
     <string name="nav_settings">설정</string>
 
     <string name="action_back">뒤로</string>
-    <string name="action_confirm">확인</string>
     <string name="action_cancel">취소</string>
     <string name="action_close">닫기</string>
     <string name="action_save">저장</string>
-    <string name="action_save_changes">변경 저장</string>
     <string name="action_edit">수정</string>
     <string name="action_delete">삭제</string>
     <string name="action_mark_received">수령 완료 처리</string>
@@ -27,9 +25,7 @@
 
     <string name="common_all">전체</string>
     <string name="common_unknown">알 수 없음</string>
-    <string name="common_none">없음</string>
     <string name="common_not_set">미설정</string>
-    <string name="common_no_place">장소 없음</string>
     <string name="common_no_linked_place">연결된 장소 없음</string>
 
     <string name="home_brand_title">GoodsPocket</string>
@@ -47,77 +43,35 @@
     <string name="home_schedule_date">%1$d월 %2$d일</string>
     <string name="home_monthly_spend_change">지난 달 대비 %1$s</string>
     <string name="home_upcoming_schedule_title">다가오는 일정</string>
-    <string name="home_monthly_overview">이번 달 요약</string>
-    <string name="home_monthly_summary_hint">이번 달 요약을 확인하려면 탭하세요.</string>
-    <string name="home_stat_owned">보유</string>
-    <string name="home_stat_active_preorder">활성 예약</string>
-    <string name="home_stat_active_preorder_subtitle">진행 중 %1$s건</string>
-    <string name="home_stat_recent">최근</string>
-    <string name="home_owned_count_unit">개</string>
-    <string name="home_upcoming">다가오는 일정</string>
-    <string name="home_upcoming_subtitle">이벤트를 탭하면 상세를 볼 수 있어요.</string>
     <string name="home_no_upcoming_events">다가오는 일정이 아직 없어요.</string>
-    <string name="home_recent_activity">최근 활동</string>
-    <string name="home_recent_activity_subtitle">활동을 탭하면 이어서 확인할 수 있어요.</string>
     <string name="home_no_recent_activity">최근 활동이 아직 없어요.</string>
-    <string name="home_planner_preorders">예약 보기</string>
-    <string name="home_planner_preorders_count">진행 중 %1$s건</string>
-    <string name="home_planner_events">일정 보기</string>
-    <string name="home_planner_events_count">임박 %1$s건</string>
-    <string name="home_planner_quick_add">빠른 추가</string>
 
     <string name="collection_search_label">컬렉션 검색</string>
     <string name="collection_search_placeholder">이름 또는 시리즈</string>
     <string name="collection_result_count">총 %1$s개</string>
     <string name="collection_empty_search">일치하는 굿즈가 없어요. 검색어나 상태를 바꿔 보세요.</string>
-    <string name="collection_status_section">굿즈 상태</string>
-    <string name="collection_status_section_subtitle">보유 중과 정리 예정 굿즈를 나누고 구매 규모를 함께 확인해요.</string>
     <string name="collection_series_category">%1$s · %2$s</string>
     <string name="collection_segment_owned">보유품</string>
     <string name="collection_segment_reserved">예약중</string>
     <string name="collection_segment_all">전체</string>
     <string name="collection_metric_monthly_spend">총 구매액</string>
-    <string name="collection_metric_reserved_count">예약 수</string>
 
-    <string name="preorders_status_filter">상태 필터</string>
-    <string name="preorders_empty_filter">이 상태의 예약이 없어요.</string>
-    <string name="preorders_store_release">%1$s · 발매 %2$s</string>
-    <string name="preorders_tracker_summary">예약 현황</string>
-    <string name="preorders_tracking_items">추적 항목</string>
-    <string name="preorders_arriving">도착 예정</string>
-    <string name="preorders_visible_remaining">표시 잔액</string>
-    <string name="preorders_next_release">다음 발매</string>
-    <string name="preorders_pending_payment_short">결제 대기</string>
 
 
     <string name="events_empty_filter">이 필터에 해당하는 일정이 없어요.</string>
     <string name="events_highlight">다가오는 하이라이트</string>
     <string name="events_timeline">타임라인</string>
 
-    <string name="my_section_profile">프로필과 상태</string>
     <string name="my_section_summary">내 요약</string>
-    <string name="my_section_tools">바로가기</string>
-    <string name="my_activity_insights">활동과 인사이트</string>
     <string name="my_account_management">계정 관리</string>
     <string name="my_local_profile_label">로컬 프로필</string>
     <string name="my_sync_not_connected">연결되지 않음</string>
-    <string name="my_notifications_enabled">알림 사용 중</string>
     <string name="my_notifications_disabled">알림 꺼짐</string>
     <string name="my_profile_hint">계정을 연결하지 않아도 로컬로 계속 사용할 수 있어요.</string>
-    <string name="my_summary_hint">보유 현황과 임박 일정을 한눈에 확인할 수 있어요.</string>
-    <string name="my_tools_hint">세부 화면과 개인 기능으로 바로 이동할 수 있어요.</string>
     <string name="my_summary_owned_items">보유 굿즈</string>
     <string name="my_summary_active_preorders">활성 예약</string>
     <string name="my_summary_monthly_spend">이번 달 지출</string>
     <string name="my_summary_upcoming_events">임박 일정</string>
-    <string name="my_utility_recent_activity">최근 활동</string>
-    <string name="my_utility_recent_activity_empty">최근 활동이 아직 없어요.</string>
-    <string name="my_utility_recent_activity_count">최근 활동 %1$s건</string>
-    <string name="my_utility_upcoming_events">다가오는 일정</string>
-    <string name="my_utility_upcoming_events_empty">예정된 일정이 없어요.</string>
-    <string name="my_utility_upcoming_events_count">임박한 일정 %1$s건</string>
-    <string name="my_utility_spending_report">지출 리포트</string>
-    <string name="my_utility_spending_report_subtitle">이번 달 지출 흐름을 확인할 수 있어요.</string>
     <string name="my_utility_sync_backup">동기화 및 백업</string>
     <string name="my_utility_sync_backup_subtitle">나중에 계정 연결과 백업을 설정할 수 있어요.</string>
     <string name="my_utility_notifications">알림</string>
@@ -137,38 +91,19 @@
     <string name="settings_language_english">영어</string>
 
     <string name="quick_add_title">빠른 추가</string>
-    <string name="field_item_name">굿즈 이름</string>
-    <string name="field_preorder_name">예약 이름</string>
-    <string name="field_event_title">이벤트 제목</string>
     <string name="field_category">카테고리</string>
-    <string name="field_store">스토어</string>
-    <string name="field_release_date">발매일</string>
-    <string name="field_amount">금액</string>
-    <string name="field_date">날짜</string>
     <string name="field_target_date">목표 날짜</string>
-    <string name="field_name">이름</string>
     <string name="field_status">상태</string>
     <string name="field_series">시리즈</string>
     <string name="field_character">캐릭터</string>
     <string name="field_note">메모</string>
     <string name="field_title">제목</string>
-    <string name="editor_item_title">굿즈 수정</string>
-    <string name="editor_preorder_title">예약 수정</string>
-    <string name="editor_collection_entry_title">컬렉션 항목 수정</string>
     <string name="editor_owned_title">컬렉션 편집</string>
     <string name="editor_owned_save">변경사항 저장</string>
-    <string name="editor_event_title">이벤트 수정</string>
     <string name="editor_event_heading">이벤트 편집</string>
     <string name="editor_event_date">예정일</string>
     <string name="editor_event_offline">오프라인</string>
 
-    <string name="detail_category">카테고리</string>
-    <string name="detail_status">상태</string>
-    <string name="detail_series">시리즈</string>
-    <string name="detail_character">캐릭터</string>
-    <string name="detail_store">스토어</string>
-    <string name="detail_purchase_date">구매 날짜</string>
-    <string name="detail_purchase_price">구매 가격</string>
     <string name="detail_collection_purchase_date">구매일</string>
     <string name="detail_collection_purchase_store">구매처</string>
     <string name="detail_collection_purchase_price">구매 금액</string>
@@ -177,32 +112,18 @@
     <string name="detail_reservation_store">예약처</string>
     <string name="detail_reservation_amount">총 예약 금액</string>
     <string name="detail_related_link">관련 링크</string>
-    <string name="detail_linked_preorder">연결된 예약</string>
-    <string name="detail_release_date">발매일</string>
-    <string name="detail_deposit">예약금</string>
-    <string name="detail_remaining">잔액</string>
-    <string name="detail_reservation_number">예약 번호</string>
-    <string name="detail_type">유형</string>
-    <string name="detail_date">날짜</string>
-    <string name="detail_place">장소</string>
     <string name="detail_related_item">연결된 굿즈</string>
     <string name="detail_related_preorder">연결된 예약</string>
     <string name="detail_target_date">목표 날짜</string>
     <string name="detail_location">위치</string>
 
     <string name="dialog_delete_item_title">굿즈를 삭제할까요?</string>
-    <string name="dialog_delete_item_body_linked">이 굿즈에는 연결된 거래가 %1$s건 있어요. 그래도 삭제할까요?</string>
     <string name="dialog_delete_item_body">이 작업은 컬렉션에서 굿즈를 영구적으로 삭제합니다.</string>
     <string name="dialog_cancel_preorder_title">예약을 취소할까요?</string>
     <string name="dialog_cancel_preorder_body">예약이 취소되고 컬렉션 목록에서 숨겨져요.</string>
-    <string name="activity_added">컬렉션 굿즈 추가</string>
-    <string name="activity_reserved">%1$s 예약 추적</string>
-    <string name="activity_received">예약 굿즈 수령</string>
     <string name="dialog_delete_event_title">이벤트를 삭제할까요?</string>
     <string name="dialog_delete_event_body">이 작업은 이벤트를 영구적으로 삭제합니다.</string>
 
-    <string name="target_item">굿즈</string>
-    <string name="target_preorder">예약</string>
     <string name="target_collection_entry">굿즈</string>
     <string name="target_event">이벤트</string>
 
@@ -212,13 +133,7 @@
     <string name="collection_category_reserved">예약 굿즈</string>
     <string name="collection_category_goods">굿즈</string>
 
-    <string name="item_status_owned">보유 중</string>
-    <string name="item_status_planned_cleanup">정리 예정</string>
 
-    <string name="preorder_status_active">진행 중</string>
-    <string name="preorder_status_payment_pending">잔금 대기</string>
-    <string name="preorder_status_received">수령 완료</string>
-    <string name="preorder_status_canceled">취소됨</string>
 
 
     <string name="event_type_release">발매</string>

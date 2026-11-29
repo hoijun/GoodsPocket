@@ -15,11 +15,9 @@
     <string name="nav_settings">Settings</string>
 
     <string name="action_back">Back</string>
-    <string name="action_confirm">Confirm</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
     <string name="action_save">Save</string>
-    <string name="action_save_changes">Save Changes</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_mark_received">Mark as Received</string>
@@ -27,9 +25,7 @@
 
     <string name="common_all">All</string>
     <string name="common_unknown">Unknown</string>
-    <string name="common_none">None</string>
     <string name="common_not_set">Not set</string>
-    <string name="common_no_place">No place</string>
     <string name="common_no_linked_place">No linked place</string>
 
     <string name="home_brand_title">GoodsPocket</string>
@@ -47,77 +43,35 @@
     <string name="home_schedule_date">%1$d/%2$d</string>
     <string name="home_monthly_spend_change">vs last month %1$s</string>
     <string name="home_upcoming_schedule_title">Upcoming schedule</string>
-    <string name="home_monthly_overview">Monthly overview</string>
-    <string name="home_monthly_summary_hint">Tap to inspect the current month summary.</string>
-    <string name="home_stat_owned">Owned</string>
-    <string name="home_stat_active_preorder">Active preorder</string>
-    <string name="home_stat_active_preorder_subtitle">%1$s active</string>
-    <string name="home_stat_recent">Recent</string>
-    <string name="home_owned_count_unit">items</string>
-    <string name="home_upcoming">Upcoming</string>
-    <string name="home_upcoming_subtitle">Tap any event to inspect its detail.</string>
     <string name="home_no_upcoming_events">No upcoming events yet.</string>
-    <string name="home_recent_activity">Recent activity</string>
-    <string name="home_recent_activity_subtitle">Tap any activity to continue where you left off.</string>
     <string name="home_no_recent_activity">No recent activity yet.</string>
-    <string name="home_planner_preorders">View preorders</string>
-    <string name="home_planner_preorders_count">%1$s active</string>
-    <string name="home_planner_events">View events</string>
-    <string name="home_planner_events_count">%1$s due soon</string>
-    <string name="home_planner_quick_add">Quick add</string>
 
     <string name="collection_search_label">Search collection</string>
     <string name="collection_search_placeholder">Name or series</string>
     <string name="collection_result_count">%1$s total</string>
     <string name="collection_empty_search">No matching goods. Try a different search or status.</string>
-    <string name="collection_status_section">Item status</string>
-    <string name="collection_status_section_subtitle">Switch between owned and planned cleanup items and review purchase scale together.</string>
     <string name="collection_series_category">%1$s · %2$s</string>
     <string name="collection_segment_owned">Owned</string>
     <string name="collection_segment_reserved">Reserved</string>
     <string name="collection_segment_all">All</string>
     <string name="collection_metric_monthly_spend">Total purchase amount</string>
-    <string name="collection_metric_reserved_count">Reserved count</string>
 
-    <string name="preorders_status_filter">Status filter</string>
-    <string name="preorders_empty_filter">No preorders in this status.</string>
-    <string name="preorders_store_release">%1$s · release %2$s</string>
-    <string name="preorders_tracker_summary">Tracker Summary</string>
-    <string name="preorders_tracking_items">Tracking Items</string>
-    <string name="preorders_arriving">Arriving</string>
-    <string name="preorders_visible_remaining">Visible Remaining</string>
-    <string name="preorders_next_release">Next Release</string>
-    <string name="preorders_pending_payment_short">Pending Payment</string>
 
 
     <string name="events_empty_filter">No events for this filter.</string>
     <string name="events_highlight">Upcoming Highlights</string>
     <string name="events_timeline">Timeline</string>
 
-    <string name="my_section_profile">Profile &amp; status</string>
     <string name="my_section_summary">My summary</string>
-    <string name="my_section_tools">Quick links</string>
-    <string name="my_activity_insights">Activity &amp; insights</string>
     <string name="my_account_management">Account management</string>
     <string name="my_local_profile_label">Local Profile</string>
     <string name="my_sync_not_connected">Not connected</string>
-    <string name="my_notifications_enabled">Notifications on</string>
     <string name="my_notifications_disabled">Notifications off</string>
     <string name="my_profile_hint">You can keep using the app locally without connecting an account.</string>
-    <string name="my_summary_hint">Review your collection status and due-soon events at a glance.</string>
-    <string name="my_tools_hint">Jump to detailed views and personal utilities.</string>
     <string name="my_summary_owned_items">Owned items</string>
     <string name="my_summary_active_preorders">Active preorders</string>
     <string name="my_summary_monthly_spend">Monthly spend</string>
     <string name="my_summary_upcoming_events">Due soon</string>
-    <string name="my_utility_recent_activity">Recent activity</string>
-    <string name="my_utility_recent_activity_empty">No recent activity yet.</string>
-    <string name="my_utility_recent_activity_count">%1$s recent activities</string>
-    <string name="my_utility_upcoming_events">Upcoming events</string>
-    <string name="my_utility_upcoming_events_empty">No scheduled events yet.</string>
-    <string name="my_utility_upcoming_events_count">%1$s events due soon</string>
-    <string name="my_utility_spending_report">Spending report</string>
-    <string name="my_utility_spending_report_subtitle">Review this month's spending flow.</string>
     <string name="my_utility_sync_backup">Sync &amp; backup</string>
     <string name="my_utility_sync_backup_subtitle">You can connect an account or set up backup later.</string>
     <string name="my_utility_notifications">Notifications</string>
@@ -137,38 +91,19 @@
     <string name="settings_language_english">English</string>
 
     <string name="quick_add_title">Quick Add</string>
-    <string name="field_item_name">Item name</string>
-    <string name="field_preorder_name">Preorder name</string>
-    <string name="field_event_title">Event title</string>
     <string name="field_category">Category</string>
-    <string name="field_store">Store</string>
-    <string name="field_release_date">Release date</string>
-    <string name="field_amount">Amount</string>
-    <string name="field_date">Date</string>
     <string name="field_target_date">Target date</string>
-    <string name="field_name">Name</string>
     <string name="field_status">Status</string>
     <string name="field_series">Series</string>
     <string name="field_character">Character</string>
     <string name="field_note">Note</string>
     <string name="field_title">Title</string>
-    <string name="editor_item_title">Edit Item</string>
-    <string name="editor_preorder_title">Edit Preorder</string>
-    <string name="editor_collection_entry_title">Edit Collection Entry</string>
     <string name="editor_owned_title">Edit Collection</string>
     <string name="editor_owned_save">Save Changes</string>
-    <string name="editor_event_title">Edit Event</string>
     <string name="editor_event_heading">Edit Event</string>
     <string name="editor_event_date">Scheduled Date</string>
     <string name="editor_event_offline">Offline</string>
 
-    <string name="detail_category">Category</string>
-    <string name="detail_status">Status</string>
-    <string name="detail_series">Series</string>
-    <string name="detail_character">Character</string>
-    <string name="detail_store">Store</string>
-    <string name="detail_purchase_date">Purchase date</string>
-    <string name="detail_purchase_price">Purchase price</string>
     <string name="detail_collection_purchase_date">Purchase date</string>
     <string name="detail_collection_purchase_store">Purchased at</string>
     <string name="detail_collection_purchase_price">Purchase amount</string>
@@ -177,32 +112,18 @@
     <string name="detail_reservation_store">Reserved at</string>
     <string name="detail_reservation_amount">Total preorder amount</string>
     <string name="detail_related_link">Related link</string>
-    <string name="detail_linked_preorder">Linked preorder</string>
-    <string name="detail_release_date">Release date</string>
-    <string name="detail_deposit">Deposit</string>
-    <string name="detail_remaining">Remaining</string>
-    <string name="detail_reservation_number">Reservation no.</string>
-    <string name="detail_type">Type</string>
-    <string name="detail_date">Date</string>
-    <string name="detail_place">Place</string>
     <string name="detail_related_item">Related item</string>
     <string name="detail_related_preorder">Related preorder</string>
     <string name="detail_target_date">Target date</string>
     <string name="detail_location">Location</string>
 
     <string name="dialog_delete_item_title">Delete item?</string>
-    <string name="dialog_delete_item_body_linked">This item has %1$s linked transactions. Delete anyway?</string>
     <string name="dialog_delete_item_body">This action permanently removes the item from your collection.</string>
     <string name="dialog_cancel_preorder_title">Cancel preorder?</string>
     <string name="dialog_cancel_preorder_body">The reservation will be canceled and hidden from your collection.</string>
-    <string name="activity_added">Collection item added</string>
-    <string name="activity_reserved">Preorder tracked at %1$s</string>
-    <string name="activity_received">Reserved item received</string>
     <string name="dialog_delete_event_title">Delete event?</string>
     <string name="dialog_delete_event_body">This action permanently removes the event.</string>
 
-    <string name="target_item">Item</string>
-    <string name="target_preorder">Preorder</string>
     <string name="target_collection_entry">Item</string>
     <string name="target_event">Event</string>
 
@@ -212,13 +133,7 @@
     <string name="collection_category_reserved">Reserved goods</string>
     <string name="collection_category_goods">Goods</string>
 
-    <string name="item_status_owned">Owned</string>
-    <string name="item_status_planned_cleanup">Planned cleanup</string>
 
-    <string name="preorder_status_active">Active</string>
-    <string name="preorder_status_payment_pending">Payment Pending</string>
-    <string name="preorder_status_received">Received</string>
-    <string name="preorder_status_canceled">Canceled</string>
 
 
     <string name="event_type_release">Release</string>
