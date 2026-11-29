@@ -1,7 +1,9 @@
 package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.width
@@ -146,6 +148,29 @@ class CollectionVisualRegressionTest {
         val link = compose.onNodeWithText("https://example.com/item")
         link.performScrollTo().assertIsDisplayed()
         assertTrue(memo.fetchSemanticsNode().boundsInRoot.bottom <= link.fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun ownedDetailUsesTheReferenceScrimOverItsHost() {
+        val hostColor = Color(0xFFFFFCF8)
+        show {
+            Box(Modifier.fillMaxSize().background(hostColor)) {
+                CollectionEntryDetailSheet(
+                    entry = reserved.copy(status = CollectionEntryStatus.OWNED, reservation = null),
+                    onDismiss = {},
+                    onEdit = {},
+                    onDelete = {},
+                )
+            }
+        }
+        compose.onNodeWithText("수정").assertIsDisplayed()
+        compose.waitForIdle()
+        val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        val pixel = Color(screenshot.getPixel((2 * density).roundToInt(), (100 * density).roundToInt()))
+        screenshot.recycle()
+        assertTrue(kotlin.math.abs(pixel.red * 255 - 119) <= 2, "Scrim red channel: $pixel")
+        assertTrue(kotlin.math.abs(pixel.green * 255 - 118) <= 2, "Scrim green channel: $pixel")
+        assertTrue(kotlin.math.abs(pixel.blue * 255 - 116) <= 2, "Scrim blue channel: $pixel")
     }
 
     @Test

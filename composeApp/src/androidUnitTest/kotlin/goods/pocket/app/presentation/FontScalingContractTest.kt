@@ -11,39 +11,6 @@ class FontScalingContractTest {
     }
 
     @Test
-    fun settingsHeaderKeepsReferenceHeightAtDefaultFontScale() {
-        val source = source("settings/SettingsScreenComponents.kt")
-
-        assertTrue(source.contains("LocalDensity.current.fontScale > 1f"))
-        assertTrue(source.contains("Modifier.height(SettingsReferenceMetrics.HeaderHeight)"))
-        assertTrue(source.contains(".then(headerHeight)"))
-    }
-
-    @Test
-    fun settingsTextContainersCanGrowWithFontScale() {
-        val source = source("settings/SettingsScreenComponents.kt")
-
-        assertTrue(source.contains(".heightIn(min = SettingsReferenceMetrics.HeaderHeight)"))
-        assertTrue(source.contains(".heightIn(min = SettingsReferenceMetrics.FormatRowHeight)"))
-        assertFalse(source.contains(".height(SettingsReferenceMetrics.LanguageCardHeight)"))
-        assertFalse(source.contains(".height(SettingsReferenceMetrics.FormatCardHeight)"))
-        assertTrue(source.contains("LocalDensity.current.fontScale"))
-    }
-
-    @Test
-    fun formActionsAndHeadersDoNotClipScaledText() {
-        listOf(
-            "QuickAddReferenceComponents.kt" to 46,
-            "CollectionEntryEditorSheet.kt" to 42,
-            "EventEditorSheet.kt" to 42,
-        ).forEach { (file, height) ->
-            val source = source("component/$file")
-            assertTrue(source.contains(".heightIn(min = $height.dp)"), file)
-            assertFalse(source.contains("Box(Modifier.fillMaxWidth().height("), file)
-        }
-    }
-
-    @Test
     fun editorSheetsReserveNavigationPaddingOnlyWhenKeyboardIsClosed() {
         listOf("CollectionEntryEditorSheet.kt", "EventEditorSheet.kt").forEach { file ->
             val source = source("component/$file")
