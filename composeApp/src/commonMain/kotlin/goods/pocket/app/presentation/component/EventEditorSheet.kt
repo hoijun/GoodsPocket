@@ -72,7 +72,7 @@ fun EventEditorSheet(
     commandState: CommandState = CommandState(),
     onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: (String, String, EventType) -> Unit,
+    onSave: (EventDraft) -> Unit,
 ) {
     var draft by rememberSaveable(event.id, stateSaver = EventDraftSaver) {
         mutableStateOf(EventDraft(event.title, event.targetDate, event.eventType))
@@ -219,7 +219,7 @@ fun EventEditorSheet(
             }
             FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Button(
-                onClick = { onSave(draft.title, draft.targetDate, draft.eventType) },
+                onClick = { onSave(draft) },
                 enabled = draft.canSubmit && !commandState.isRunning,
                 modifier = Modifier.fillMaxWidth().padding(
                     start = 20.dp,

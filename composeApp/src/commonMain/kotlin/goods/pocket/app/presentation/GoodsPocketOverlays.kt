@@ -4,12 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import goods.pocket.app.domain.collection.CollectionEntryStatus
-import goods.pocket.app.presentation.component.CollectionDraft
 import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
 import goods.pocket.app.presentation.component.EventDetailSheet
-import goods.pocket.app.presentation.component.EventDraft
 import goods.pocket.app.presentation.component.EventEditorSheet
 import goods.pocket.app.presentation.component.QuickAddSheet
 import goods.pocket.app.presentation.i18n.tr
@@ -66,34 +64,11 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     session.shell.closeQuickAdd()
                 }
             },
-            onSubmitCollectionEntry = {
-                    name,
-                    category,
-                    status,
-                    series,
-                    character,
-                    store,
-                    release,
-                    reservationStore,
-                    note,
-                ->
-                session.collection.save(
-                    CollectionDraft(
-                        name,
-                        category,
-                        status,
-                        series,
-                        character,
-                        store,
-                        release,
-                        reservationStore,
-                        note,
-                    ),
-                    onSuccess = ::showEntry,
-                )
+            onSubmitCollectionEntry = { draft ->
+                session.collection.save(draft, onSuccess = ::showEntry)
             },
-            onSubmitEvent = { title, date, type ->
-                session.events.save(EventDraft(title, date, type), onSuccess = ::showEvent)
+            onSubmitEvent = { draft ->
+                session.events.save(draft, onSuccess = ::showEvent)
             },
         )
     }
@@ -170,32 +145,8 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                         session.shell.closeEditor()
                     }
                 },
-                onSave = {
-                        name,
-                        category,
-                        status,
-                        series,
-                        character,
-                        store,
-                        release,
-                        reservationStore,
-                        note,
-                    ->
-                    session.collection.save(
-                        CollectionDraft(
-                            name,
-                            category,
-                            status,
-                            series,
-                            character,
-                            store,
-                            release,
-                            reservationStore,
-                            note,
-                        ),
-                        entry.id,
-                        ::showEntry,
-                    )
+                onSave = { draft ->
+                    session.collection.save(draft, entry.id, ::showEntry)
                 },
             )
         }
@@ -210,8 +161,8 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                         session.shell.closeEditor()
                     }
                 },
-                onSave = { title, date, type ->
-                    session.events.save(EventDraft(title, date, type), event.id, ::showEvent)
+                onSave = { draft ->
+                    session.events.save(draft, event.id, ::showEvent)
                 },
             )
         }

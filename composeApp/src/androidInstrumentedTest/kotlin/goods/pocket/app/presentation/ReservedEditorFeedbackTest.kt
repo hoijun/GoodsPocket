@@ -49,9 +49,9 @@ class ReservedEditorFeedbackTest {
                         entry = entry,
                         commandState = command.value,
                         onDismiss = {},
-                        onSave = { _, category, _, _, _, _, _, _, note ->
-                            submittedCategory = category
-                            submittedNote = note
+                        onSave = { draft ->
+                            submittedCategory = draft.category
+                            submittedNote = draft.note
                             command.value = CommandState(hasFailure = true)
                         },
                     )

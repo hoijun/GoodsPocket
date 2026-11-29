@@ -86,8 +86,8 @@ class QuickAddCollectionRetryTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val session = PresentationSessionFactory(
             repository, SqlEventRepository(store), SqlSettingsRepository(store), clock, ids,
-            MarkPreorderReceivedUseCase(repository, clock), GetDashboardSummaryUseCase(repository),
-            GetRecentActivitiesUseCase(repository),
+            MarkPreorderReceivedUseCase(repository, clock), GetDashboardSummaryUseCase(),
+            GetRecentActivitiesUseCase(),
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }

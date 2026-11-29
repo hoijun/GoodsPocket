@@ -87,17 +87,7 @@ fun CollectionEntryEditorSheet(
     commandState: CommandState = CommandState(),
     onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: (
-        String,
-        String,
-        CollectionEntryStatus,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-    ) -> Unit,
+    onSave: (CollectionDraft) -> Unit,
 ) {
     var draft by rememberSaveable(entry.id, stateSaver = CollectionDraftSaver) {
         mutableStateOf(collectionEditorDraft(entry))
@@ -246,16 +236,7 @@ fun CollectionEntryEditorSheet(
             }
             FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Button(
-                onClick = {
-                    onSave(
-                        draft.name,
-                        draft.category,
-                        draft.status,
-                        draft.seriesName,
-                        draft.characterName,
-                        draft.purchaseStore, draft.releaseDate, draft.reservationStore, draft.note,
-                    )
-                },
+                onClick = { onSave(draft) },
                 enabled = draft.canSubmit && !commandState.isRunning,
                 modifier = Modifier.fillMaxWidth().padding(
                     start = 20.dp,

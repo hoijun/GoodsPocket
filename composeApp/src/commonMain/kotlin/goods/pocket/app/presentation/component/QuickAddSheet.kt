@@ -45,18 +45,8 @@ fun QuickAddSheet(
     onRetry: () -> Unit = {},
     onTargetChange: (QuickAddTarget) -> Unit,
     onDismiss: () -> Unit,
-    onSubmitCollectionEntry: (
-        name: String,
-        category: String,
-        status: CollectionEntryStatus,
-        seriesName: String,
-        characterName: String,
-        purchaseStore: String,
-        releaseDate: String,
-        reservationStore: String,
-        note: String,
-    ) -> Unit,
-    onSubmitEvent: (String, String, EventType) -> Unit,
+    onSubmitCollectionEntry: (CollectionDraft) -> Unit,
+    onSubmitEvent: (EventDraft) -> Unit,
 ) {
     var entry by rememberSaveable(stateSaver = CollectionDraftSaver) {
         mutableStateOf(CollectionDraft())
@@ -70,16 +60,9 @@ fun QuickAddSheet(
         onDismiss = onDismiss,
         onSubmit = {
             if (isCollection) {
-                onSubmitCollectionEntry(
-                    entry.name, entry.category, entry.status, entry.seriesName,
-                    entry.characterName,
-                    entry.purchaseStore,
-                    entry.releaseDate,
-                    entry.reservationStore,
-                    entry.note,
-                )
+                onSubmitCollectionEntry(entry)
             } else {
-                onSubmitEvent(event.title, event.targetDate, event.eventType)
+                onSubmitEvent(event)
             }
         },
     ) {
