@@ -33,9 +33,9 @@ class FeatureObservation<T>(
         retry()
     }
 
-    fun retry() {
+    fun retry(value: T = _state.value.value) {
         job?.cancel()
-        _state.value = _state.value.copy(isLoading = true, hasFailure = false)
+        _state.value = _state.value.copy(value = value, isLoading = true, hasFailure = false)
         job = scope.launch {
             try {
                 source().collect { value ->

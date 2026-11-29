@@ -187,15 +187,20 @@ class CollectionStateHolder(
     fun delete(id: String, reserved: Boolean, onSuccess: () -> Unit) {
         if (receiptPendingId.value == id) return
         val timestamp = clock.currentTimestamp()
+        var removed = !reserved
         command.run(onSuccess = {
             if (savedEntry.value?.value?.id == id) savedEntry.value = null
+            val entries = content.state.value.value
+            content.retry(if (removed) entries.filterNot { it.id == id } else entries)
             onSuccess()
         }) {
             if (reserved) {
-                repository.cancelReservation(
+                val result = repository.cancelReservation(
                     id,
                     timestamp,
                 )
+                removed = result == ReservationResult.UPDATED ||
+                    result == ReservationResult.NOT_FOUND
             } else {
                 repository.deleteEntry(id)
             }

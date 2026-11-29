@@ -115,6 +115,7 @@ class EventsStateHolder(
     fun delete(id: String, onSuccess: () -> Unit) {
         command.run(onSuccess = {
             if (savedEvent.value?.value?.id == id) savedEvent.value = null
+            content.retry(content.state.value.value.filterNot { it.id == id })
             onSuccess()
         }) { repository.deleteEvent(id) }
     }
