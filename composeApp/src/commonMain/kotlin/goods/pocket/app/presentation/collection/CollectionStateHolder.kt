@@ -157,6 +157,7 @@ class CollectionStateHolder(
             savedEntries.update {
                 it + (id to PendingSavedContent(entry, content.state.value.version))
             }
+            content.retry()
             if (entryId == null) {
                 newEntryId = null
                 val targetSegment = if (entry.status == CollectionEntryStatus.RESERVED) {
@@ -184,6 +185,7 @@ class CollectionStateHolder(
                     savedEntries.update {
                         it + (id to PendingSavedContent(refreshed, content.state.value.version))
                     }
+                    content.retry()
                 }
                 onSuccess()
             }

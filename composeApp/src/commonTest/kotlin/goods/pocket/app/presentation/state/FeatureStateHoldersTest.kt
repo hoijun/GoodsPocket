@@ -29,6 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -210,8 +211,10 @@ class FeatureStateHoldersTest {
         var receipts = 0
         var readFails = true
         val repository = object : CollectionRepository by backing {
-            override fun observeEntries(): Flow<List<CollectionEntry>> =
-                MutableStateFlow(listOf(reserved))
+            override fun observeEntries(): Flow<List<CollectionEntry>> = flow {
+                emit(backing.getEntries())
+                awaitCancellation()
+            }
             override suspend fun receiveReservation(
                 id: String,
                 receivedAt: String,
@@ -270,7 +273,6 @@ class FeatureStateHoldersTest {
     @Test
     fun laterEventEmissionWithSameTimestampOverridesPendingSavedDetail() = runTest {
         val events = FakeEvents()
-        events.publishWrites = false
         val original =
             Event(
                 "event-one",
@@ -343,7 +345,7 @@ class FeatureStateHoldersTest {
             var writes = 0
             val repository = object : CollectionRepository by backing {
                 override fun observeEntries(): Flow<List<CollectionEntry>> = flow {
-                    emit(emptyList())
+                    if (writes == 0) emit(emptyList())
                     error("read unavailable")
                 }
                 override suspend fun saveEntry(entry: CollectionEntry) {
@@ -502,8 +504,14 @@ class FeatureStateHoldersTest {
 
     @Test
     fun eventSaveRetainsSuccessfulDetailWhileObservationIsDelayed() = runTest {
-        val events = FakeEvents()
-        events.publishWrites = false
+        val backing = FakeEvents()
+        var subscriptions = 0
+        val events = object : EventRepository by backing {
+            override fun observeEvents(): Flow<List<Event>> = flow {
+                if (++subscriptions == 1) emit(backing.getEvents())
+                awaitCancellation()
+            }
+        }
         val holder = EventsStateHolder(events, clock, ids(), backgroundScope)
         runCurrent()
         var id = ""
@@ -525,11 +533,10 @@ class FeatureStateHoldersTest {
 
 private class FakeEvents : EventRepository {
     val events = MutableStateFlow<List<Event>>(emptyList())
-    var publishWrites = true
     override fun observeEvents(): Flow<List<Event>> = events
     override suspend fun getEvents(): List<Event> = events.value
     override suspend fun saveEvent(event: Event) {
-        if (publishWrites) events.value = events.value.filterNot { it.id == event.id } + event
+        events.value = events.value.filterNot { it.id == event.id } + event
     }
     override suspend fun updateEventDetails(event: Event): Event? {
         val existing = events.value.firstOrNull { it.id == event.id } ?: return null

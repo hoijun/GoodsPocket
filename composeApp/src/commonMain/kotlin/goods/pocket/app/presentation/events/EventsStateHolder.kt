@@ -108,6 +108,7 @@ class EventsStateHolder(
                 savedEvents.update {
                     it + (id to PendingSavedContent(persisted, content.state.value.version))
                 }
+                content.retry()
             } else {
                 savedEvents.update { it - id }
                 content.retry(content.state.value.value.filterNot { it.id == id })

@@ -17,7 +17,7 @@ data class ObservedContent<T>(
     val version: Long = 0,
 )
 
-/** Restarts only a failed read stream and preserves the last successful content. */
+/** Restarts reads after failure or a write, discarding the old stream while preserving content. */
 class FeatureObservation<T>(
     private val scope: CoroutineScope,
     initial: T,
