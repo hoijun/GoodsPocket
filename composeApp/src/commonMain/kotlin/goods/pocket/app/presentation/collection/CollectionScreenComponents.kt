@@ -218,7 +218,12 @@ private fun CollectionSearchField(
 
 @Composable
 private fun CollectionSearchIcon() {
-    Icon(painterResource(Res.drawable.ic_search), null, Modifier.size(17.dp), tint = Color(GoodsPocketVisualTokens.MUTED_INK))
+    Icon(
+        painterResource(Res.drawable.ic_search),
+        null,
+        Modifier.size(17.dp),
+        tint = Color(GoodsPocketVisualTokens.MUTED_INK),
+    )
 }
 
 @Composable
@@ -253,7 +258,14 @@ internal fun CollectionGoodsCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = if (secondaryMetadata == null) 7.dp else 5.dp)
+                    .padding(
+                        horizontal = 8.dp,
+                        vertical = if (secondaryMetadata == null) {
+                            7.dp
+                        } else {
+                            5.dp
+                        },
+                    )
                     .padding(top = if (secondaryMetadata == null) 3.dp else 0.dp),
             ) {
                 Text(

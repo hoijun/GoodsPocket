@@ -54,7 +54,10 @@ class CollectionSaveQueryTest {
             val edited = original.copy(name = "Edited", createdAt = "2026-11-29T03:00:00Z")
             repository.saveEntry(edited)
             assertEquals(1, lookups)
-            assertEquals(edited.copy(createdAt = original.createdAt), repository.getEntry(original.id))
+            assertEquals(
+                edited.copy(createdAt = original.createdAt),
+                repository.getEntry(original.id),
+            )
         } finally {
             store.close().join()
         }

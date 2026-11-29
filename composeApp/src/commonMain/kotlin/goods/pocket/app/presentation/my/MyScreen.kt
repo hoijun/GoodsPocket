@@ -10,10 +10,10 @@ import androidx.compose.ui.graphics.Color
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatCurrency
 import goods.pocket.app.presentation.i18n.tr
-import goodspocket.composeapp.generated.resources.my_load_failed
-import goodspocket.composeapp.generated.resources.my_loading
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.my_account_management
+import goodspocket.composeapp.generated.resources.my_load_failed
+import goodspocket.composeapp.generated.resources.my_loading
 import goodspocket.composeapp.generated.resources.my_local_profile_label
 import goodspocket.composeapp.generated.resources.my_notifications_disabled
 import goodspocket.composeapp.generated.resources.my_profile_hint
@@ -114,7 +114,9 @@ fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) 
         if (state.isLoading || state.hasLoadFailure) {
             item {
                 MySummaryFeedback(
-                    title = tr(if (state.isLoading) Res.string.my_loading else Res.string.my_load_failed),
+                    title = tr(
+                        if (state.isLoading) Res.string.my_loading else Res.string.my_load_failed,
+                    ),
                     isLoading = state.isLoading,
                     onRetry = onRetry,
                 )

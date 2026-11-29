@@ -368,10 +368,24 @@ class FeatureStateHoldersTest {
         val entries = InMemoryCollectionRepository()
         val events = FakeEvents()
         val session = PresentationSessionFactory(
-            entries, events, FakeSettings(), clock, ids(), MarkPreorderReceivedUseCase(entries, clock),
-            GetDashboardSummaryUseCase(), GetRecentActivitiesUseCase(),
+            entries,
+            events,
+            FakeSettings(),
+            clock,
+            ids(),
+            MarkPreorderReceivedUseCase(entries, clock),
+            GetDashboardSummaryUseCase(),
+            GetRecentActivitiesUseCase(),
         ).create(backgroundScope)
-        val legacy = Event("legacy", "Release", EventType.RELEASE, "not-a-date", createdAt = "", updatedAt = "")
+        val legacy =
+            Event(
+                "legacy",
+                "Release",
+                EventType.RELEASE,
+                "not-a-date",
+                createdAt = "",
+                updatedAt = "",
+            )
         events.events.value = listOf(legacy)
         runCurrent()
 

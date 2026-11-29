@@ -96,27 +96,29 @@ private fun EventsOverview(monthLabel: String, overviewTitle: String, count: Str
                 maxLines = 1,
             )
         }
-        if (count != null) Surface(
-            modifier = Modifier
-                .width(EventsReferenceMetrics.CountPillWidth)
-                .height(EventsReferenceMetrics.CountPillHeight)
-                .offset(y = EventsReferenceMetrics.CountPillOffsetY),
-            shape = RoundedCornerShape(10.dp),
-            color = EventsColors.CountContainer,
-        ) {
-            Box(
+        if (count != null) {
+            Surface(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .offset(y = EventsReferenceMetrics.CountTextOffsetY),
-                contentAlignment = Alignment.Center,
+                    .width(EventsReferenceMetrics.CountPillWidth)
+                    .height(EventsReferenceMetrics.CountPillHeight)
+                    .offset(y = EventsReferenceMetrics.CountPillOffsetY),
+                shape = RoundedCornerShape(10.dp),
+                color = EventsColors.CountContainer,
             ) {
-                Text(
-                    text = count,
-                    color = EventsColors.Ink,
-                    fontSize = EventsReferenceMetrics.CountFontSize,
-                    lineHeight = EventsReferenceMetrics.CountLineHeight,
-                    fontWeight = FontWeight.Bold,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset(y = EventsReferenceMetrics.CountTextOffsetY),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = count,
+                        color = EventsColors.Ink,
+                        fontSize = EventsReferenceMetrics.CountFontSize,
+                        lineHeight = EventsReferenceMetrics.CountLineHeight,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

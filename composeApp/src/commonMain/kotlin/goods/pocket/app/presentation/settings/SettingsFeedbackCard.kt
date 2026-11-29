@@ -43,7 +43,10 @@ internal fun SettingsFeedbackCard(title: String, showProgress: Boolean, onRetry:
             )
             Spacer(Modifier.height(16.dp))
             if (showProgress) {
-                CircularProgressIndicator(Modifier.size(24.dp), color = SettingsReferenceColors.Primary)
+                CircularProgressIndicator(
+                    Modifier.size(24.dp),
+                    color = SettingsReferenceColors.Primary,
+                )
             } else {
                 Box(
                     modifier = Modifier.fillMaxWidth()

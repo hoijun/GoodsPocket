@@ -21,12 +21,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
-import kotlinx.coroutines.flow.flowOf
-import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
@@ -38,6 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.junit.After
@@ -127,9 +127,13 @@ class HomeFeedbackTest {
             Result.success(
                 listOf(
                     CollectionEntry(
-                        id = "fixture", name = "테스트 피규어", category = "goods",
-                        status = CollectionEntryStatus.OWNED, seriesName = "테스트 시리즈",
-                        createdAt = "2026-10-04T03:00:00Z", updatedAt = "2026-10-04T03:00:00Z",
+                        id = "fixture",
+                        name = "테스트 피규어",
+                        category = "goods",
+                        status = CollectionEntryStatus.OWNED,
+                        seriesName = "테스트 시리즈",
+                        createdAt = "2026-10-04T03:00:00Z",
+                        updatedAt = "2026-10-04T03:00:00Z",
                     ),
                 ),
             ),
@@ -154,7 +158,10 @@ class HomeFeedbackTest {
             override suspend fun deleteEvent(id: String): Unit = error("Read-only fixture")
         }
         val holder = HomeStateHolder(
-            repository, events, clock, scope,
+            repository,
+            events,
+            clock,
+            scope,
             dashboard = GetDashboardSummaryUseCase(),
             activities = GetRecentActivitiesUseCase(),
         )

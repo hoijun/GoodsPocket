@@ -64,6 +64,7 @@ class DashboardContractTest {
         val december = dashboard(listOf(canceled), "2025-12")
         assertEquals(10000L, december.spendingBuckets.last())
     }
+
     @Test
     fun `missing reservation date or amount does not fall back to purchase fields`() {
         val missingDate = CollectionEntry(
@@ -121,5 +122,4 @@ class DashboardContractTest {
         assertEquals("Store", result.first().storeName)
         assertEquals("Series", result.first().seriesName)
     }
-
 }

@@ -127,7 +127,12 @@ fun GoodsPocketCenteredQuickAddButton(onClick: () -> Unit, modifier: Modifier = 
         shadowElevation = ImageLockedNavigationMetrics.QuickAddShadowElevation,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(Res.drawable.ic_plus), null, Modifier.size(18.dp), tint = Color.White)
+            Icon(
+                painterResource(Res.drawable.ic_plus),
+                null,
+                Modifier.size(18.dp),
+                tint = Color.White,
+            )
         }
     }
 }
@@ -200,8 +205,16 @@ private fun GoodsPocketBottomNavIcon(destination: AppDestination, selected: Bool
     }
     val resource = when (destination) {
         AppDestination.Home -> if (selected) Res.drawable.ic_home_selected else Res.drawable.ic_home
-        AppDestination.Collection -> if (selected) Res.drawable.ic_cube_selected else Res.drawable.ic_cube
-        AppDestination.Events -> if (selected) Res.drawable.ic_calendar_selected else Res.drawable.ic_calendar
+        AppDestination.Collection -> if (selected) {
+            Res.drawable.ic_cube_selected
+        } else {
+            Res.drawable.ic_cube
+        }
+        AppDestination.Events -> if (selected) {
+            Res.drawable.ic_calendar_selected
+        } else {
+            Res.drawable.ic_calendar
+        }
         AppDestination.My -> if (selected) Res.drawable.ic_user_selected else Res.drawable.ic_user
         AppDestination.Settings -> return
     }

@@ -50,7 +50,9 @@ class CollectionEditTransitionTest {
             for (target in CollectionEntryStatus.entries) {
                 if ((original == CollectionEntryStatus.RESERVED) ==
                     (target == CollectionEntryStatus.RESERVED)
-                ) continue
+                ) {
+                    continue
+                }
                 var succeeded = false
                 holder.save(
                     CollectionDraft(

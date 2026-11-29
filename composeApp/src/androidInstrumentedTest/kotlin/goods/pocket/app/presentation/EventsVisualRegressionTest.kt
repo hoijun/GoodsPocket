@@ -39,8 +39,10 @@ class EventsVisualRegressionTest {
         val pixels = compose.onNode(hasText("이벤트") and hasClickAction())
             .captureToImage().toPixelMap()
         val body = pixels[pixels.width / 2, (26 * density).roundToInt()]
-        assertTrue(body.red > 0.9f && body.green < 0.6f && body.blue < 0.4f,
-            "Selected calendar interior must be orange: $body")
+        assertTrue(
+            body.red > 0.9f && body.green < 0.6f && body.blue < 0.4f,
+            "Selected calendar interior must be orange: $body",
+        )
     }
 
     @Test
@@ -48,19 +50,32 @@ class EventsVisualRegressionTest {
         var dismissed = false
         show {
             EventDetailSheet(
-                event = Event("event", "결제 마감", EventType.PAYMENT_DUE, "2026-04-01",
-                    createdAt = "2026-04-01T00:00:00Z", updatedAt = "2026-04-01T00:00:00Z"),
-                onDismiss = { dismissed = true }, onEdit = {}, onDelete = {},
+                event = Event(
+                    "event",
+                    "결제 마감",
+                    EventType.PAYMENT_DUE,
+                    "2026-04-01",
+                    createdAt = "2026-04-01T00:00:00Z",
+                    updatedAt = "2026-04-01T00:00:00Z",
+                ),
+                onDismiss = { dismissed = true },
+                onEdit = {},
+                onDelete = {},
             )
         }
         val close = compose.onNodeWithContentDescription("닫기")
         val bounds = close.fetchSemanticsNode().boundsInRoot
-        assertTrue(bounds.width / density >= 39.5f, "IconButton visual container must not shrink: ${bounds.width / density}")
+        assertTrue(
+            bounds.width / density >= 39.5f,
+            "IconButton visual container must not shrink: ${bounds.width / density}",
+        )
         val pixels = close.captureToImage().toPixelMap()
         val inkXs = mutableListOf<Int>()
-        for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-            val color = pixels[x, y]
-            if (color.red < 0.75f && color.green < 0.75f && color.blue < 0.8f) inkXs.add(x)
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val color = pixels[x, y]
+                if (color.red < 0.75f && color.green < 0.75f && color.blue < 0.8f) inkXs.add(x)
+            }
         }
         val inkWidth = (inkXs.max() - inkXs.min() + 1) / density
         assertTrue(inkWidth in 14f..17f, "Reference close glyph spans about 15dp: $inkWidth")

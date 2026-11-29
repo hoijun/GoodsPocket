@@ -126,7 +126,10 @@ class DriverLifecycleTest {
             initializer { createPresentationSessionOwner(graph) }
         }
         try {
-            val owner = ViewModelProvider.create(owners, factory)[PresentationSessionViewModel::class]
+            val owner = ViewModelProvider.create(
+                owners,
+                factory,
+            )[PresentationSessionViewModel::class]
             runCurrent()
             assertTrue(owner.session.collection.state.value.hasLoaded)
             owners.clear()

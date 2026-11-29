@@ -22,7 +22,9 @@ class MyFeedbackTest {
         compose.setContent {
             GoodsPocketTheme {
                 ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
-                    MyScreen(state.value, onRetry = { state.value = MyUiState() }, onOpenSettings = {})
+                    MyScreen(state.value, onRetry = {
+                        state.value = MyUiState()
+                    }, onOpenSettings = {})
                 }
             }
         }
@@ -31,7 +33,12 @@ class MyFeedbackTest {
         compose.onNodeWithText("다시 시도").performScrollTo().performClick()
         compose.onNodeWithText("요약을 불러오는 중이에요").assertExists()
         compose.runOnIdle {
-            state.value = MyUiState(profile = MyPageUiModel(ownedItemCount = 17), isLoading = false, hasLoaded = true)
+            state.value =
+                MyUiState(
+                    profile = MyPageUiModel(ownedItemCount = 17),
+                    isLoading = false,
+                    hasLoaded = true,
+                )
         }
         compose.onNodeWithText("17").assertExists()
         compose.runOnIdle { state.value = state.value.copy(hasLoadFailure = true) }

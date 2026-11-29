@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
-
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_retry
@@ -355,7 +354,10 @@ internal fun MySummaryFeedback(title: String, isLoading: Boolean, onRetry: () ->
                     onClick = onRetry,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MyColors.Primary, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MyColors.Primary,
+                        contentColor = Color.White,
+                    ),
                 ) {
                     Text(tr(Res.string.action_retry))
                 }

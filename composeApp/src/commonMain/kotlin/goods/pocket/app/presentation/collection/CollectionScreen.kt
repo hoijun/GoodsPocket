@@ -35,9 +35,10 @@ import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.collection_empty_search
 import goodspocket.composeapp.generated.resources.collection_empty
+import goodspocket.composeapp.generated.resources.collection_empty_search
 import goodspocket.composeapp.generated.resources.collection_metric_monthly_spend
+import goodspocket.composeapp.generated.resources.collection_reservation_store
 import goodspocket.composeapp.generated.resources.collection_result_count
 import goodspocket.composeapp.generated.resources.collection_search_placeholder
 import goodspocket.composeapp.generated.resources.collection_segment_owned
@@ -46,7 +47,6 @@ import goodspocket.composeapp.generated.resources.collection_series_category
 import goodspocket.composeapp.generated.resources.common_not_set
 import goodspocket.composeapp.generated.resources.common_unknown
 import goodspocket.composeapp.generated.resources.nav_collection
-import goodspocket.composeapp.generated.resources.collection_reservation_store
 
 @Composable
 fun CollectionScreen(

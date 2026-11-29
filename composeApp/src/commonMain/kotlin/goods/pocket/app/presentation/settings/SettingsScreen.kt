@@ -13,17 +13,17 @@ import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_back
 import goodspocket.composeapp.generated.resources.nav_settings
-import goodspocket.composeapp.generated.resources.settings_load_failed
-import goodspocket.composeapp.generated.resources.settings_loading
-import goodspocket.composeapp.generated.resources.settings_save_failed
-import goodspocket.composeapp.generated.resources.settings_saving
 import goodspocket.composeapp.generated.resources.settings_currency
 import goodspocket.composeapp.generated.resources.settings_date_format
 import goodspocket.composeapp.generated.resources.settings_display_format
 import goodspocket.composeapp.generated.resources.settings_language
 import goodspocket.composeapp.generated.resources.settings_language_english
 import goodspocket.composeapp.generated.resources.settings_language_korean
+import goodspocket.composeapp.generated.resources.settings_load_failed
+import goodspocket.composeapp.generated.resources.settings_loading
 import goodspocket.composeapp.generated.resources.settings_quick_preferences
+import goodspocket.composeapp.generated.resources.settings_save_failed
+import goodspocket.composeapp.generated.resources.settings_saving
 
 @Composable
 fun SettingsScreen(
@@ -58,7 +58,13 @@ fun SettingsScreen(
         if (state.isLoading || state.hasLoadFailure) {
             item {
                 SettingsFeedbackCard(
-                    title = tr(if (state.isLoading) Res.string.settings_loading else Res.string.settings_load_failed),
+                    title = tr(
+                        if (state.isLoading) {
+                            Res.string.settings_loading
+                        } else {
+                            Res.string.settings_load_failed
+                        },
+                    ),
                     showProgress = state.isLoading,
                     onRetry = onRetryLoad,
                 )
@@ -68,7 +74,13 @@ fun SettingsScreen(
         if (state.command.isRunning || state.command.hasFailure) {
             item {
                 SettingsFeedbackCard(
-                    title = tr(if (state.command.isRunning) Res.string.settings_saving else Res.string.settings_save_failed),
+                    title = tr(
+                        if (state.command.isRunning) {
+                            Res.string.settings_saving
+                        } else {
+                            Res.string.settings_save_failed
+                        },
+                    ),
                     showProgress = state.command.isRunning,
                     onRetry = onRetrySave,
                 )

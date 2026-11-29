@@ -29,8 +29,6 @@ import goodspocket.composeapp.generated.resources.nav_events
 import goodspocket.composeapp.generated.resources.nav_home
 import goodspocket.composeapp.generated.resources.nav_my
 import goodspocket.composeapp.generated.resources.nav_settings
-import goodspocket.composeapp.generated.resources.target_collection_entry
-import goodspocket.composeapp.generated.resources.target_event
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -175,7 +175,12 @@ private fun EventDetailHandle(onDismiss: () -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = 4.dp)
                 .semantics { contentDescription = closeLabel },
         ) {
-            Icon(painterResource(Res.drawable.ic_close_full), null, Modifier.size(14.dp), tint = EventDetailMuted)
+            Icon(
+                painterResource(Res.drawable.ic_close_full),
+                null,
+                Modifier.size(14.dp),
+                tint = EventDetailMuted,
+            )
         }
     }
 }

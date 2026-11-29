@@ -3,38 +3,38 @@ package goods.pocket.app.presentation
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.collection.CollectionEntry
@@ -91,14 +91,19 @@ class CollectionVisualRegressionTest {
             Box(Modifier.width(113.dp)) {
                 CollectionGoodsCard(
                     entry = reserved.copy(name = "니지산지 애니버서리 배지 세트"),
-                    metadata = "애니메이트 · 발매", secondaryMetadata = "2026-05-15",
-                    statusLabel = "예약중", onClick = {},
+                    metadata = "애니메이트 · 발매",
+                    secondaryMetadata = "2026-05-15",
+                    statusLabel = "예약중",
+                    onClick = {},
                 )
             }
         }
         val badge = compose.onNodeWithText("예약중", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assertTrue(badge.height / density >= 10.5f, "Badge text must retain its 11sp line height: ${badge.height / density}")
+        assertTrue(
+            badge.height / density >= 10.5f,
+            "Badge text must retain its 11sp line height: ${badge.height / density}",
+        )
     }
 
     @Test
@@ -147,7 +152,10 @@ class CollectionVisualRegressionTest {
         assertTrue(editTop - memoBottom >= 4 * density, "Memo must clear the fixed action row")
         val link = compose.onNodeWithText("https://example.com/item")
         link.performScrollTo().assertIsDisplayed()
-        assertTrue(memo.fetchSemanticsNode().boundsInRoot.bottom <= link.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(
+            memo.fetchSemanticsNode().boundsInRoot.bottom <=
+                link.fetchSemanticsNode().boundsInRoot.top,
+        )
     }
 
     @Test
@@ -166,7 +174,8 @@ class CollectionVisualRegressionTest {
         compose.onNodeWithText("수정").assertIsDisplayed()
         compose.waitForIdle()
         val screenshot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-        val pixel = Color(screenshot.getPixel((2 * density).roundToInt(), (100 * density).roundToInt()))
+        val pixel =
+            Color(screenshot.getPixel((2 * density).roundToInt(), (100 * density).roundToInt()))
         screenshot.recycle()
         assertTrue(kotlin.math.abs(pixel.red * 255 - 119) <= 2, "Scrim red channel: $pixel")
         assertTrue(kotlin.math.abs(pixel.green * 255 - 118) <= 2, "Scrim green channel: $pixel")
@@ -188,7 +197,8 @@ class CollectionVisualRegressionTest {
 
         val edit = compose.onNode(hasClickAction() and hasText("수정")).fetchSemanticsNode()
         val coordinates = edit.layoutInfo.coordinates
-        val rootOffset = coordinates.localToScreen(Offset.Zero) - coordinates.localToRoot(Offset.Zero)
+        val rootOffset =
+            coordinates.localToScreen(Offset.Zero) - coordinates.localToRoot(Offset.Zero)
         val x = (edit.touchBoundsInRoot.center.x + rootOffset.x).roundToInt()
         val y = (edit.touchBoundsInRoot.bottom + rootOffset.y - 2 * density).roundToInt()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -238,7 +248,10 @@ class CollectionVisualRegressionTest {
         show {
             CollectionEntryDetailSheet(
                 entry = reserved,
-                onDismiss = {}, onEdit = {}, onDelete = {}, onMarkReceived = {},
+                onDismiss = {},
+                onEdit = {},
+                onDelete = {},
+                onMarkReceived = {},
             )
         }
         compose.onNodeWithText("65,000원").performScrollTo().assertExists()
@@ -250,7 +263,9 @@ class CollectionVisualRegressionTest {
         show {
             CollectionEntryDetailSheet(
                 entry = reserved.copy(reservation = ReservationDetails()),
-                onDismiss = {}, onEdit = {}, onDelete = {},
+                onDismiss = {},
+                onEdit = {},
+                onDelete = {},
             )
         }
         compose.onNodeWithText("총 예약 금액").performScrollTo()

@@ -15,6 +15,8 @@ import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.settings.SettingsRoute
 import goods.pocket.app.presentation.settings.SettingsStateHolder
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,8 +29,6 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class SettingsFeedbackTest {
@@ -89,7 +89,9 @@ class SettingsFeedbackTest {
     }
 
     private fun waitForText(text: String) {
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun showSettings(onBack: () -> Unit = {}) {
@@ -108,7 +110,9 @@ private class SettingsFeedbackRepository : SettingsRepository {
     val reads = Channel<Result<AppPreference>>(Channel.UNLIMITED)
     val attempts = mutableListOf<AppPreference>()
 
-    override fun observePreferences(): Flow<AppPreference> = reads.receiveAsFlow().map { it.getOrThrow() }
+    override fun observePreferences(): Flow<AppPreference> = reads.receiveAsFlow().map {
+        it.getOrThrow()
+    }
 
     override suspend fun getAppPreferences(): AppPreference = error("Route observes preferences")
 

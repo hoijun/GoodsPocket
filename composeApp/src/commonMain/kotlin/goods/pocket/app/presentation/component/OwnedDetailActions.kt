@@ -73,11 +73,22 @@ private fun OwnedDetailAction(
         elevation = null,
     ) {
         // The painted face meets the safe area while the full button remains tappable.
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
             Surface(
                 shape = shape,
-                color = if (enabled || border != null) container else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                contentColor = if (enabled) ink else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                color = if (enabled || border != null) {
+                    container
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                },
+                contentColor = if (enabled) {
+                    ink
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                },
                 border = border,
             ) {
                 Box(
@@ -86,7 +97,11 @@ private fun OwnedDetailAction(
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }

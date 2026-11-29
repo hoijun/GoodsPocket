@@ -37,7 +37,9 @@ import goodspocket.composeapp.generated.resources.events_retry_hint
 internal fun EventsLoadFeedback(isLoading: Boolean, onRetry: () -> Unit) {
     val orange = Color(GoodsPocketVisualTokens.PRIMARY)
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = EventsReferenceMetrics.ScreenHorizontalPadding)
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = EventsReferenceMetrics.ScreenHorizontalPadding,
+        )
             .padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(10.dp),
         color = Color(0xFFFEFBF8),

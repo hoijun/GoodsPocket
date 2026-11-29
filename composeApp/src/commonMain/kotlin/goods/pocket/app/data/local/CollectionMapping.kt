@@ -41,10 +41,7 @@ internal fun Collection_entry.toDomain(): CollectionEntry = CollectionEntry(
     },
 )
 
-internal fun GoodsPocketDatabaseQueries.save(
-    entry: CollectionEntry,
-    existing: Collection_entry?,
-) {
+internal fun GoodsPocketDatabaseQueries.save(entry: CollectionEntry, existing: Collection_entry?) {
     if (existing == null) {
         upsertEntry(
             Collection_entry(
