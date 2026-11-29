@@ -76,11 +76,17 @@ class GoodsPocketStore(
     fun <Row : Any, Model> observe(
         query: (GoodsPocketDatabase) -> Query<Row>,
         mapper: (Row) -> Model,
+        order: Comparator<Model>? = null,
     ): Flow<List<Model>> = flow {
         val observable = read(query)
-        emitAll(observable.asFlow().map { currentQuery ->
-            read { currentQuery.executeAsList().map(mapper) }
-        })
+        emitAll(
+            observable.asFlow().map { currentQuery ->
+                read {
+                    val models = currentQuery.executeAsList().map(mapper)
+                    if (order == null) models else models.sortedWith(order)
+                }
+            },
+        )
     }.flowOn(dispatcher).catch { error -> throw translated(RepositoryOperation.READ, error) }
 
     private suspend fun <T> execute(

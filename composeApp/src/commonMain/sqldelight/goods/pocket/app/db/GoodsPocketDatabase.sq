@@ -53,10 +53,10 @@ CREATE TABLE app_preference (
 );
 
 selectEntries:
-SELECT * FROM collection_entry WHERE canceled_at IS NULL ORDER BY updated_at DESC, id;
+SELECT * FROM collection_entry WHERE canceled_at IS NULL;
 
 selectAllEntries:
-SELECT * FROM collection_entry ORDER BY updated_at DESC, id;
+SELECT * FROM collection_entry;
 
 selectEntry:
 SELECT * FROM collection_entry WHERE id = ?;

@@ -8,24 +8,32 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.collection.allowedEditStatuses
+import goods.pocket.app.domain.collection.collectionRecencyOrder
 import goods.pocket.app.domain.service.isIsoCalendarDate
 import kotlinx.coroutines.flow.Flow
 
 class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionRepository {
-    override fun observeEntries(): Flow<List<CollectionEntry>> =
-        store.observe({ it.goodsPocketDatabaseQueries.selectEntries() }) { it.toDomain() }
+    override fun observeEntries(): Flow<List<CollectionEntry>> = store.observe(
+        query = { it.goodsPocketDatabaseQueries.selectEntries() },
+        mapper = { it.toDomain() },
+        order = collectionRecencyOrder,
+    )
 
-    override fun observeAllEntries(): Flow<List<CollectionEntry>> =
-        store.observe({ it.goodsPocketDatabaseQueries.selectAllEntries() }) { it.toDomain() }
+    override fun observeAllEntries(): Flow<List<CollectionEntry>> = store.observe(
+        query = { it.goodsPocketDatabaseQueries.selectAllEntries() },
+        mapper = { it.toDomain() },
+        order = collectionRecencyOrder,
+    )
 
     override suspend fun getEntries(): List<CollectionEntry> = store.read {
         it.goodsPocketDatabaseQueries.selectEntries().executeAsList().map { row -> row.toDomain() }
+            .sortedWith(collectionRecencyOrder)
     }
 
     override suspend fun getAllEntries(): List<CollectionEntry> = store.read {
         it.goodsPocketDatabaseQueries.selectAllEntries().executeAsList().map { row ->
             row.toDomain()
-        }
+        }.sortedWith(collectionRecencyOrder)
     }
 
     override suspend fun getEntry(id: String): CollectionEntry? = store.read {
