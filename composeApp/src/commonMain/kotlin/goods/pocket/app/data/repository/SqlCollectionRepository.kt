@@ -51,7 +51,7 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
                     entry.status != CollectionEntryStatus.RESERVED && stored?.release_date == releaseDate,
                 ) { "Invalid reservation release date" }
             }
-            queries.save(entry)
+            queries.save(entry, existing = stored)
         }
     }
 
