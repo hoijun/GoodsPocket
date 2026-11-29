@@ -69,6 +69,7 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
             entry.copy(
                 status = CollectionEntryStatus.OWNED,
                 purchaseDate = entry.purchaseDate ?: receivedDate,
+                purchaseStore = entry.purchaseStore ?: entry.reservationStore,
                 reservation = (entry.reservation ?: ReservationDetails()).copy(
                     receivedAt = receivedAt,
                 ),

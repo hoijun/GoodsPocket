@@ -315,6 +315,7 @@ class SqlRepositoryTest {
                         entry.copy(
                             status = CollectionEntryStatus.OWNED,
                             purchaseDate = "2026-10-04",
+                            purchaseStore = entry.purchaseStore ?: entry.reservationStore,
                             reservation = entry.reservation?.copy(
                                 receivedAt = "2026-10-04T10:00:00Z",
                             ),

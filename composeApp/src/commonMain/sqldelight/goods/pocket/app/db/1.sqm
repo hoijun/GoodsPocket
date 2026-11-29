@@ -1,0 +1,7 @@
+UPDATE collection_entry
+SET purchase_store = reservation_store
+WHERE purchase_store IS NULL
+    AND reservation_store IS NOT NULL
+    AND has_reservation = 1
+    AND received_at IS NOT NULL
+    AND status IN ('OWNED', 'PLANNED_CLEANUP');

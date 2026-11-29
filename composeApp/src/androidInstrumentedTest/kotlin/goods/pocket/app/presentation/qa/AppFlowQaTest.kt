@@ -186,6 +186,7 @@ class AppFlowQaTest {
             received.reservation,
         )
         assertEquals(edited.reservationStore, received.reservationStore)
+        assertEquals(edited.reservationStore, received.purchaseStore)
         assertEquals(edited.releaseDate, received.releaseDate)
         assertEquals(edited.note, received.note)
         assertEquals(AppFlowQaFixture.TODAY, received.purchaseDate)
@@ -194,6 +195,8 @@ class AppFlowQaTest {
         compose.onNode(hasText("12,000 KRW") and hasAnyAncestor(isDialog()))
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Mark as Received").assertDoesNotExist()
+        compose.onNode(hasText("Edited reservation shop") and hasAnyAncestor(isDialog()))
+            .performScrollTo().assertIsDisplayed()
         closeSheet()
         compose.onNodeWithText("12,000 KRW").assertIsDisplayed()
         selectSegment("Reserved")

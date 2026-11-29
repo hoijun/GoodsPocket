@@ -81,7 +81,8 @@ UPDATE collection_entry SET
 
 receiveEntry:
 UPDATE collection_entry SET status = 'OWNED', received_at = :receivedAt, updated_at = :receivedAt,
-    has_reservation = 1, purchase_date = coalesce(purchase_date, :receivedDate)
+    has_reservation = 1, purchase_date = coalesce(purchase_date, :receivedDate),
+    purchase_store = coalesce(purchase_store, reservation_store)
 WHERE id = :id AND status = 'RESERVED' AND canceled_at IS NULL;
 
 cancelEntry:
