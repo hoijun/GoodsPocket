@@ -32,7 +32,9 @@ class SettingsStateHolder(private val repository: SettingsRepository, scope: Cor
         if (!content.state.value.hasLoaded) return
         if (languageCode !in setOf("ko", "en")) return
         val preferences = content.state.value.value.copy(languageCode = languageCode)
-        command.run { repository.updateAppPreferences(preferences) }
+        command.run(onSuccess = { content.retry(preferences) }) {
+            repository.updateAppPreferences(preferences)
+        }
     }
 
     fun retryLoad() = content.retry()
