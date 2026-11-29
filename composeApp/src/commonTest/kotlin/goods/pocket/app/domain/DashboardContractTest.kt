@@ -3,11 +3,15 @@ package goods.pocket.app.domain
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
+import goods.pocket.app.domain.dashboard.ActivityKind
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
+import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DashboardContractTest {
+    private val dashboard = GetDashboardSummaryUseCase()
+
     @Test
     fun `planned cleanup is not counted as owned`() {
         val entry = CollectionEntry(
@@ -20,7 +24,7 @@ class DashboardContractTest {
         )
         assertEquals(
             0,
-            GetDashboardSummaryUseCase.calculate(listOf(entry), "2026-10").ownedItemCount,
+            dashboard(listOf(entry), "2026-10").ownedItemCount,
         )
     }
 
@@ -36,7 +40,7 @@ class DashboardContractTest {
                 receivedAt = "2026-10-04T00:00:00Z",
             ),
         )
-        val result = GetDashboardSummaryUseCase.calculate(listOf(reservation), "2026-10")
+        val result = dashboard(listOf(reservation), "2026-10")
         assertEquals(0L, result.monthlySpend)
         assertEquals(20000L, result.previousMonthSpend)
         assertEquals(1, result.ownedItemCount)
@@ -54,10 +58,68 @@ class DashboardContractTest {
             canceledAt = "2026-01-01T00:00:00Z",
             reservation = ReservationDetails(orderDate = "2025-12-31", totalPrice = 10000),
         )
-        val result = GetDashboardSummaryUseCase.calculate(listOf(canceled), "2026-01")
+        val result = dashboard(listOf(canceled), "2026-01")
         assertEquals(10000L, result.previousMonthSpend)
         assertEquals(0, result.activePreorderCount)
-        val december = GetDashboardSummaryUseCase.calculate(listOf(canceled), "2025-12")
+        val december = dashboard(listOf(canceled), "2025-12")
         assertEquals(10000L, december.spendingBuckets.last())
     }
+    @Test
+    fun `missing reservation date or amount does not fall back to purchase fields`() {
+        val missingDate = CollectionEntry(
+            id = "missing-date",
+            name = "Goods",
+            category = "goods",
+            status = CollectionEntryStatus.RESERVED,
+            purchaseDate = "2026-10-04",
+            purchasePrice = 30000,
+            reservation = ReservationDetails(totalPrice = 20000),
+            createdAt = "2026-10-04T00:00:00Z",
+            updatedAt = "2026-10-04T00:00:00Z",
+        )
+        val missingAmount = missingDate.copy(
+            id = "missing-amount",
+            reservation = ReservationDetails(orderDate = "2026-10-04"),
+        )
+
+        val result = dashboard(listOf(missingDate, missingAmount), "2026-10")
+
+        assertEquals(0L, result.monthlySpend)
+        assertEquals(List(9) { 0L }, result.spendingBuckets)
+    }
+
+    @Test
+    fun `recent activities preserve identity and receipt metadata while excluding cancellation`() {
+        val reserved = CollectionEntry(
+            id = "reserved",
+            name = "Goods",
+            category = "goods",
+            status = CollectionEntryStatus.RESERVED,
+            reservationStore = "Store",
+            seriesName = "Series",
+            reservation = ReservationDetails(orderDate = "2026-10-01"),
+            createdAt = "2026-10-01T00:00:00Z",
+            updatedAt = "2026-10-01T00:00:00Z",
+        )
+        val received = reserved.copy(
+            id = "received",
+            status = CollectionEntryStatus.OWNED,
+            reservation = reserved.reservation?.copy(receivedAt = "2026-10-04T00:00:00Z"),
+            updatedAt = "2026-10-04T00:00:00Z",
+        )
+        val canceled = reserved.copy(
+            id = "canceled",
+            canceledAt = "2026-10-05T00:00:00Z",
+            updatedAt = "2026-10-05T00:00:00Z",
+        )
+
+        val result = GetRecentActivitiesUseCase()(listOf(reserved, canceled, received), 2)
+
+        assertEquals(listOf("received", "reserved"), result.map { it.id })
+        assertEquals(listOf(ActivityKind.RECEIVED, ActivityKind.RESERVED), result.map { it.kind })
+        assertEquals(received.updatedAt, result.first().happenedAt)
+        assertEquals("Store", result.first().storeName)
+        assertEquals("Series", result.first().seriesName)
+    }
+
 }

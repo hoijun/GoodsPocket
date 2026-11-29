@@ -155,8 +155,8 @@ class HomeFeedbackTest {
         }
         val holder = HomeStateHolder(
             repository, events, clock, scope,
-            dashboard = GetDashboardSummaryUseCase(repository),
-            activities = GetRecentActivitiesUseCase(repository),
+            dashboard = GetDashboardSummaryUseCase(),
+            activities = GetRecentActivitiesUseCase(),
         )
         compose.setContent {
             GoodsPocketTheme {

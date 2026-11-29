@@ -36,10 +36,10 @@ class HomeStateHolder(
                     today,
                 ->
                 HomeUiState(
-                    summary = dashboard.calculate(
+                    summary = dashboard(
                         entries,
                         today.take(7),
-                        activities.calculate(entries, 5),
+                        activities(entries, 5),
                     ),
                     upcomingEvents = events.filter { it.isUpcomingOn(today) }
                         .sortedBy { it.targetDate }.take(3),

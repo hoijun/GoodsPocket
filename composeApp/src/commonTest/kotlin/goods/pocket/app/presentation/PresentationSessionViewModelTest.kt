@@ -187,7 +187,7 @@ private fun sessionFactory(
             override fun generate(prefix: String): String = ids()
         },
         MarkPreorderReceivedUseCase(repository, clock),
-        GetDashboardSummaryUseCase(repository),
-        GetRecentActivitiesUseCase(repository),
+        GetDashboardSummaryUseCase(),
+        GetRecentActivitiesUseCase(),
     )
 }

@@ -11,14 +11,10 @@ import org.koin.core.annotation.Single
 @Module
 class GoodsPocketUseCaseModule {
     @Single
-    fun getDashboardSummaryUseCase(
-        collectionRepository: CollectionRepository,
-    ): GetDashboardSummaryUseCase = GetDashboardSummaryUseCase(collectionRepository)
+    fun getDashboardSummaryUseCase(): GetDashboardSummaryUseCase = GetDashboardSummaryUseCase()
 
     @Single
-    fun getRecentActivitiesUseCase(
-        collectionRepository: CollectionRepository,
-    ): GetRecentActivitiesUseCase = GetRecentActivitiesUseCase(collectionRepository)
+    fun getRecentActivitiesUseCase(): GetRecentActivitiesUseCase = GetRecentActivitiesUseCase()
 
     @Single
     fun markPreorderReceivedUseCase(

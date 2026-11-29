@@ -29,7 +29,7 @@ class MyStateHolder(
                 events,
                 today,
             ->
-            val summary = dashboard.calculate(entries, today.take(7))
+            val summary = dashboard(entries, today.take(7))
             MyPageUiModel(
                 ownedItemCount = summary.ownedItemCount,
                 activePreorderCount = summary.activePreorderCount,
