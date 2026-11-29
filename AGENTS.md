@@ -11,11 +11,13 @@ Always read:
 Read when the task touches the corresponding area:
 
 - Production code, module structure, source sets, dependency direction, or DI boundaries: [Architecture](.agents/rules/architecture.md)
+- Feature implementation, refactoring, or function and type design: [Implementation Design](.agents/rules/implementation-design.md)
 - Kotlin production or test code, Gradle, SQLDelight source, Compose resources, or dependency declarations: [Code Conventions](.agents/rules/code-conventions.md)
 - Domain, repository, datasource, SQLDelight, schema, seed, time, ID, or business state transitions: [Domain and Data](.agents/rules/domain-data.md)
 - Compose UI, state holder, navigation, design system, localization, or accessibility: [Presentation](.agents/rules/presentation.md)
 - Visual UI, screen layout, styling, design-system components, or reference-image alignment: [Design Rules](DESIGN.md), then every task-specific document selected by that router
 - Tests, DI checks, builds, or completion of a code change: [Testing and Validation](.agents/rules/testing-validation.md)
+- Staging, commits, branches, pushes, or pull requests: [Git Rules](.agents/rules/git.md)
 
 If a task spans multiple areas, read every relevant rule file. These linked files are mandatory project instructions, not optional reference material.
 
