@@ -1,8 +1,5 @@
 package goods.pocket.app.presentation
 
-import android.os.ParcelFileDescriptor
-import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +20,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
@@ -39,43 +35,17 @@ import goods.pocket.app.presentation.settings.SettingsPageHeader
 import goods.pocket.app.presentation.settings.SettingsScreen
 import goods.pocket.app.presentation.settings.SettingsUiState
 import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.testing.FontScaleTestActivity
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
-import org.junit.runners.model.Statement
 
 class FontScalingBehaviorTest {
-    private val compose = createAndroidComposeRule<ComponentActivity>()
-
-    // ModalBottomSheet opens its own window and obtains density from Android configuration.
-    private val enlargedSystemFonts = TestRule { base, _ ->
-        object : Statement() {
-            override fun evaluate() {
-                val original = shell("settings get system font_scale").trim()
-                try {
-                    shell("settings put system font_scale 2.0")
-                    awaitSystemFontScale(2f)
-                    base.evaluate()
-                } finally {
-                    if (original == "null") {
-                        shell("settings delete system font_scale")
-                    } else {
-                        check(original.toFloatOrNull() != null)
-                        shell("settings put system font_scale $original")
-                    }
-                    awaitSystemFontScale(original.toFloatOrNull() ?: 1f)
-                }
-            }
-        }
-    }
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(enlargedSystemFonts).around(compose)
+    val compose = createAndroidComposeRule<FontScaleTestActivity>()
 
     @Test
     fun settingsRemainReadableAndInteractiveWithEnlargedFonts() {
@@ -132,14 +102,21 @@ class FontScalingBehaviorTest {
     fun enlargedFormsKeepActionsReadableAndDeliverCompleteDrafts() {
         val currentForm = mutableStateOf(Form.QUICK_ADD)
         val entry = CollectionEntry(
-            id = "font-owned", name = "Figure", category = "goods",
-            status = CollectionEntryStatus.OWNED, note = "Original memo",
-            createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z",
+            id = "font-owned",
+            name = "Figure",
+            category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            note = "Original memo",
+            createdAt = "2026-01-01T00:00:00Z",
+            updatedAt = "2026-01-01T00:00:00Z",
         )
         val event = Event(
-            id = "font-event", title = "Release", targetDate = "2028-02-29",
+            id = "font-event",
+            title = "Release",
+            targetDate = "2028-02-29",
             eventType = EventType.RELEASE,
-            createdAt = "2026-01-01T00:00:00Z", updatedAt = "2026-01-01T00:00:00Z",
+            createdAt = "2026-01-01T00:00:00Z",
+            updatedAt = "2026-01-01T00:00:00Z",
         )
         var submittedEntry: CollectionDraft? = null
         var submittedEvent: EventDraft? = null
@@ -197,27 +174,17 @@ class FontScalingBehaviorTest {
     private fun show(scale: () -> Float = { 2f }, content: @Composable () -> Unit) {
         compose.setContent {
             val density = LocalDensity.current
+            assertEquals(
+                2f,
+                density.fontScale,
+                "Activity Compose density must receive the system font scale",
+            )
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale())) {
                 GoodsPocketTheme {
                     ProvideLocalizedResources("en", "KRW", "yyyy-MM-dd", content)
                 }
             }
         }
-    }
-
-    private fun shell(command: String): String {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        return ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
-            .bufferedReader().use { it.readText() }
-    }
-
-    private fun awaitSystemFontScale(expected: Float) {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val deadline = SystemClock.uptimeMillis() + 5_000
-        while (context.resources.configuration.fontScale != expected && SystemClock.uptimeMillis() < deadline) {
-            SystemClock.sleep(25)
-        }
-        assertEquals(expected, context.resources.configuration.fontScale)
     }
 
     private fun SemanticsNodeInteraction.assertTextFits(): SemanticsNodeInteraction {

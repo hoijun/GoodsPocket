@@ -2,5 +2,6 @@
     <application>
         <!-- Empty host for isolated Compose instrumentation; never opens the app database. -->
         <activity android:name="androidx.activity.ComponentActivity" android:exported="false" />
+        <activity android:name="goods.pocket.app.testing.FontScaleTestActivity" android:exported="false" />
     </application>
 </manifest>
