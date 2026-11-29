@@ -6,6 +6,12 @@
 - Choose the simplest structure that meets current requirements. Introduce abstractions when they clarify responsibilities or remove duplication that would otherwise make changes error-prone.
 - Small, local duplication is acceptable when sharing it would add indirection and make the code harder to understand. Revisit the trade-off as actual use cases evolve.
 
+## Issue Fixes
+
+- Identify and fix an issue's root cause at the owning boundary instead of masking its symptoms.
+- Change or remove existing code first. Add code only when it is necessary to resolve the cause and preserve the required behavior; do not add redundant state, wrappers, or speculative infrastructure.
+- Verify the cause with a focused reproduction and keep a regression test for the corrected behavior.
+
 ## Naming and Responsibility
 
 - Use descriptive domain names.
