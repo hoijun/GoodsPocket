@@ -66,6 +66,7 @@ fun QuickAddSheet(
     QuickAddReferenceSheet(
         fieldSpacing = if (isCollection && !entry.isReserved) 10.dp else 9.dp,
         canSubmit = canSubmit,
+        canDismiss = isEditable,
         onDismiss = onDismiss,
         onSubmit = submit,
     ) {

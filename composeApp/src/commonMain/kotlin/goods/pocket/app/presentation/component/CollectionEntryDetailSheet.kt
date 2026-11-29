@@ -34,7 +34,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -90,13 +89,14 @@ fun CollectionEntryDetailSheet(
     commandState: CommandState = CommandState(),
     actionsEnabled: Boolean = true,
     receiptEnabled: Boolean = true,
+    canDismiss: Boolean = !commandState.isRunning,
     onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMarkReceived: (() -> Unit)? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberDismissGuardedSheetState(canDismiss)
     val sheetHeight = boundedDetailSheetHeight(CollectionDetailReferenceMetrics.SheetHeight)
 
     ModalBottomSheet(

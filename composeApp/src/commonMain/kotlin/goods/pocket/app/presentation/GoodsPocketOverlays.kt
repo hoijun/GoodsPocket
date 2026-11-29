@@ -85,6 +85,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                 },
                 actionsEnabled = collection.canEdit(entry.id),
                 receiptEnabled = collection.receiptPendingId == null,
+                canDismiss = !collection.command.isRunning,
                 onRetry = {
                     if (collection.receiptPendingId ==
                         entry.id

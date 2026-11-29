@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +65,7 @@ private val QuickAddOrange = Color(0xFFFF7445)
 @Composable
 internal fun QuickAddReferenceSheet(
     canSubmit: Boolean,
+    canDismiss: Boolean,
     fieldSpacing: Dp,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
@@ -78,7 +78,7 @@ internal fun QuickAddReferenceSheet(
     val availableHeight = with(density) { (windowHeight - keyboardHeight - statusBarHeight).toDp() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberDismissGuardedSheetState(canDismiss),
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
