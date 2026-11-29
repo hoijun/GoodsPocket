@@ -173,6 +173,11 @@ private class EventReadRecoveryFixture(
             storedEvents.saveEvent(event)
         }
 
+        override suspend fun updateEventDetails(event: Event): Event? {
+            eventWrites++
+            return storedEvents.updateEventDetails(event)
+        }
+
         override suspend fun deleteEvent(id: String) {
             eventWrites++
             storedEvents.deleteEvent(id)

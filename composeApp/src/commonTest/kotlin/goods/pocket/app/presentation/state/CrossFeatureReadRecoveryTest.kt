@@ -259,6 +259,18 @@ private class CrossFeatureEvents(initial: List<Event>) : EventRepository {
         reads.publishIfHealthy(events)
     }
 
+    override suspend fun updateEventDetails(event: Event): Event? {
+        val existing = events.firstOrNull { it.id == event.id } ?: return null
+        val updated = existing.copy(
+            title = event.title,
+            targetDate = event.targetDate,
+            eventType = event.eventType,
+            updatedAt = event.updatedAt,
+        )
+        saveEvent(updated)
+        return updated
+    }
+
     override suspend fun deleteEvent(id: String) {
         error("Event delete not expected")
     }

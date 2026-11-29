@@ -315,6 +315,18 @@ private class SaveEvents(initial: List<Event>) : EventRepository {
         events[event.id] = event
     }
 
+    override suspend fun updateEventDetails(event: Event): Event? {
+        val existing = events[event.id] ?: return null
+        val updated = existing.copy(
+            title = event.title,
+            targetDate = event.targetDate,
+            eventType = event.eventType,
+            updatedAt = event.updatedAt,
+        )
+        saveEvent(updated)
+        return updated
+    }
+
     override suspend fun deleteEvent(id: String) {
         events.remove(id)
     }

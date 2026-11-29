@@ -91,6 +91,10 @@ WHERE id = :id AND status = 'RESERVED' AND canceled_at IS NULL;
 deleteEntry:
 DELETE FROM collection_entry WHERE id = ?;
 
+updateEventDetails:
+UPDATE event SET title = :title, event_type = :event_type, target_date = :target_date,
+    updated_at = :updated_at WHERE id = :id;
+
 clearEventLinks:
 UPDATE event SET related_entry_id = NULL WHERE related_entry_id = ?;
 

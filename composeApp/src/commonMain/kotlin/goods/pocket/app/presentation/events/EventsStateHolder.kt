@@ -101,16 +101,30 @@ class EventsStateHolder(
             eventType = draft.eventType,
             updatedAt = now,
         )
+        var saved: Event? = null
         command.run(onSuccess = {
-            savedEvents.update {
-                it + (id to PendingSavedContent(event, content.state.value.version))
+            val persisted = saved
+            if (persisted != null) {
+                savedEvents.update {
+                    it + (id to PendingSavedContent(persisted, content.state.value.version))
+                }
+            } else {
+                savedEvents.update { it - id }
+                content.retry(content.state.value.value.filterNot { it.id == id })
             }
             if (eventId == null) {
                 newEventId = null
                 filter.value = null
             }
             onSuccess(id)
-        }) { repository.saveEvent(event) }
+        }) {
+            saved = if (eventId == null) {
+                repository.saveEvent(event)
+                event
+            } else {
+                repository.updateEventDetails(event)
+            }
+        }
     }
 
     fun delete(id: String, onSuccess: () -> Unit) {

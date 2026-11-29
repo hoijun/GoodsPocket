@@ -166,6 +166,17 @@ private fun sessionFactory(
         override suspend fun saveEvent(event: Event) {
             values.value += event
         }
+        override suspend fun updateEventDetails(event: Event): Event? {
+            val existing = values.value.firstOrNull { it.id == event.id } ?: return null
+            val updated = existing.copy(
+                title = event.title,
+                targetDate = event.targetDate,
+                eventType = event.eventType,
+                updatedAt = event.updatedAt,
+            )
+            values.value = values.value.map { if (it.id == event.id) updated else it }
+            return updated
+        }
         override suspend fun deleteEvent(id: String) {
             values.value = values.value.filterNot { it.id == id }
         }

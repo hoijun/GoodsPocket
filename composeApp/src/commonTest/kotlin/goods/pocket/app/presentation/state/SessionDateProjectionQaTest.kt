@@ -227,6 +227,8 @@ private class ProjectionEvents(events: List<Event>) : EventRepository {
 
     override suspend fun saveEvent(event: Event): Unit = unexpectedWrite()
 
+    override suspend fun updateEventDetails(event: Event): Event? = unexpectedWrite()
+
     override suspend fun deleteEvent(id: String): Unit = unexpectedWrite()
 
     private fun unexpectedWrite(): Nothing {

@@ -47,6 +47,21 @@ class SqlEventRepository(private val store: GoodsPocketStore) : EventRepository 
         }
     }
 
+    override suspend fun updateEventDetails(event: Event): Event? = store.write { database ->
+        require(event.targetDate.isIsoCalendarDate()) { "Invalid event target date" }
+        database.transactionWithResult {
+            val queries = database.goodsPocketDatabaseQueries
+            queries.updateEventDetails(
+                id = event.id,
+                title = event.title,
+                event_type = event.eventType.name,
+                target_date = event.targetDate,
+                updated_at = event.updatedAt,
+            )
+            queries.selectEvent(event.id).executeAsOneOrNull()?.let(::toDomain)
+        }
+    }
+
     override suspend fun deleteEvent(id: String): Unit = store.write {
         it.goodsPocketDatabaseQueries.deleteEvent(id)
     }
