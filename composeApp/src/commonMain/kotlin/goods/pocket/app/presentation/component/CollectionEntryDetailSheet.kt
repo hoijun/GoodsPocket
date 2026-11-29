@@ -344,13 +344,7 @@ private fun CollectionMetadata(entry: CollectionEntry) {
             CollectionMetadataRow(
                 label = tr(Res.string.detail_reservation_amount),
                 value =
-                (
-                    if (entry.reservation != null) {
-                        entry.reservation.totalPrice
-                    } else {
-                        entry.purchasePrice
-                    }
-                    )?.let { formatCurrency(it) } ?: tr(Res.string.common_not_set),
+                entry.recordedPrice?.let { formatCurrency(it) } ?: tr(Res.string.common_not_set),
             )
             CollectionMetadataRow(
                 label = tr(Res.string.detail_related_link),
@@ -373,7 +367,7 @@ private fun CollectionMetadata(entry: CollectionEntry) {
             CollectionMetadataRow(
                 label = tr(Res.string.detail_collection_purchase_price),
                 value =
-                entry.purchasePrice?.let {
+                entry.recordedPrice?.let {
                     formatCurrency(it)
                 } ?: tr(Res.string.common_not_set),
             )

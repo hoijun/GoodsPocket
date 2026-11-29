@@ -224,7 +224,7 @@ internal fun collectionSummary(entries: List<CollectionEntry>): CollectionSummar
         ownedCount = ownedEntries.size,
         reservedCount = entries.count { it.status == CollectionEntryStatus.RESERVED },
         totalPurchaseAmount = entries.filter { it.status != CollectionEntryStatus.RESERVED }
-            .sumOf { it.purchasePrice ?: 0L },
+            .sumOf { it.recordedPrice ?: 0L },
     )
 }
 

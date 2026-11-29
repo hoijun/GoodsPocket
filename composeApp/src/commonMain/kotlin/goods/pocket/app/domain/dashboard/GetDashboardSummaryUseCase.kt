@@ -18,7 +18,7 @@ class GetDashboardSummaryUseCase {
         val records = entries.mapNotNull { entry ->
             val reservation = entry.reservation
             val date = if (reservation != null) reservation.orderDate else entry.purchaseDate
-            val amount = if (reservation != null) reservation.totalPrice else entry.purchasePrice
+            val amount = entry.recordedPrice
             date?.let { SpendingRecord(it, amount ?: 0L) }
         }
         val currentRecords = records.filter { it.date.startsWith(monthFilter) }

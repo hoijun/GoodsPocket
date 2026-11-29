@@ -21,7 +21,10 @@ data class CollectionEntry(
     val reservation: ReservationDetails? = null,
     val canceledAt: String? = null,
     val currencyCode: String = "KRW",
-)
+) {
+    val recordedPrice: Long?
+        get() = if (reservation != null) reservation.totalPrice else purchasePrice
+}
 
 data class ReservationDetails(
     val orderDate: String? = null,

@@ -2,11 +2,41 @@ package goods.pocket.app.presentation.collection
 
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.presentation.state.CollectionSegment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CollectionProjectionTest {
+
+    @Test
+    fun `received reservations contribute their recorded total including zero and unknown`() {
+        for (status in listOf(CollectionEntryStatus.OWNED, CollectionEntryStatus.PLANNED_CLEANUP)) {
+            for (amount in listOf(12000L, 0L, null)) {
+                for (oldPurchaseAmount in listOf(4000L, null)) {
+                    val received = entry(
+                        id = "received",
+                        name = "Figure",
+                        series = "Series",
+                        character = "Character",
+                        status = status,
+                        purchasePrice = oldPurchaseAmount,
+                    ).copy(
+                        reservation = ReservationDetails(
+                            orderDate = "2026-10-01",
+                            totalPrice = amount,
+                            receivedAt = "2026-11-01T09:00:00Z",
+                        ),
+                    )
+                    assertEquals(
+                        amount ?: 0L,
+                        collectionSummary(listOf(received)).totalPurchaseAmount,
+                        "$status total=$amount purchase=$oldPurchaseAmount",
+                    )
+                }
+            }
+        }
+    }
 
     @Test
     fun `segments project owned cleanup reserved and all entries`() {

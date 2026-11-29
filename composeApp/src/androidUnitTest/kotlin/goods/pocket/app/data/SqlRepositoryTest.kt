@@ -280,12 +280,24 @@ class SqlRepositoryTest {
             storageLocationId = "location-1", relatedLink = "https://example.com", note = "Note",
             reservation = ReservationDetails("2026-09-30", 15000, 5000, 10000, 3000, "R1", null),
         )
+        val receipts = listOf(12000L, 0L, null).mapIndexed { index, amount ->
+            reservedEntry().copy(
+                id = "receipt-$index",
+                purchasePrice = 4000L,
+                reservation = ReservationDetails(orderDate = "2026-09-30", totalPrice = amount),
+            )
+        }
         try {
             val firstDriver = JdbcSqliteDriver(url)
             try {
                 GoodsPocketDatabase.Schema.create(firstDriver)
                 val store = GoodsPocketStore({ firstDriver }, dispatcher)
-                SqlCollectionRepository(store).saveEntry(original)
+                val collections = SqlCollectionRepository(store)
+                collections.saveEntry(original)
+                receipts.forEach { entry ->
+                    collections.saveEntry(entry)
+                    collections.receiveReservation(entry.id, "2026-10-04T10:00:00Z", "2026-10-04")
+                }
                 SqlSettingsRepository(
                     store,
                 ).updateAppPreferences(AppPreference(languageCode = "en"))
@@ -295,7 +307,23 @@ class SqlRepositoryTest {
             val reopened = JdbcSqliteDriver(url)
             try {
                 val store = GoodsPocketStore({ reopened }, dispatcher)
-                assertEquals(original, SqlCollectionRepository(store).getEntry(original.id))
+                val collections = SqlCollectionRepository(store)
+                assertEquals(original, collections.getEntry(original.id))
+                receipts.forEach { entry ->
+                    val received = assertNotNull(collections.getEntry(entry.id))
+                    assertEquals(
+                        entry.copy(
+                            status = CollectionEntryStatus.OWNED,
+                            purchaseDate = "2026-10-04",
+                            reservation = entry.reservation?.copy(
+                                receivedAt = "2026-10-04T10:00:00Z",
+                            ),
+                            updatedAt = "2026-10-04T10:00:00Z",
+                        ),
+                        received,
+                    )
+                    assertEquals(entry.reservation?.totalPrice, received.recordedPrice)
+                }
                 assertEquals("en", SqlSettingsRepository(store).getAppPreferences().languageCode)
             } finally {
                 reopened.close()

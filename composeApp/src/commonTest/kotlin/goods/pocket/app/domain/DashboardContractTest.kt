@@ -32,7 +32,7 @@ class DashboardContractTest {
     fun `receipt retains reservation spending month and excludes duplicate purchase amount`() {
         val reservation = CollectionEntry(
             id = "one", name = "Goods", category = "goods", status = CollectionEntryStatus.OWNED,
-            purchasePrice = 20000, purchaseDate = "2026-10-04", createdAt = "2026-09-30T00:00:00Z",
+            purchasePrice = 4000, purchaseDate = "2026-10-04", createdAt = "2026-09-30T00:00:00Z",
             updatedAt = "2026-10-04T00:00:00Z",
             reservation = ReservationDetails(
                 orderDate = "2026-09-30",
