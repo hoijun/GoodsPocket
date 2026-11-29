@@ -37,10 +37,6 @@ class FeatureCommand(private val scope: CoroutineScope) {
         execute()
     }
 
-    fun dismissFailure() {
-        _state.value = _state.value.copy(hasFailure = false)
-    }
-
     fun cancel() {
         generation++
         job?.cancel()

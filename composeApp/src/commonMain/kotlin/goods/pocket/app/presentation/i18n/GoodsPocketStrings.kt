@@ -11,7 +11,6 @@ import goods.pocket.app.domain.collection.RESERVED_COLLECTION_CATEGORY_CODE
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.state.CollectionSegment
-import goods.pocket.app.presentation.state.QuickAddTarget
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.collection_category_goods
 import goodspocket.composeapp.generated.resources.collection_category_reserved
@@ -86,12 +85,6 @@ fun AppDestination.localizedLabel(): String = when (this) {
     AppDestination.My -> tr(Res.string.nav_my)
     AppDestination.Events -> tr(Res.string.nav_events)
     AppDestination.Settings -> tr(Res.string.nav_settings)
-}
-
-@Composable
-fun QuickAddTarget.localizedLabel(): String = when (this) {
-    QuickAddTarget.COLLECTION_ENTRY -> tr(Res.string.target_collection_entry)
-    QuickAddTarget.EVENT -> tr(Res.string.target_event)
 }
 
 @Composable
