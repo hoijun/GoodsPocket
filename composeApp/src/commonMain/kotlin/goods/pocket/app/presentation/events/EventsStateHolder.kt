@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class EventsStateHolder(
@@ -25,14 +26,14 @@ class EventsStateHolder(
 ) {
     private val content = FeatureObservation(scope, emptyList<Event>(), repository::observeEvents)
     private val filter = MutableStateFlow<EventType?>(null)
-    private val savedEvent = MutableStateFlow<PendingSavedContent<Event>?>(null)
+    private val savedEvents = MutableStateFlow<Map<String, PendingSavedContent<Event>>>(emptyMap())
     val command: FeatureCommand = FeatureCommand(scope)
     val state: kotlinx.coroutines.flow.StateFlow<EventsUiState> = combine(
         content.state,
         filter,
         command.state,
         date,
-        savedEvent,
+        savedEvents,
     ) {
             data,
             type,
@@ -47,7 +48,7 @@ class EventsStateHolder(
             data.isLoading,
             data.hasFailure,
             command,
-            saved?.value,
+            saved.mapValues { it.value.value },
             hasLoaded = data.hasLoaded,
         )
     }.stateIn(scope, SharingStarted.Eagerly, EventsUiState(currentDate = clock.currentDate()))
@@ -55,16 +56,14 @@ class EventsStateHolder(
 
     init {
         scope.launch {
-            combine(content.state, savedEvent) { observed, saved ->
-                saved?.takeIf { pending ->
+            combine(content.state, savedEvents) { observed, saved ->
+                saved.filterValues { pending ->
                     observed.version > pending.observationVersion ||
                         observed.value.any { it == pending.value }
                 }
             }.collect { acknowledged ->
-                if (acknowledged != null &&
-                    savedEvent.value == acknowledged
-                ) {
-                    savedEvent.value = null
+                savedEvents.update { pending ->
+                    pending.filterNot { (id, saved) -> acknowledged[id] == saved }
                 }
             }
         }
@@ -103,7 +102,9 @@ class EventsStateHolder(
             updatedAt = now,
         )
         command.run(onSuccess = {
-            savedEvent.value = PendingSavedContent(event, content.state.value.version)
+            savedEvents.update {
+                it + (id to PendingSavedContent(event, content.state.value.version))
+            }
             if (eventId == null) {
                 newEventId = null
                 filter.value = null
@@ -114,7 +115,7 @@ class EventsStateHolder(
 
     fun delete(id: String, onSuccess: () -> Unit) {
         command.run(onSuccess = {
-            if (savedEvent.value?.value?.id == id) savedEvent.value = null
+            savedEvents.update { it - id }
             content.retry(content.state.value.value.filterNot { it.id == id })
             onSuccess()
         }) { repository.deleteEvent(id) }

@@ -11,16 +11,13 @@ data class CollectionUiState(
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
-    val savedEntry: CollectionEntry? = null,
+    val savedEntries: Map<String, CollectionEntry> = emptyMap(),
     val receiptRefresh: CommandState = CommandState(),
     val receiptPendingId: String? = null,
     val hasLoaded: Boolean = false,
 ) {
     fun canEdit(id: String): Boolean = receiptPendingId != id && !command.isRunning
 
-    fun entry(id: String): CollectionEntry? {
-        val observed = entries.firstOrNull { it.id == id }
-        val saved = savedEntry?.takeIf { it.id == id } ?: return observed
-        return saved
-    }
+    fun entry(id: String): CollectionEntry? =
+        savedEntries[id] ?: entries.firstOrNull { it.id == id }
 }

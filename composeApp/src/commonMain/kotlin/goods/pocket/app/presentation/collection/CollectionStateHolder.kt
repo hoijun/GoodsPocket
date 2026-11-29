@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class CollectionStateHolder(
@@ -33,7 +34,8 @@ class CollectionStateHolder(
         FeatureObservation(scope, emptyList<CollectionEntry>(), repository::observeEntries)
     private val query = MutableStateFlow("")
     private val segment = MutableStateFlow(CollectionSegment.OWNED)
-    private val savedEntry = MutableStateFlow<PendingSavedContent<CollectionEntry>?>(null)
+    private val savedEntries =
+        MutableStateFlow<Map<String, PendingSavedContent<CollectionEntry>>>(emptyMap())
     private val receiptPendingId = MutableStateFlow<String?>(null)
     private val receiptRefresh = FeatureCommand(scope)
     val command: FeatureCommand = FeatureCommand(scope)
@@ -46,7 +48,7 @@ class CollectionStateHolder(
         query,
         segment,
         operations,
-        savedEntry,
+        savedEntries,
     ) {
             data,
             query,
@@ -61,7 +63,7 @@ class CollectionStateHolder(
             data.isLoading,
             data.hasFailure,
             operations.write,
-            saved?.value,
+            saved.mapValues { it.value.value },
             operations.receiptRead,
             operations.receiptId,
             hasLoaded = data.hasLoaded,
@@ -71,16 +73,14 @@ class CollectionStateHolder(
 
     init {
         scope.launch {
-            combine(content.state, savedEntry) { observed, saved ->
-                saved?.takeIf { pending ->
+            combine(content.state, savedEntries) { observed, saved ->
+                saved.filterValues { pending ->
                     observed.version > pending.observationVersion ||
                         observed.value.any { it == pending.value }
                 }
             }.collect { acknowledged ->
-                if (acknowledged != null &&
-                    savedEntry.value == acknowledged
-                ) {
-                    savedEntry.value = null
+                savedEntries.update { pending ->
+                    pending.filterNot { (id, saved) -> acknowledged[id] == saved }
                 }
             }
         }
@@ -147,7 +147,9 @@ class CollectionStateHolder(
             updatedAt = now,
         )
         command.run(onSuccess = {
-            savedEntry.value = PendingSavedContent(entry, content.state.value.version)
+            savedEntries.update {
+                it + (id to PendingSavedContent(entry, content.state.value.version))
+            }
             if (entryId == null) {
                 newEntryId = null
                 val targetSegment = if (entry.status == CollectionEntryStatus.RESERVED) {
@@ -172,7 +174,9 @@ class CollectionStateHolder(
                     segment.value = CollectionSegment.OWNED
                 }) {
                     val refreshed = checkNotNull(repository.getEntry(id))
-                    savedEntry.value = PendingSavedContent(refreshed, content.state.value.version)
+                    savedEntries.update {
+                        it + (id to PendingSavedContent(refreshed, content.state.value.version))
+                    }
                 }
                 onSuccess()
             }
@@ -189,7 +193,7 @@ class CollectionStateHolder(
         val timestamp = clock.currentTimestamp()
         var removed = !reserved
         command.run(onSuccess = {
-            if (savedEntry.value?.value?.id == id) savedEntry.value = null
+            savedEntries.update { it - id }
             val entries = content.state.value.value
             content.retry(if (removed) entries.filterNot { it.id == id } else entries)
             onSuccess()

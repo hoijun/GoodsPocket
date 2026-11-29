@@ -11,12 +11,8 @@ data class EventsUiState(
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
-    val savedEvent: Event? = null,
+    val savedEvents: Map<String, Event> = emptyMap(),
     val hasLoaded: Boolean = false,
 ) {
-    fun event(id: String): Event? {
-        val observed = events.firstOrNull { it.id == id }
-        val saved = savedEvent?.takeIf { it.id == id } ?: return observed
-        return saved
-    }
+    fun event(id: String): Event? = savedEvents[id] ?: events.firstOrNull { it.id == id }
 }
