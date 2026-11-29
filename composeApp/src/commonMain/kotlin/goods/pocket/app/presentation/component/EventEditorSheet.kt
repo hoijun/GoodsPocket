@@ -70,13 +70,15 @@ private val EventEditorMuted = Color(0xFF8A8F9B)
 fun EventEditorSheet(
     event: Event,
     commandState: CommandState = CommandState(),
-    onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (EventDraft) -> Unit,
 ) {
     var draft by rememberSaveable(event.id, stateSaver = EventDraftSaver) {
         mutableStateOf(EventDraft(event.title, event.targetDate, event.eventType))
     }
+    val isEditable = !commandState.isRunning
+    val canSubmit = isEditable && draft.canSubmit
+    val submit: () -> Unit = { if (canSubmit) onSave(draft) }
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val keyboardHeight = WindowInsets.ime.getBottom(density)
@@ -140,6 +142,7 @@ fun EventEditorSheet(
                     },
                     outlineColor = Color(0xFFDFDFE5),
                     inputFontSize = 13.sp,
+                    enabled = isEditable,
                 )
                 EditorField(
                     draft.targetDate,
@@ -150,6 +153,7 @@ fun EventEditorSheet(
                     },
                     outlineColor = Color(0xFFDFDFE5),
                     inputFontSize = 13.sp,
+                    enabled = isEditable,
                 )
                 CalendarDateFeedback(draft.targetDate)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -175,10 +179,12 @@ fun EventEditorSheet(
                                     .background(
                                         if (selected) EventEditorOrange else Color.Transparent,
                                     )
-                                    .selectable(selected, role = Role.Tab, onClick = {
-                                        draft =
-                                            draft.copy(eventType = type)
-                                    })
+                                    .selectable(
+                                        selected,
+                                        enabled = isEditable,
+                                        role = Role.Tab,
+                                        onClick = { draft = draft.copy(eventType = type) },
+                                    )
                                     .padding(horizontal = 2.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -217,10 +223,10 @@ fun EventEditorSheet(
                     }
                 }
             }
-            FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
+            FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
             Button(
-                onClick = { onSave(draft) },
-                enabled = draft.canSubmit && !commandState.isRunning,
+                onClick = submit,
+                enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth().padding(
                     start = 20.dp,
                     end = 20.dp,

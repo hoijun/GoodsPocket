@@ -42,7 +42,6 @@ import goodspocket.composeapp.generated.resources.quick_add_store
 fun QuickAddSheet(
     target: QuickAddTarget,
     commandState: CommandState = CommandState(),
-    onRetry: () -> Unit = {},
     onTargetChange: (QuickAddTarget) -> Unit,
     onDismiss: () -> Unit,
     onSubmitCollectionEntry: (CollectionDraft) -> Unit,
@@ -53,20 +52,24 @@ fun QuickAddSheet(
     }
     var event by rememberSaveable(stateSaver = EventDraftSaver) { mutableStateOf(EventDraft()) }
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY
-    QuickAddReferenceSheet(
-        fieldSpacing = if (isCollection && !entry.isReserved) 10.dp else 9.dp,
-        canSubmit =
-        !commandState.isRunning && if (isCollection) entry.canSubmit else event.canSubmit,
-        onDismiss = onDismiss,
-        onSubmit = {
+    val isEditable = !commandState.isRunning
+    val canSubmit = isEditable && if (isCollection) entry.canSubmit else event.canSubmit
+    val submit: () -> Unit = {
+        if (canSubmit) {
             if (isCollection) {
                 onSubmitCollectionEntry(entry)
             } else {
                 onSubmitEvent(event)
             }
-        },
+        }
+    }
+    QuickAddReferenceSheet(
+        fieldSpacing = if (isCollection && !entry.isReserved) 10.dp else 9.dp,
+        canSubmit = canSubmit,
+        onDismiss = onDismiss,
+        onSubmit = submit,
     ) {
-        FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
+        FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
         QuickAddSegments(
             labels = listOf(tr(Res.string.nav_collection), tr(Res.string.nav_events)),
             selectedIndex = if (isCollection) 0 else 1,
@@ -82,16 +85,17 @@ fun QuickAddSheet(
                 )
             },
             modifier = Modifier.padding(bottom = 5.dp),
+            enabled = isEditable,
         )
         if (isCollection) {
             QuickAddField(entry.name, tr(Res.string.quick_add_item_name), {
                 entry =
                     entry.copy(name = it)
-            }, minHeight = 40.dp)
+            }, minHeight = 40.dp, enabled = isEditable)
             QuickAddField(entry.category, tr(Res.string.field_category), {
                 entry =
                     entry.copy(category = it)
-            })
+            }, enabled = isEditable)
             val statuses =
                 listOf(
                     CollectionEntryStatus.OWNED,
@@ -117,16 +121,17 @@ fun QuickAddSheet(
                     statuses.indexOf(entry.status),
                     { entry = entry.copy(status = statuses[it]) },
                     outlined = true,
+                    enabled = isEditable,
                 )
             }
             QuickAddField(entry.seriesName, tr(Res.string.field_series), {
                 entry =
                     entry.copy(seriesName = it)
-            })
+            }, enabled = isEditable)
             QuickAddField(entry.characterName, tr(Res.string.field_character), {
                 entry =
                     entry.copy(characterName = it)
-            })
+            }, enabled = isEditable)
             QuickAddField(
                 if (entry.isReserved) entry.reservationStore else entry.purchaseStore,
                 tr(
@@ -147,26 +152,27 @@ fun QuickAddSheet(
                         }
                 },
                 minHeight = if (entry.isReserved) 42.dp else 44.dp,
+                enabled = isEditable,
             )
             if (entry.isReserved) {
                 QuickAddField(entry.releaseDate, tr(Res.string.quick_add_release_date), {
                     entry =
                         entry.copy(releaseDate = it)
-                })
+                }, enabled = isEditable)
                 CalendarDateFeedback(entry.releaseDate)
             }
             QuickAddField(entry.note, tr(Res.string.field_note), {
                 entry = entry.copy(note = it)
-            }, multiline = true)
+            }, multiline = true, enabled = isEditable)
         } else {
             QuickAddField(event.title, tr(Res.string.quick_add_event_name), {
                 event =
                     event.copy(title = it)
-            }, minHeight = 40.dp)
+            }, minHeight = 40.dp, enabled = isEditable)
             QuickAddField(event.targetDate, tr(Res.string.field_target_date), {
                 event =
                     event.copy(targetDate = it)
-            })
+            }, enabled = isEditable)
             CalendarDateFeedback(event.targetDate)
             val types = listOf(EventType.RELEASE, EventType.PAYMENT_DUE, EventType.DELIVERY)
             Column(
@@ -185,6 +191,7 @@ fun QuickAddSheet(
                     types.indexOf(event.eventType),
                     { event = event.copy(eventType = types[it]) },
                     outlined = true,
+                    enabled = isEditable,
                 )
             }
         }

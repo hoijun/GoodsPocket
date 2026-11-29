@@ -85,13 +85,15 @@ private val EditorOutline = Color(0xFFD7D6D8)
 fun CollectionEntryEditorSheet(
     entry: CollectionEntry,
     commandState: CommandState = CommandState(),
-    onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (CollectionDraft) -> Unit,
 ) {
     var draft by rememberSaveable(entry.id, stateSaver = CollectionDraftSaver) {
         mutableStateOf(collectionEditorDraft(entry))
     }
+    val isEditable = !commandState.isRunning
+    val canSubmit = isEditable && draft.canSubmit
+    val submit: () -> Unit = { if (canSubmit) onSave(draft) }
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val keyboardHeight = WindowInsets.ime.getBottom(density)
@@ -151,7 +153,7 @@ fun CollectionEntryEditorSheet(
                 EditorField(draft.name, tr(Res.string.quick_add_item_name), {
                     draft =
                         draft.copy(name = it)
-                })
+                }, enabled = isEditable)
                 val originalLabel = entry.localizedCategory()
                 EditorField(
                     value = if (draft.category == entry.category) originalLabel else draft.category,
@@ -160,6 +162,7 @@ fun CollectionEntryEditorSheet(
                         val category = if (label == originalLabel) entry.category else label
                         draft = draft.copy(category = category)
                     },
+                    enabled = isEditable,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     EditorLabel(tr(Res.string.field_status))
@@ -177,10 +180,12 @@ fun CollectionEntryEditorSheet(
                             Box(
                                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
                                     .background(if (selected) EditorOrange else Color.Transparent)
-                                    .selectable(selected, role = Role.Tab, onClick = {
-                                        draft =
-                                            draft.copy(status = status)
-                                    })
+                                    .selectable(
+                                        selected,
+                                        enabled = isEditable,
+                                        role = Role.Tab,
+                                        onClick = { draft = draft.copy(status = status) },
+                                    )
                                     .padding(horizontal = 4.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -207,37 +212,39 @@ fun CollectionEntryEditorSheet(
                 EditorField(draft.seriesName, tr(Res.string.field_series), {
                     draft =
                         draft.copy(seriesName = it)
-                })
+                }, enabled = isEditable)
                 EditorField(draft.characterName, tr(Res.string.field_character), {
                     draft =
                         draft.copy(characterName = it)
-                })
+                }, enabled = isEditable)
                 if (draft.isReserved) {
                     EditorField(
                         draft.reservationStore,
                         tr(Res.string.quick_add_reservation_store),
                         { draft = draft.copy(reservationStore = it) },
+                        enabled = isEditable,
                     )
                     EditorField(
                         draft.releaseDate,
                         tr(Res.string.quick_add_release_date),
                         { draft = draft.copy(releaseDate = it) },
+                        enabled = isEditable,
                     )
                     CalendarDateFeedback(draft.releaseDate)
                 } else {
                     EditorField(draft.purchaseStore, tr(Res.string.quick_add_store), {
                         draft =
                             draft.copy(purchaseStore = it)
-                    })
+                    }, enabled = isEditable)
                 }
                 EditorField(draft.note, tr(Res.string.field_note), {
                     draft = draft.copy(note = it)
-                }, multiline = true)
+                }, multiline = true, enabled = isEditable)
             }
-            FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
+            FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
             Button(
-                onClick = { onSave(draft) },
-                enabled = draft.canSubmit && !commandState.isRunning,
+                onClick = submit,
+                enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth().padding(
                     start = 20.dp,
                     end = 20.dp,
@@ -281,12 +288,14 @@ internal fun EditorField(
     multiline: Boolean = false,
     outlineColor: Color = EditorOutline,
     inputFontSize: TextUnit = 14.sp,
+    enabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EditorLabel(label)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = if (multiline) 54.dp else 34.dp)
                 .border(1.dp, outlineColor, RoundedCornerShape(8.dp))
                 .semantics {

@@ -2,10 +2,14 @@ package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -77,7 +81,13 @@ class ReservedEditorFeedbackTest {
         }
 
         category.performScrollTo().performTextReplacement("아크릴")
-        save.performClick()
+        compose.onNodeWithText("다시 시도").performClick()
         compose.runOnIdle { assertEquals("아크릴", submittedCategory) }
+
+        compose.runOnIdle { command.value = CommandState(isRunning = true) }
+        category.assertIsNotEnabled()
+        compose.onNodeWithContentDescription("메모").assertIsNotEnabled()
+        val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        compose.onNode(hasText("예약") and tabRole).assertIsNotEnabled()
     }
 }

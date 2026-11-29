@@ -7,6 +7,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,7 +19,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import goods.pocket.app.data.local.GoodsPocketStore
@@ -59,7 +61,12 @@ class QuickAddCollectionRetryTest {
         verifyRetry(CollectionEntryStatus.RESERVED)
     }
 
-    private fun verifyRetry(status: CollectionEntryStatus) {
+    @Test
+    fun retrySavesEditedCollectionDraftWithTheOriginalId() {
+        verifyRetry(CollectionEntryStatus.OWNED, editBeforeRetry = true)
+    }
+
+    private fun verifyRetry(status: CollectionEntryStatus, editBeforeRetry: Boolean = false) {
         val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, compose.activity, name = null)
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
         val entries = SqlCollectionRepository(store)
@@ -85,8 +92,13 @@ class QuickAddCollectionRetryTest {
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val session = PresentationSessionFactory(
-            repository, SqlEventRepository(store), SqlSettingsRepository(store), clock, ids,
-            MarkPreorderReceivedUseCase(repository, clock), GetDashboardSummaryUseCase(),
+            repository,
+            SqlEventRepository(store),
+            SqlSettingsRepository(store),
+            clock,
+            ids,
+            MarkPreorderReceivedUseCase(repository, clock),
+            GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
         ).create(scope)
         try {
@@ -100,10 +112,14 @@ class QuickAddCollectionRetryTest {
             save.assertIsNotEnabled()
             category.performTextInput("악세서리")
             if (status == CollectionEntryStatus.RESERVED) {
-                val reservationTab = hasText("예약") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+                val reservationTab =
+                    hasText("예약") and
+                        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
                 compose.onNode(reservationTab).performScrollTo().performClick()
                 save.assertIsNotEnabled()
-                compose.onNodeWithContentDescription("예약 판매처").performScrollTo().performTextInput("테스트 상점")
+                compose.onNodeWithContentDescription(
+                    "예약 판매처",
+                ).performScrollTo().performTextInput("테스트 상점")
                 save.assertIsNotEnabled()
                 val releaseDate = compose.onNodeWithContentDescription("발매 예정일").performScrollTo()
                 releaseDate.performTextInput("not-a-date")
@@ -111,10 +127,27 @@ class QuickAddCollectionRetryTest {
                 releaseDate.performTextReplacement("2026-04-31")
                 save.assertIsNotEnabled()
                 releaseDate.performTextReplacement("2026-09-21")
-                compose.onNodeWithContentDescription("메모").performScrollTo().performTextInput("예약 메모")
+                compose.onNodeWithContentDescription(
+                    "메모",
+                ).performScrollTo().performTextInput("예약 메모")
             }
             save.assertIsEnabled().performClick()
             save.assertIsNotEnabled().performTouchInput { click() }
+            if (!editBeforeRetry) {
+                name.assertIsNotEnabled()
+                category.assertIsNotEnabled()
+                compose.onNode(
+                    hasText("예약") and
+                        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+                )
+                    .assertIsNotEnabled()
+                compose.onNode(
+                    hasText("이벤트") and
+                        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and
+                        hasAnyAncestor(hasScrollAction()),
+                )
+                    .assertIsNotEnabled()
+            }
             compose.runOnIdle {
                 assertEquals(1, attempts.size)
                 failFirstWrite.complete(Unit)
@@ -130,7 +163,11 @@ class QuickAddCollectionRetryTest {
             }
             assertEquals(emptyList(), runBlocking { entries.getAllEntries() })
 
-            retry.performClick()
+            if (editBeforeRetry) {
+                name.performScrollTo().performTextReplacement("수정한 키링")
+                category.performScrollTo().performTextReplacement("수정한 분류")
+            }
+            retry.performScrollTo().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }
@@ -143,9 +180,21 @@ class QuickAddCollectionRetryTest {
                 assertEquals("예약 메모", saved.note)
                 assertEquals("2026-04-05", saved.reservation?.orderDate)
             }
-            assertEquals("키링", saved.name)
-            assertEquals("악세서리", saved.category)
-            compose.runOnIdle { assertEquals(listOf(saved, saved), attempts) }
+            assertEquals(if (editBeforeRetry) "수정한 키링" else "키링", saved.name)
+            assertEquals(if (editBeforeRetry) "수정한 분류" else "악세서리", saved.category)
+            compose.runOnIdle {
+                if (editBeforeRetry) {
+                    assertEquals(attempts.first().id, saved.id)
+                    assertEquals(
+                        attempts.first().copy(name = saved.name, category = saved.category),
+                        saved,
+                    )
+                    assertEquals(saved, attempts.last())
+                    assertEquals(2, attempts.size)
+                } else {
+                    assertEquals(listOf(saved, saved), attempts)
+                }
+            }
         } finally {
             session.close()
             scope.cancel()

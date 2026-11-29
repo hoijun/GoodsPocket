@@ -51,7 +51,6 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         QuickAddSheet(
             target = shell.quickAddTarget,
             commandState = commandState,
-            onRetry = command::retry,
             onTargetChange = {
                 if (!commandState.isRunning) {
                     command.cancel()
@@ -139,7 +138,6 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
             CollectionEntryEditorSheet(
                 entry = entry,
                 commandState = collection.command,
-                onRetry = session.collection.command::retry,
                 onDismiss = {
                     if (!collection.command.isRunning) {
                         session.collection.command.cancel()
@@ -155,7 +153,6 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
             EventEditorSheet(
                 event = event,
                 commandState = events.command,
-                onRetry = session.events.command::retry,
                 onDismiss = {
                     if (!events.command.isRunning) {
                         session.events.command.cancel()

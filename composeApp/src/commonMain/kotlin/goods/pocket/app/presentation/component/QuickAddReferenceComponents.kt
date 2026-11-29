@@ -153,6 +153,7 @@ internal fun QuickAddSegments(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     outlined: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier.fillMaxWidth().heightIn(
@@ -192,7 +193,7 @@ internal fun QuickAddSegments(
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                     .background(if (selected) QuickAddOrange else Color.Transparent)
-                    .selectable(selected = selected, role = Role.Tab, onClick = {
+                    .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = {
                         onSelected(index)
                     })
                     .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -221,10 +222,12 @@ internal fun QuickAddField(
     onValueChange: (String) -> Unit,
     multiline: Boolean = false,
     minHeight: Dp = if (multiline) 64.dp else 42.dp,
+    enabled: Boolean = true,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = minHeight)
             .border(1.dp, Color(0xFFD7D6D8), RoundedCornerShape(8.dp))
             .semantics { contentDescription = label }.padding(horizontal = 13.dp, vertical = 10.dp),

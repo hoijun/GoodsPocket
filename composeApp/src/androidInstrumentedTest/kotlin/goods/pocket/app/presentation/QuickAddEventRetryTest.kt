@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -19,7 +20,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import goods.pocket.app.data.local.GoodsPocketStore
@@ -54,6 +54,15 @@ class QuickAddEventRetryTest {
 
     @Test
     fun failedEventSaveRetainsDraftAndRetryCreatesOneEvent() {
+        verifyRetry()
+    }
+
+    @Test
+    fun retrySavesEditedEventDraftWithTheOriginalId() {
+        verifyRetry(editBeforeRetry = true)
+    }
+
+    private fun verifyRetry(editBeforeRetry: Boolean = false) {
         val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, compose.activity, name = null)
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
         val entries = SqlCollectionRepository(store)
@@ -80,8 +89,13 @@ class QuickAddEventRetryTest {
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val session = PresentationSessionFactory(
-            entries, repository, SqlSettingsRepository(store), clock, ids,
-            MarkPreorderReceivedUseCase(entries, clock), GetDashboardSummaryUseCase(),
+            entries,
+            repository,
+            SqlSettingsRepository(store),
+            clock,
+            ids,
+            MarkPreorderReceivedUseCase(entries, clock),
+            GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
         ).create(scope)
         try {
@@ -108,6 +122,13 @@ class QuickAddEventRetryTest {
             delivery.performScrollTo().performClick()
             save.assertIsEnabled().performClick()
             save.assertIsNotEnabled().performTouchInput { click() }
+            if (!editBeforeRetry) {
+                name.assertIsNotEnabled()
+                date.assertIsNotEnabled()
+                delivery.assertIsNotEnabled()
+                compose.onNode(hasText("컬렉션") and tabRole and hasAnyAncestor(hasScrollAction()))
+                    .assertIsNotEnabled()
+            }
             compose.runOnIdle {
                 assertEquals(1, attempts.size)
                 failFirstWrite.complete(Unit)
@@ -119,16 +140,32 @@ class QuickAddEventRetryTest {
             delivery.assertIsSelected()
             assertEquals(emptyList(), runBlocking { events.getEvents() })
 
-            retry.performClick()
+            if (editBeforeRetry) {
+                name.performScrollTo().performTextReplacement("수정한 배송")
+                date.performScrollTo().performTextReplacement("2026-10-01")
+            }
+            retry.performScrollTo().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }
             name.assertDoesNotExist()
             val saved = runBlocking { events.getEvents().single() }
             assertEquals(EventType.DELIVERY, saved.eventType)
-            assertEquals("Dispatch", saved.title)
-            assertEquals("2026-09-21", saved.targetDate)
-            compose.runOnIdle { assertEquals(listOf(saved, saved), attempts) }
+            assertEquals(if (editBeforeRetry) "수정한 배송" else "Dispatch", saved.title)
+            assertEquals(if (editBeforeRetry) "2026-10-01" else "2026-09-21", saved.targetDate)
+            compose.runOnIdle {
+                if (editBeforeRetry) {
+                    assertEquals(attempts.first().id, saved.id)
+                    assertEquals(
+                        attempts.first().copy(title = saved.title, targetDate = saved.targetDate),
+                        saved,
+                    )
+                    assertEquals(saved, attempts.last())
+                    assertEquals(2, attempts.size)
+                } else {
+                    assertEquals(listOf(saved, saved), attempts)
+                }
+            }
         } finally {
             session.close()
             scope.cancel()
