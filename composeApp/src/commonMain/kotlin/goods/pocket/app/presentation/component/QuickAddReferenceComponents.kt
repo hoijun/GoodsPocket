@@ -116,7 +116,12 @@ internal fun QuickAddReferenceSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = QuickAddMuted)
+                    Icon(
+                        painterResource(Res.drawable.ic_close),
+                        null,
+                        Modifier.size(20.dp),
+                        tint = QuickAddMuted,
+                    )
                 }
             }
             Column(
@@ -140,7 +145,12 @@ internal fun QuickAddReferenceSheet(
                     disabledContentColor = Color.White,
                 ),
             ) {
-                Text(tr(Res.string.action_save), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    tr(Res.string.action_save),
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }

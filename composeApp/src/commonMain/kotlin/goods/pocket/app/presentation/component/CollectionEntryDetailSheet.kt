@@ -173,7 +173,12 @@ private fun CollectionDetailHeader(onDismiss: () -> Unit) {
                 .size(40.dp)
                 .semantics { contentDescription = closeDescription },
         ) {
-            Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(CollectionDetailReferenceMetrics.CloseIconSize), tint = DetailMutedInk)
+            Icon(
+                painterResource(Res.drawable.ic_close),
+                null,
+                Modifier.size(CollectionDetailReferenceMetrics.CloseIconSize),
+                tint = DetailMutedInk,
+            )
         }
     }
 }
@@ -339,9 +344,13 @@ private fun CollectionMetadata(entry: CollectionEntry) {
             CollectionMetadataRow(
                 label = tr(Res.string.detail_reservation_amount),
                 value =
-                (if (entry.reservation != null) entry.reservation.totalPrice else entry.purchasePrice)?.let {
-                    formatCurrency(it)
-                } ?: tr(Res.string.common_not_set),
+                (
+                    if (entry.reservation != null) {
+                        entry.reservation.totalPrice
+                    } else {
+                        entry.purchasePrice
+                    }
+                    )?.let { formatCurrency(it) } ?: tr(Res.string.common_not_set),
             )
             CollectionMetadataRow(
                 label = tr(Res.string.detail_related_link),

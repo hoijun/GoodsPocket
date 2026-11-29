@@ -61,11 +61,7 @@ internal val HomeHeroSurface = Color(0xFFFEF9F5)
 internal val HomeCardBorder = Color(0xFFEFEDEC)
 
 @Composable
-fun HomeScreen(
-    state: HomeUiState,
-    onAction: (HomeAction) -> Unit,
-    onRetry: () -> Unit,
-) {
+fun HomeScreen(state: HomeUiState, onAction: (HomeAction) -> Unit, onRetry: () -> Unit) {
     val dashboardSummary = state.summary
     val upcomingEvents = state.upcomingEvents
     val currentDate = state.currentDate

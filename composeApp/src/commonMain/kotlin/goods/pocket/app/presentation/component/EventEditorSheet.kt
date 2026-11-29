@@ -124,7 +124,12 @@ fun EventEditorSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = EventEditorMuted)
+                    Icon(
+                        painterResource(Res.drawable.ic_close),
+                        null,
+                        Modifier.size(20.dp),
+                        tint = EventEditorMuted,
+                    )
                 }
             }
             Column(

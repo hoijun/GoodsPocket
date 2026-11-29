@@ -46,7 +46,8 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
             val stored = queries.selectEntry(entry.id).executeAsOneOrNull()
             require(
                 stored == null ||
-                    entry.status in CollectionEntryStatus.valueOf(stored.status).allowedEditStatuses(),
+                    entry.status in
+                    CollectionEntryStatus.valueOf(stored.status).allowedEditStatuses(),
             ) { "Invalid collection edit status transition" }
             val releaseDate = entry.releaseDate
             if (releaseDate == null) {
@@ -56,7 +57,8 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
             } else if (!releaseDate.isIsoCalendarDate()) {
                 // A received item can have a legacy date that its editor no longer exposes.
                 require(
-                    entry.status != CollectionEntryStatus.RESERVED && stored?.release_date == releaseDate,
+                    entry.status != CollectionEntryStatus.RESERVED &&
+                        stored?.release_date == releaseDate,
                 ) { "Invalid reservation release date" }
             }
             queries.save(entry, existing = stored)

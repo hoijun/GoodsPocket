@@ -139,7 +139,12 @@ fun CollectionEntryEditorSheet(
                             contentDescription = closeLabel
                         },
                 ) {
-                    Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(20.dp), tint = EditorMuted)
+                    Icon(
+                        painterResource(Res.drawable.ic_close),
+                        null,
+                        Modifier.size(20.dp),
+                        tint = EditorMuted,
+                    )
                 }
             }
             Column(
