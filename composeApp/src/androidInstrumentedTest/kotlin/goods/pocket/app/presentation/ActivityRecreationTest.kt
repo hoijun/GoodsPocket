@@ -59,17 +59,22 @@ class ActivityRecreationTest {
     private lateinit var events: SqlEventRepository
     private lateinit var settings: SqlSettingsRepository
     private lateinit var originalPreferences: AppPreference
+    private var originalEntryIds: Set<String> = emptySet()
+    private var originalEventIds: Set<String> = emptySet()
     private var scenario: ActivityScenario<MainActivity>? = null
 
     @Before
     fun prepareDedicatedEmulatorData() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.packageName == "goods.pocket.app.qa")
         driver = createDriver(context)
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
         entries = SqlCollectionRepository(store)
         events = SqlEventRepository(store)
         settings = SqlSettingsRepository(store)
         originalPreferences = settings.getAppPreferences()
+        originalEntryIds = entries.getAllEntries().map { it.id }.toSet()
+        originalEventIds = events.getEvents().map { it.id }.toSet()
         settings.updateAppPreferences(originalPreferences.copy(languageCode = "en"))
         removeTestEntries()
     }
@@ -82,6 +87,21 @@ class ActivityRecreationTest {
             settings.updateAppPreferences(originalPreferences)
         }
         driver.close()
+    }
+
+    @Test
+    fun cleanupPreservesExistingRowsWithFixtureNames() = runBlocking {
+        val retained = editEntry().copy(id = "recreation-retained-row", name = QUICK_NAME)
+        entries.saveEntry(retained)
+        originalEntryIds = originalEntryIds + retained.id
+        val created = retained.copy(id = "recreation-created-row")
+        entries.saveEntry(created)
+
+        removeTestEntries()
+
+        assertEquals(retained, entries.getEntry(retained.id))
+        assertEquals(null, entries.getEntry(created.id))
+        entries.deleteEntry(retained.id)
     }
 
     @Test
@@ -126,16 +146,16 @@ class ActivityRecreationTest {
         compose.onNodeWithContentDescription("Series").assertTextEquals("Retained series")
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(10_000) {
-            runBlocking { entries.getAllEntries().count { it.name == QUICK_NAME } == 1 }
+            runBlocking { createdEntries().count { it.name == QUICK_NAME } == 1 }
         }
-        val saved = runBlocking { entries.getAllEntries().single { it.name == QUICK_NAME } }
+        val saved = runBlocking { createdEntries().single { it.name == QUICK_NAME } }
         assertEquals("Retained series", saved.seriesName)
 
         checkNotNull(scenario).recreate()
         compose.waitForIdle()
 
         val afterRecreation = runBlocking {
-            entries.getAllEntries().filter { it.name == QUICK_NAME }
+            createdEntries().filter { it.name == QUICK_NAME }
         }
         assertEquals(listOf(saved), afterRecreation)
         compose.onNodeWithContentDescription("Item name").assertDoesNotExist()
@@ -190,16 +210,16 @@ class ActivityRecreationTest {
         compose.onNodeWithContentDescription("Target date").assertTextEquals("2030-04-05")
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(10_000) {
-            runBlocking { events.getEvents().count { it.title == EVENT_QUICK_NAME } == 1 }
+            runBlocking { createdEvents().count { it.title == EVENT_QUICK_NAME } == 1 }
         }
-        val saved = runBlocking { events.getEvents().single { it.title == EVENT_QUICK_NAME } }
+        val saved = runBlocking { createdEvents().single { it.title == EVENT_QUICK_NAME } }
         assertEquals(EventType.DELIVERY, saved.eventType)
         checkNotNull(scenario).recreate()
         compose.waitForIdle()
         assertEquals(
             listOf(saved),
             runBlocking {
-                events.getEvents().filter { it.title == EVENT_QUICK_NAME }
+                createdEvents().filter { it.title == EVENT_QUICK_NAME }
             },
         )
     }
@@ -285,7 +305,7 @@ class ActivityRecreationTest {
         compose.onNodeWithContentDescription("Item name").assertDoesNotExist()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").assertTextEquals("")
-        assertEquals(0, runBlocking { entries.getAllEntries().count { it.name == QUICK_NAME } })
+        assertEquals(0, runBlocking { createdEntries().count { it.name == QUICK_NAME } })
     }
 
     private fun launch() {
@@ -298,18 +318,18 @@ class ActivityRecreationTest {
 
     private suspend fun removeTestEntries() {
         events.getEvents().filter {
-            it.id == EVENT_EDIT_ID ||
-                it.title == EVENT_QUICK_NAME ||
-                it.title == EVENT_EDIT_NAME ||
-                it.title == EVENT_EDITED_NAME
+            it.id == EVENT_EDIT_ID || it.id !in originalEventIds
         }.forEach { events.deleteEvent(it.id) }
         entries.getAllEntries().filter {
-            it.id == EDIT_ID ||
-                it.name == QUICK_NAME ||
-                it.name == EDIT_NAME ||
-                it.name == EDITED_NAME
+            it.id == EDIT_ID || it.id !in originalEntryIds
         }.forEach { entries.deleteEntry(it.id) }
     }
+
+    private suspend fun createdEntries(): List<CollectionEntry> =
+        entries.getAllEntries().filter { it.id !in originalEntryIds }
+
+    private suspend fun createdEvents(): List<Event> =
+        events.getEvents().filter { it.id !in originalEventIds }
 
     private fun sessionOwner(): PresentationSessionViewModel {
         var owner: PresentationSessionViewModel? = null

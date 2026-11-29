@@ -115,7 +115,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "goods.pocket.app.testing.GoodsPocketTestRunner"
     }
     packaging {
         resources {
@@ -123,10 +123,16 @@ android {
         }
     }
     buildTypes {
+        create("qa") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".qa"
+            matchingFallbacks += "debug"
+        }
         getByName("release") {
             isMinifyEnabled = false
         }
     }
+    testBuildType = "qa"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -139,6 +145,14 @@ dependencies {
     add("kspIosArm64", libs.koin.ksp.compiler)
     add("kspIosSimulatorArm64", libs.koin.ksp.compiler)
     debugImplementation(libs.compose.uiTooling)
+    add("qaImplementation", libs.compose.uiTooling)
+}
+
+// Preserve the existing command while running instrumentation against the isolated QA app.
+tasks.register("connectedDebugAndroidTest") {
+    group = "verification"
+    description = "Runs device tests against the isolated QA application."
+    dependsOn("connectedQaAndroidTest")
 }
 
 tasks.matching {

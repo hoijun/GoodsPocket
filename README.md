@@ -25,7 +25,10 @@ Koin Annotations + KSP, SQLDelight and Coroutines/Flow remain the core implement
 ```sh
 bash ./gradlew :composeApp:assembleDebug
 bash ./gradlew :composeApp:allTests
+bash ./gradlew :composeApp:connectedQaAndroidTest
 bash ./gradlew :composeApp:ktlintCheck :composeApp:checkArchitecture
 ```
+
+Device tests run against the debuggable QA application, `goods.pocket.app.qa`, with its own app storage. The test runner checks this identity before executing tests. Debug and release application IDs remain `goods.pocket.app`. The existing `connectedDebugAndroidTest` command forwards to `connectedQaAndroidTest`.
 
 Open iosApp in Xcode to select an available simulator and build/run the native host. Follow the repository validation rules for the actual scope of each change; documentation edits alone do not require Gradle.
