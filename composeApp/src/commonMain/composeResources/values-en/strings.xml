@@ -159,4 +159,6 @@
     <string name="my_loading">Loading your summary</string>
     <string name="my_load_failed">Couldn’t load your summary</string>
     <string name="invalid_calendar_date">Enter a valid calendar date in YYYY-MM-DD format.</string>
+    <string name="detail_loading">Loading details…</string>
+    <string name="detail_not_found">This item could not be found.</string>
 </resources>

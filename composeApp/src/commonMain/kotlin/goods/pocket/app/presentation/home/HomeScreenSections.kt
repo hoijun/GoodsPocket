@@ -55,7 +55,7 @@ import goodspocket.composeapp.generated.resources.home_view_all
 @Composable
 internal fun HomeRecentGoodsCarousel(
     activities: List<ActivityRecord>,
-    onEntryClick: (String) -> Unit,
+    onEntryClick: (ActivityRecord) -> Unit,
     onViewAll: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -74,7 +74,7 @@ internal fun HomeRecentGoodsCarousel(
                     val model = activity.toRecentGoodsCardModel()
                     HomeRecentGoodsCard(
                         model = model,
-                        onClick = { onEntryClick(model.id) },
+                        onClick = { onEntryClick(activity) },
                     )
                 }
             }

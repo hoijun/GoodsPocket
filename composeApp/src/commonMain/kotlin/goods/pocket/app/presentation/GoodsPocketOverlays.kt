@@ -7,6 +7,7 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
+import goods.pocket.app.presentation.component.DetailLoadFeedbackSheet
 import goods.pocket.app.presentation.component.EventDetailSheet
 import goods.pocket.app.presentation.component.EventEditorSheet
 import goods.pocket.app.presentation.component.QuickAddSheet
@@ -121,7 +122,17 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     null
                 },
             )
-        }
+        } ?: DetailLoadFeedbackSheet(
+            isLoading = collection.isLoading,
+            hasFailure = collection.hasLoadFailure,
+            onRetry = session.collection::retryLoad,
+            onDismiss = {
+                if (!collection.command.isRunning) {
+                    session.collection.command.cancel()
+                    session.shell.closeDetail()
+                }
+            },
+        )
         is ActiveDetail.EventDetail -> events.event(detail.eventId)?.let { event ->
             EventDetailSheet(
                 event = event,
@@ -130,7 +141,12 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                 onEdit = { session.shell.showEditor(ActiveEditor.EventEditor(event.id)) },
                 onDelete = { session.shell.requestDelete(PendingDelete.EventDelete(event.id)) },
             )
-        }
+        } ?: DetailLoadFeedbackSheet(
+            isLoading = events.isLoading,
+            hasFailure = events.hasLoadFailure,
+            onRetry = session.events::retryLoad,
+            onDismiss = session.shell::closeDetail,
+        )
         null -> Unit
     }
     when (val editor = shell.editor) {
@@ -148,7 +164,18 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     session.collection.save(draft, entry.id, ::showEntry)
                 },
             )
-        }
+        } ?: DetailLoadFeedbackSheet(
+            isLoading = collection.isLoading,
+            hasFailure = collection.hasLoadFailure,
+            onRetry = session.collection::retryLoad,
+            onDismiss = {
+                if (!collection.command.isRunning) {
+                    session.collection.command.cancel()
+                    session.shell.closeEditor()
+                    session.shell.closeDetail()
+                }
+            },
+        )
         is ActiveEditor.EventEditor -> events.event(editor.eventId)?.let { event ->
             EventEditorSheet(
                 event = event,
@@ -163,7 +190,18 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     session.events.save(draft, event.id, ::showEvent)
                 },
             )
-        }
+        } ?: DetailLoadFeedbackSheet(
+            isLoading = events.isLoading,
+            hasFailure = events.hasLoadFailure,
+            onRetry = session.events::retryLoad,
+            onDismiss = {
+                if (!events.command.isRunning) {
+                    session.events.command.cancel()
+                    session.shell.closeEditor()
+                    session.shell.closeDetail()
+                }
+            },
+        )
         null -> Unit
     }
     shell.pendingDelete?.let { pending ->

@@ -36,10 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import goods.pocket.app.domain.dashboard.ActivityKind
 import goods.pocket.app.domain.dashboard.HomeSummary
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.designsystem.goodsPocketScreenModifier
 import goods.pocket.app.presentation.i18n.tr
+import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.home_brand_title
 import goodspocket.composeapp.generated.resources.home_hero_body
@@ -96,7 +98,18 @@ fun HomeScreen(
         item {
             HomeRecentGoodsCarousel(
                 activities = dashboardSummary.recentActivities,
-                onEntryClick = { onAction(HomeAction.OpenRecentEntry(it)) },
+                onEntryClick = { activity ->
+                    onAction(
+                        HomeAction.OpenRecentEntry(
+                            activity.id,
+                            if (activity.kind == ActivityKind.RESERVED) {
+                                CollectionSegment.RESERVED
+                            } else {
+                                CollectionSegment.OWNED
+                            },
+                        ),
+                    )
+                },
                 onViewAll = { onAction(HomeAction.OpenRecentCollection) },
             )
         }

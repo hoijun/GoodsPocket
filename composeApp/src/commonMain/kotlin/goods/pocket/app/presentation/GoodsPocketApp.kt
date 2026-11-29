@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.collection.CollectionRoute
 import goods.pocket.app.presentation.designsystem.GoodsPocketImageLockedBottomBar
 import goods.pocket.app.presentation.designsystem.goodsPocketChromeFor
@@ -122,19 +121,9 @@ private fun PresentationSession.handleHomeAction(action: HomeAction) {
             shell.showDetail(ActiveDetail.EventDetail(action.eventId))
         }
         is HomeAction.OpenRecentEntry -> {
-            val entry =
-                collection.state.value.entries.firstOrNull { it.id == action.entryId } ?: return
-            collection.resetFilters(
-                if (entry.status ==
-                    CollectionEntryStatus.RESERVED
-                ) {
-                    CollectionSegment.RESERVED
-                } else {
-                    CollectionSegment.OWNED
-                },
-            )
+            collection.resetFilters(action.segment)
             shell.navigate(AppDestination.Collection)
-            shell.showDetail(ActiveDetail.CollectionEntryDetail(entry.id))
+            shell.showDetail(ActiveDetail.CollectionEntryDetail(action.entryId))
         }
         else -> {
             collection.resetFilters(
