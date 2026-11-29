@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="amount_out_of_range">범위 초과</string>
     <string name="field_price">가격</string>
     <string name="invalid_price">가격은 0 이상의 정수로 입력해 주세요.</string>
     <string name="nav_home">홈</string>

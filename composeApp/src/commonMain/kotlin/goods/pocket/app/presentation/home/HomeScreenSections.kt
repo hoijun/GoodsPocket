@@ -157,6 +157,9 @@ internal fun HomeMonthlySpendCard(dashboardSummary: HomeSummary, currentDate: St
         current = dashboardSummary.monthlySpend,
         previous = dashboardSummary.previousMonthSpend,
     )
+    val barFractions = dashboardSummary.monthlySpend?.let {
+        spendingBarFractions(dashboardSummary.spendingBuckets)
+    }
     HomeWhiteCard(
         modifier = cardHeight,
         contentPadding = 0.dp,
@@ -244,12 +247,14 @@ internal fun HomeMonthlySpendCard(dashboardSummary: HomeSummary, currentDate: St
                     }
                 }
             }
-            HomeSpendingBars(
-                fractions = spendingBarFractions(dashboardSummary.spendingBuckets),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 13.dp, bottom = 6.dp),
-            )
+            if (barFractions != null) {
+                HomeSpendingBars(
+                    fractions = barFractions,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 13.dp, bottom = 6.dp),
+                )
+            }
         }
     }
 }

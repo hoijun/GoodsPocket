@@ -5,6 +5,6 @@ data class MyPageUiModel(
     val syncStatusLabel: String = "",
     val ownedItemCount: Int = 0,
     val activePreorderCount: Int = 0,
-    val monthlySpend: Long = 0,
+    val monthlySpend: Long? = 0,
     val upcomingEventCount: Int = 0,
 )

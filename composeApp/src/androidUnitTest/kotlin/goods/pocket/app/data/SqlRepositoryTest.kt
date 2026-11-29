@@ -280,7 +280,7 @@ class SqlRepositoryTest {
             storageLocationId = "location-1", relatedLink = "https://example.com", note = "Note",
             reservation = ReservationDetails("2026-09-30", 15000, 5000, 10000, 3000, "R1", null),
         )
-        val receipts = listOf(12000L, 0L, null).mapIndexed { index, amount ->
+        val receipts = listOf(Long.MAX_VALUE, 12000L, 0L, null).mapIndexed { index, amount ->
             reservedEntry().copy(
                 id = "receipt-$index",
                 purchasePrice = 4000L,
@@ -324,6 +324,14 @@ class SqlRepositoryTest {
                     )
                     assertEquals(entry.reservation?.totalPrice, received.recordedPrice)
                 }
+                val receivedEntries =
+                    collections.getAllEntries().filter { it.id.startsWith("receipt-") }
+                val summary = goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase()(
+                    receivedEntries,
+                    "2026-10",
+                )
+                assertNull(summary.previousMonthSpend)
+                assertEquals(0L, summary.monthlySpend)
                 assertEquals("en", SqlSettingsRepository(store).getAppPreferences().languageCode)
             } finally {
                 reopened.close()

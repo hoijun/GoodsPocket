@@ -34,4 +34,12 @@ class HomeDashboardProjectionTest {
         )
         assertEquals(List(9) { 0.18f }, spendingBarFractions(List(9) { 0L }))
     }
+
+    @Test
+    fun `overflowing totals omit comparisons and invalid chart values`() {
+        assertNull(spendingChangePercent(null, 12000L))
+        assertNull(spendingChangePercent(12000L, null))
+        assertNull(spendingChangePercent(Long.MAX_VALUE, 1L))
+        assertNull(spendingBarFractions(listOf(12000L, null)))
+    }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.money.sumAmountsOrNull
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatCurrency
 import goods.pocket.app.presentation.i18n.formatDate
@@ -215,7 +216,7 @@ internal fun CollectionEntry.collectionCardMetadata(): CollectionCardMetadata =
 internal data class CollectionSummary(
     val ownedCount: Int,
     val reservedCount: Int,
-    val totalPurchaseAmount: Long,
+    val totalPurchaseAmount: Long?,
 )
 
 internal fun collectionSummary(entries: List<CollectionEntry>): CollectionSummary {
@@ -224,7 +225,7 @@ internal fun collectionSummary(entries: List<CollectionEntry>): CollectionSummar
         ownedCount = ownedEntries.size,
         reservedCount = entries.count { it.status == CollectionEntryStatus.RESERVED },
         totalPurchaseAmount = entries.filter { it.status != CollectionEntryStatus.RESERVED }
-            .sumOf { it.recordedPrice ?: 0L },
+            .map { it.recordedPrice ?: 0L }.sumAmountsOrNull(),
     )
 }
 

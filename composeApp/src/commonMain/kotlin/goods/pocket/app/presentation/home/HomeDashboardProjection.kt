@@ -22,15 +22,21 @@ internal fun dDayLabel(today: String, targetDate: String): String? {
     }
 }
 
-internal fun spendingChangePercent(current: Long, previous: Long): Int? {
-    if (previous <= 0L) return null
-    return (((current - previous).toDouble() / previous.toDouble()) * 100).roundToInt()
+internal fun spendingChangePercent(current: Long?, previous: Long?): Int? {
+    if (current == null || previous == null || previous <= 0L) return null
+    val percent = ((current.toDouble() - previous.toDouble()) / previous.toDouble()) * 100
+    if (!percent.isFinite() || percent !in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) {
+        return null
+    }
+    return percent.roundToInt()
 }
 
-internal fun spendingBarFractions(amounts: List<Long>): List<Float> {
-    val maximum = amounts.maxOrNull()?.coerceAtLeast(0L) ?: 0L
+internal fun spendingBarFractions(amounts: List<Long?>): List<Float>? {
+    if (amounts.any { it == null }) return null
+    val values = amounts.filterNotNull()
+    val maximum = values.maxOrNull()?.coerceAtLeast(0L) ?: 0L
     if (maximum == 0L) return List(amounts.size) { MINIMUM_BAR_FRACTION }
-    return amounts.map { amount ->
+    return values.map { amount ->
         val normalized = amount.coerceAtLeast(0L).toFloat() / maximum.toFloat()
         round((MINIMUM_BAR_FRACTION + normalized * BAR_FRACTION_RANGE) * 100) / 100
     }

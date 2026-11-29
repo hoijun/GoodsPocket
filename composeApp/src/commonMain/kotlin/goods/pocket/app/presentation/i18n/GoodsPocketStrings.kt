@@ -12,6 +12,7 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.amount_out_of_range
 import goodspocket.composeapp.generated.resources.collection_category_goods
 import goodspocket.composeapp.generated.resources.collection_category_reserved
 import goodspocket.composeapp.generated.resources.collection_entry_status_owned
@@ -67,11 +68,15 @@ expect fun ApplyAppLanguage(languageCode: String): String
 fun tr(resource: StringResource, vararg args: Any): String = stringResource(resource, *args)
 
 @Composable
-fun formatCurrency(amount: Long): String = formatCurrencyByPreference(
-    amount = amount,
-    currencyCode = LocalCurrencyCode.current,
-    languageCode = LocalAppLanguageCode.current,
-)
+fun formatCurrency(amount: Long?): String = if (amount == null) {
+    tr(Res.string.amount_out_of_range)
+} else {
+    formatCurrencyByPreference(
+        amount = amount,
+        currencyCode = LocalCurrencyCode.current,
+        languageCode = LocalAppLanguageCode.current,
+    )
+}
 
 @Composable
 fun formatDate(isoDate: String): String = formatDateByPreference(isoDate, LocalDateFormat.current)
