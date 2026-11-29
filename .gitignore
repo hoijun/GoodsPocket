@@ -21,3 +21,10 @@ node_modules/
 .superpowers/
 .worktrees/
 docs/superpowers/
+
+# Local QA reports and app flow documentation
+/docs/GoodsPocket-App-Logic.html
+/docs/validation/GoodsPocket-Date-Recheck.html
+/docs/validation/GoodsPocket-Full-QA.html
+/docs/validation/GoodsPocket-Full-Visual-QA.html
+/docs/validation/GoodsPocket-QA-2026-11-29.html
