@@ -15,9 +15,17 @@ class DraftSaveableTest {
         val draft = CollectionDraft(
             "Figure", "Category", CollectionEntryStatus.RESERVED, "Series", "Character",
             "Purchase store", "2026-12-31", "Reservation store", "First line\nSecond line",
-        )
+        ).copy(price = "12000")
         val saved = with(CollectionDraftSaver) { scope.save(draft) }
         assertEquals(draft, CollectionDraftSaver.restore(assertNotNull(saved)))
+    }
+
+    @Test
+    fun collectionDraftFromBeforePriceInputRestoresWithAnEmptyPrice() {
+        val old = listOf("Figure", "Category", "OWNED", "", "", "", "", "", "Memo")
+        val restored = assertNotNull(CollectionDraftSaver.restore(old))
+        assertEquals("", restored.price)
+        assertEquals("Memo", restored.note)
     }
 
     @Test

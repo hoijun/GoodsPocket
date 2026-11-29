@@ -3,6 +3,7 @@ package goods.pocket.app.presentation.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.domain.collection.CollectionEntryStatus
@@ -24,9 +26,11 @@ import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.field_category
 import goodspocket.composeapp.generated.resources.field_character
 import goodspocket.composeapp.generated.resources.field_note
+import goodspocket.composeapp.generated.resources.field_price
 import goodspocket.composeapp.generated.resources.field_series
 import goodspocket.composeapp.generated.resources.field_status
 import goodspocket.composeapp.generated.resources.field_target_date
+import goodspocket.composeapp.generated.resources.invalid_price
 import goodspocket.composeapp.generated.resources.nav_collection
 import goodspocket.composeapp.generated.resources.nav_events
 import goodspocket.composeapp.generated.resources.quick_add_event_name
@@ -64,7 +68,7 @@ fun QuickAddSheet(
         }
     }
     QuickAddReferenceSheet(
-        fieldSpacing = if (isCollection && !entry.isReserved) 10.dp else 9.dp,
+        fieldSpacing = if (isCollection) 10.dp else 9.dp,
         canSubmit = canSubmit,
         canDismiss = isEditable,
         onDismiss = onDismiss,
@@ -104,7 +108,7 @@ fun QuickAddSheet(
                     CollectionEntryStatus.PLANNED_CLEANUP,
                 )
             Column(
-                Modifier.padding(bottom = if (entry.isReserved) 2.dp else 4.dp),
+                Modifier.padding(bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 Text(
@@ -152,9 +156,23 @@ fun QuickAddSheet(
                             entry.copy(purchaseStore = it)
                         }
                 },
-                minHeight = if (entry.isReserved) 42.dp else 44.dp,
+                minHeight = 44.dp,
                 enabled = isEditable,
             )
+            QuickAddField(
+                entry.price,
+                tr(Res.string.field_price),
+                { entry = entry.copy(price = it) },
+                enabled = isEditable,
+                keyboardType = KeyboardType.Number,
+            )
+            if (!entry.isPriceValid) {
+                Text(
+                    tr(Res.string.invalid_price),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             if (entry.isReserved) {
                 QuickAddField(entry.releaseDate, tr(Res.string.quick_add_release_date), {
                     entry =

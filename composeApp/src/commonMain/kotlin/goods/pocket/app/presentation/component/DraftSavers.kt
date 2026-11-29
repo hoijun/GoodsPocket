@@ -10,6 +10,7 @@ internal val CollectionDraftSaver: Saver<CollectionDraft, Any> = listSaver(
         listOf(
             it.name, it.category, it.status.name, it.seriesName, it.characterName,
             it.purchaseStore, it.releaseDate, it.reservationStore, it.note,
+            it.price,
         )
     },
     restore = {
@@ -23,6 +24,7 @@ internal val CollectionDraftSaver: Saver<CollectionDraft, Any> = listSaver(
             releaseDate = it[6],
             reservationStore = it[7],
             note = it[8],
+            price = it.getOrNull(9).orEmpty(),
         )
     },
 )

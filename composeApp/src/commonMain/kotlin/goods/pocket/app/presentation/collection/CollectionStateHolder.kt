@@ -122,6 +122,10 @@ class CollectionStateHolder(
                 name = draft.name.trim(),
                 category = draft.category.trim(),
                 status = draft.status,
+                purchasePrice = draft.priceAmount.takeUnless { draft.isReserved },
+                purchaseDate = clock.currentDate().takeIf {
+                    !draft.isReserved && draft.priceAmount != null
+                },
                 createdAt = now,
                 updatedAt = now,
             )
@@ -140,7 +144,10 @@ class CollectionStateHolder(
             },
             reservation =
             existing?.reservation
-                ?: ReservationDetails(orderDate = clock.currentDate()).takeIf {
+                ?: ReservationDetails(
+                    orderDate = clock.currentDate(),
+                    totalPrice = draft.priceAmount,
+                ).takeIf {
                     draft.isReserved
                 },
             note = draft.note.trim().ifBlank { null },

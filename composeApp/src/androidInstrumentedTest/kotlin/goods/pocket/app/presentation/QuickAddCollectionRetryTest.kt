@@ -111,6 +111,11 @@ class QuickAddCollectionRetryTest {
             name.performTextInput("키링")
             save.assertIsNotEnabled()
             category.performTextInput("악세서리")
+            val price = compose.onNodeWithContentDescription("가격")
+            price.performScrollTo().performTextInput("-1")
+            save.assertIsNotEnabled()
+            compose.onNodeWithText("가격은 0 이상의 정수로 입력해 주세요.").assertExists()
+            price.performTextReplacement("12000")
             if (status == CollectionEntryStatus.RESERVED) {
                 val reservationTab =
                     hasText("예약") and
@@ -136,6 +141,7 @@ class QuickAddCollectionRetryTest {
             if (!editBeforeRetry) {
                 name.assertIsNotEnabled()
                 category.assertIsNotEnabled()
+                price.assertIsNotEnabled()
                 compose.onNode(
                     hasText("예약") and
                         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
@@ -156,6 +162,7 @@ class QuickAddCollectionRetryTest {
             retry.performScrollTo().assertExists()
             name.assertTextEquals("키링")
             category.assertTextEquals("악세서리")
+            compose.onNodeWithContentDescription("가격").assertTextEquals("12000")
             if (status == CollectionEntryStatus.RESERVED) {
                 compose.onNodeWithContentDescription("예약 판매처").assertTextEquals("테스트 상점")
                 compose.onNodeWithContentDescription("발매 예정일").assertTextEquals("2026-09-21")
@@ -166,6 +173,7 @@ class QuickAddCollectionRetryTest {
             if (editBeforeRetry) {
                 name.performScrollTo().performTextReplacement("수정한 키링")
                 category.performScrollTo().performTextReplacement("수정한 분류")
+                price.performScrollTo().performTextReplacement("15000")
             }
             retry.performScrollTo().performClick()
             compose.waitUntil(10_000) {
@@ -179,6 +187,10 @@ class QuickAddCollectionRetryTest {
                 assertEquals("2026-09-21", saved.releaseDate)
                 assertEquals("예약 메모", saved.note)
                 assertEquals("2026-04-05", saved.reservation?.orderDate)
+                assertEquals(12000L, saved.reservation?.totalPrice)
+            } else {
+                assertEquals(if (editBeforeRetry) 15000L else 12000L, saved.purchasePrice)
+                assertEquals("2026-04-05", saved.purchaseDate)
             }
             assertEquals(if (editBeforeRetry) "수정한 키링" else "키링", saved.name)
             assertEquals(if (editBeforeRetry) "수정한 분류" else "악세서리", saved.category)
@@ -186,7 +198,11 @@ class QuickAddCollectionRetryTest {
                 if (editBeforeRetry) {
                     assertEquals(attempts.first().id, saved.id)
                     assertEquals(
-                        attempts.first().copy(name = saved.name, category = saved.category),
+                        attempts.first().copy(
+                            name = saved.name,
+                            category = saved.category,
+                            purchasePrice = saved.purchasePrice,
+                        ),
                         saved,
                     )
                     assertEquals(saved, attempts.last())

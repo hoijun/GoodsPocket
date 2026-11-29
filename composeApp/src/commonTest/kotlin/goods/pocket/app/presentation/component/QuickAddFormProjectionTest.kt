@@ -10,6 +10,17 @@ import kotlin.test.assertTrue
 class QuickAddFormProjectionTest {
 
     @Test
+    fun `optional price accepts nonnegative whole amounts without overflow`() {
+        val draft = CollectionDraft(name = "Figure", category = "goods")
+        for (price in listOf("", " ", "0", "12000", " 12000 ", Long.MAX_VALUE.toString())) {
+            assertTrue(draft.copy(price = price).canSubmit, price)
+        }
+        for (price in listOf("-1", "+1", "1.5", "12,000", "abc", "9223372036854775808")) {
+            assertFalse(draft.copy(price = price).canSubmit, price)
+        }
+    }
+
+    @Test
     fun `collection defaults to an empty owned draft`() {
         val draft = CollectionDraft()
 

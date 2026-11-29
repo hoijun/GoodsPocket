@@ -135,6 +135,7 @@ class ActivityRecreationTest {
         launch()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").performTextInput(QUICK_NAME)
+        compose.onNodeWithContentDescription("Price").performScrollTo().performTextInput("12000")
         compose.onNodeWithContentDescription("Category").performTextInput("goods")
         compose.onNodeWithContentDescription("Series").performScrollTo()
             .performTextInput("Retained series")
@@ -142,6 +143,7 @@ class ActivityRecreationTest {
         checkNotNull(scenario).recreate()
 
         compose.onNodeWithContentDescription("Item name").assertTextEquals(QUICK_NAME)
+        compose.onNodeWithContentDescription("Price").assertTextEquals("12000")
         compose.onNodeWithContentDescription("Category").assertTextEquals("goods")
         compose.onNodeWithContentDescription("Series").assertTextEquals("Retained series")
         compose.onNodeWithText("Save").performClick()
@@ -149,6 +151,7 @@ class ActivityRecreationTest {
             runBlocking { createdEntries().count { it.name == QUICK_NAME } == 1 }
         }
         val saved = runBlocking { createdEntries().single { it.name == QUICK_NAME } }
+        assertEquals(12000L, saved.purchasePrice)
         assertEquals("Retained series", saved.seriesName)
 
         checkNotNull(scenario).recreate()

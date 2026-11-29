@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -168,7 +170,7 @@ internal fun QuickAddSegments(
     Row(
         modifier.fillMaxWidth().heightIn(
             min = if (outlined) 39.dp else 41.dp,
-        ).clip(RoundedCornerShape(10.dp))
+        ).clip(RoundedCornerShape(if (outlined) 8.dp else 10.dp))
             .background(if (outlined) Color.Transparent else Color(0xFFF3F0EE))
             .then(
                 if (outlined) {
@@ -201,7 +203,7 @@ internal fun QuickAddSegments(
         labels.forEachIndexed { index, label ->
             val selected = selectedIndex == index
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                Modifier.weight(1f).clip(RoundedCornerShape(if (outlined) 6.dp else 8.dp))
                     .background(if (selected) QuickAddOrange else Color.Transparent)
                     .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = {
                         onSelected(index)
@@ -233,11 +235,13 @@ internal fun QuickAddField(
     multiline: Boolean = false,
     minHeight: Dp = if (multiline) 64.dp else 42.dp,
     enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth().heightIn(min = minHeight)
             .border(1.dp, Color(0xFFD7D6D8), RoundedCornerShape(8.dp))
             .semantics { contentDescription = label }.padding(horizontal = 13.dp, vertical = 10.dp),

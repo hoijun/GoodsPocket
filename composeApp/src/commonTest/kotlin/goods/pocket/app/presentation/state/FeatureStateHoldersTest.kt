@@ -7,6 +7,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.Event
@@ -35,6 +36,84 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class FeatureStateHoldersTest {
+    @Test
+    fun quickAddPricesUsePurchaseOrReservationAmountsOnTheCreationDate() = runTest {
+        val repository = InMemoryCollectionRepository()
+        val holder = CollectionStateHolder(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids(),
+            backgroundScope,
+        )
+        for (status in CollectionEntryStatus.entries) {
+            holder.save(
+                CollectionDraft(
+                    name = "Figure",
+                    category = "goods",
+                    status = status,
+                    reservationStore = "Store",
+                    releaseDate = "2026-12-01",
+                    price = " 12000 ",
+                ),
+            ) {}
+            runCurrent()
+            val saved = repository.getAllEntries().last()
+            if (status == CollectionEntryStatus.RESERVED) {
+                assertEquals(12000L, saved.reservation?.totalPrice)
+                assertEquals(clock.currentDate(), saved.reservation?.orderDate)
+                assertNull(saved.purchasePrice)
+                assertNull(saved.purchaseDate)
+            } else {
+                assertEquals(12000L, saved.purchasePrice)
+                assertEquals(clock.currentDate(), saved.purchaseDate)
+                assertNull(saved.reservation)
+            }
+            assertEquals(
+                12000L,
+                GetDashboardSummaryUseCase()(listOf(saved), "2026-10").monthlySpend,
+            )
+        }
+    }
+
+    @Test
+    fun editorsWithoutPriceFieldsPreserveExistingMoneyAndDates() = runTest {
+        for (status in CollectionEntryStatus.entries) {
+            val original = entry().copy(
+                status = status,
+                purchasePrice = 23000L,
+                purchaseDate = "2026-09-01",
+                reservation = ReservationDetails(orderDate = "2026-08-01", totalPrice = 45000L),
+            )
+            val repository = InMemoryCollectionRepository(listOf(original))
+            val holder = CollectionStateHolder(
+                repository,
+                MarkPreorderReceivedUseCase(repository, clock),
+                clock,
+                ids(),
+                backgroundScope,
+            )
+            runCurrent()
+            holder.save(
+                CollectionDraft(
+                    name = original.name,
+                    category = original.category,
+                    status = status,
+                    reservationStore = "Store",
+                    releaseDate = "2026-12-01",
+                    note = "New memo",
+                ),
+                original.id,
+            ) {}
+            runCurrent()
+            val saved = assertNotNull(repository.getEntry(original.id))
+            assertEquals(original.purchasePrice, saved.purchasePrice)
+            assertEquals(original.purchaseDate, saved.purchaseDate)
+            assertEquals(original.reservation, saved.reservation)
+            assertEquals("New memo", saved.note)
+        }
+    }
+
     @Test
     fun savingOwnedEntryIgnoresHiddenReservationInputAndPreservesExistingHistory() = runTest {
         val original = entry().copy(releaseDate = "legacy", reservationStore = "Original store")

@@ -14,14 +14,26 @@ data class CollectionDraft(
     val releaseDate: String = "",
     val reservationStore: String = "",
     val note: String = "",
+    val price: String = "",
 ) {
     val isReserved: Boolean
         get() = status == CollectionEntryStatus.RESERVED
 
+    val priceAmount: Long?
+        get() = price.trim().toLongOrNull()
+
+    val isPriceValid: Boolean
+        get() = price.isBlank() ||
+            (price.trim().all { it in '0'..'9' } && priceAmount != null)
+
     val canSubmit: Boolean
         get() = name.isNotBlank() &&
             category.isNotBlank() &&
-            (!isReserved || (reservationStore.isNotBlank() && releaseDate.trim().isIsoCalendarDate()))
+            isPriceValid &&
+            (
+                !isReserved ||
+                    (reservationStore.isNotBlank() && releaseDate.trim().isIsoCalendarDate())
+                )
 }
 
 data class EventDraft(

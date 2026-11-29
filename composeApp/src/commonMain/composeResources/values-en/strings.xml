@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="field_price">Price</string>
+    <string name="invalid_price">Enter a whole number of 0 or more.</string>
     <string name="nav_home">Home</string>
     <string name="nav_collection">Collection</string>
     <string name="quick_add_item_name">Item name</string>
