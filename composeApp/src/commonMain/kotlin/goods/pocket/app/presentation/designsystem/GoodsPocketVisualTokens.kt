@@ -9,7 +9,6 @@ object GoodsPocketVisualTokens {
     const val SURFACE_HIGH = 0xFFFFE8DCL
     const val SURFACE_TINT = 0xFFFFF1E7L
     const val PRIMARY = 0xFFFF7445L
-    const val PRIMARY_DIM = 0xFFE65F35L
     const val PRIMARY_CONTAINER = 0xFFFFE1D5L
     const val SECONDARY = 0xFF36C781L
     const val SECONDARY_CONTAINER = 0xFFDDF8E9L
@@ -18,7 +17,6 @@ object GoodsPocketVisualTokens {
     const val INK = 0xFF202838L
     const val MUTED_INK = 0xFF8A8F9BL
     const val OUTLINE = 0xFFEAE2DCL
-    const val SUCCESS = 0xFF36C781L
     const val WARNING = 0xFFFFB13BL
     const val DANGER = 0xFFFF7445L
 }

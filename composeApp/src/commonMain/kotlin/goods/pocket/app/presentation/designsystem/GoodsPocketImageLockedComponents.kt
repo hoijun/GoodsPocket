@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.presentation.i18n.localizedLabel
@@ -59,141 +54,12 @@ import goodspocket.composeapp.generated.resources.ic_user_selected
 import goodspocket.composeapp.generated.resources.quick_add_title
 import org.jetbrains.compose.resources.painterResource
 
-@Composable
-fun GoodsPocketImageLockedCard(
-    modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val cardContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
-    }
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = containerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            content = cardContent,
-        )
-        return
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        content = cardContent,
-    )
-}
-
-@Composable
-fun GoodsPocketImageLockedBadge(
-    text: String,
-    modifier: Modifier = Modifier,
-    tone: GoodsPocketBadgeTone = GoodsPocketBadgeTone.Neutral,
-) {
-    val colors = tone.colors()
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = colors.container,
-        contentColor = colors.content,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 enum class GoodsPocketBadgeTone {
     Neutral,
     Owned,
     Reserved,
     Event,
     Danger,
-}
-
-@Composable
-fun GoodsPocketImageLockedSegmentedControl(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelectedIndexChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            options.forEachIndexed { index, option ->
-                val selected = index == selectedIndex
-                Surface(
-                    onClick = { onSelectedIndexChange(index) },
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape,
-                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    contentColor = if (selected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                ) {
-                    Text(
-                        text = option,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun GoodsPocketImageLockedSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
-        placeholder = {
-            Text(
-                text = placeholder,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        singleLine = true,
-        shape = MaterialTheme.shapes.large,
-        colors = goodsPocketOutlinedFieldColors(),
-    )
 }
 
 @Composable
@@ -347,29 +213,3 @@ private fun GoodsPocketBottomNavIcon(destination: AppDestination, selected: Bool
         tint = color,
     )
 }
-
-@Composable
-private fun GoodsPocketBadgeTone.colors(): BadgeColors = when (this) {
-    GoodsPocketBadgeTone.Neutral -> BadgeColors(
-        container = MaterialTheme.colorScheme.surfaceContainerLow,
-        content = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    GoodsPocketBadgeTone.Owned -> BadgeColors(
-        container = MaterialTheme.colorScheme.secondaryContainer,
-        content = MaterialTheme.colorScheme.onSecondaryContainer,
-    )
-    GoodsPocketBadgeTone.Reserved -> BadgeColors(
-        container = MaterialTheme.colorScheme.primaryContainer,
-        content = MaterialTheme.colorScheme.primary,
-    )
-    GoodsPocketBadgeTone.Event -> BadgeColors(
-        container = MaterialTheme.colorScheme.tertiaryContainer,
-        content = MaterialTheme.colorScheme.onTertiaryContainer,
-    )
-    GoodsPocketBadgeTone.Danger -> BadgeColors(
-        container = MaterialTheme.colorScheme.errorContainer,
-        content = MaterialTheme.colorScheme.error,
-    )
-}
-
-private data class BadgeColors(val container: Color, val content: Color)
