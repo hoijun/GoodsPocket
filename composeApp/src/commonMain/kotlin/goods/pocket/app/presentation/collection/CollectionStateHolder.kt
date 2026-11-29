@@ -6,6 +6,7 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
+import goods.pocket.app.domain.collection.allowedEditStatuses
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.component.CollectionDraft
@@ -112,6 +113,7 @@ class CollectionStateHolder(
         if (entryId != null && receiptPendingId.value == entryId) return
         val existing = entryId?.let { id -> state.value.entry(id) }
         if (entryId != null && existing == null) return
+        if (existing != null && draft.status !in existing.status.allowedEditStatuses()) return
         val id = entryId ?: newEntryId ?: ids.generate("entry").also { newEntryId = it }
         val now = clock.currentTimestamp()
         val entry = (

@@ -2,6 +2,7 @@ package goods.pocket.app.presentation.component
 
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.allowedEditStatuses
 
 internal fun collectionEditorDraft(entry: CollectionEntry): CollectionDraft = CollectionDraft(
     name = entry.name,
@@ -17,8 +18,4 @@ internal fun collectionEditorDraft(entry: CollectionEntry): CollectionDraft = Co
 
 internal fun editableCollectionStatuses(
     status: CollectionEntryStatus,
-): List<CollectionEntryStatus> = when (status) {
-    CollectionEntryStatus.RESERVED -> listOf(CollectionEntryStatus.RESERVED)
-    CollectionEntryStatus.OWNED, CollectionEntryStatus.PLANNED_CLEANUP ->
-        listOf(CollectionEntryStatus.OWNED, CollectionEntryStatus.PLANNED_CLEANUP)
-}
+): List<CollectionEntryStatus> = status.allowedEditStatuses()
