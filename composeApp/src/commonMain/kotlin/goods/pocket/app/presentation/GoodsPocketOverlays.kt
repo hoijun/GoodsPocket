@@ -1,11 +1,17 @@
 package goods.pocket.app.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
+import goods.pocket.app.presentation.component.CompletionFeedback
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
 import goods.pocket.app.presentation.component.DetailLoadFeedbackSheet
 import goods.pocket.app.presentation.component.EventDetailSheet
@@ -26,19 +32,44 @@ import goodspocket.composeapp.generated.resources.dialog_delete_event_body
 import goodspocket.composeapp.generated.resources.dialog_delete_event_title
 import goodspocket.composeapp.generated.resources.dialog_delete_item_body
 import goodspocket.composeapp.generated.resources.dialog_delete_item_title
+import goodspocket.composeapp.generated.resources.feedback_received
+import goodspocket.composeapp.generated.resources.feedback_saved
+import org.jetbrains.compose.resources.StringResource
 
 @Composable
 internal fun GoodsPocketOverlays(session: PresentationSession) {
     val shell by session.shell.state.collectAsState()
     val collection by session.collection.state.collectAsState()
     val events by session.events.state.collectAsState()
-    fun showEntry(id: String) {
+    var completion by remember(session) { mutableStateOf<CompletionNotice?>(null) }
+    LaunchedEffect(shell.detail, shell.editor, shell.pendingDelete, shell.isQuickAddOpen) {
+        if (completion?.detail != shell.detail || shell.editor != null ||
+            shell.pendingDelete != null || shell.isQuickAddOpen
+        ) {
+            completion = null
+        }
+    }
+    val completionFeedback: @Composable () -> Unit = {
+        completion?.takeIf { it.detail == shell.detail }?.let { notice ->
+            key(notice) {
+                CompletionFeedback(
+                    message = tr(notice.message),
+                    onDismiss = { if (completion === notice) completion = null },
+                )
+            }
+        }
+    }
+    fun showEntry(id: String, message: StringResource = Res.string.feedback_saved) {
         session.shell.navigate(AppDestination.Collection)
-        session.shell.showDetail(ActiveDetail.CollectionEntryDetail(id))
+        val detail = ActiveDetail.CollectionEntryDetail(id)
+        session.shell.showDetail(detail)
+        completion = CompletionNotice(detail, message)
     }
     fun showEvent(id: String) {
         session.shell.navigate(AppDestination.Events)
-        session.shell.showDetail(ActiveDetail.EventDetail(id))
+        val detail = ActiveDetail.EventDetail(id)
+        session.shell.showDetail(detail)
+        completion = CompletionNotice(detail, Res.string.feedback_saved)
     }
     if (shell.isQuickAddOpen) {
         val command = if (shell.quickAddTarget ==
@@ -65,7 +96,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                 }
             },
             onSubmitCollectionEntry = { draft ->
-                session.collection.save(draft, onSuccess = ::showEntry)
+                session.collection.save(draft) { showEntry(it) }
             },
             onSubmitEvent = { draft ->
                 session.events.save(draft, onSuccess = ::showEvent)
@@ -76,6 +107,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         is ActiveDetail.CollectionEntryDetail -> collection.entry(detail.entryId)?.let { entry ->
             CollectionEntryDetailSheet(
                 entry = entry,
+                completionFeedback = completionFeedback,
                 commandState = if (collection.receiptPendingId ==
                     entry.id
                 ) {
@@ -118,7 +150,11 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     )
                 },
                 onMarkReceived = if (entry.status == CollectionEntryStatus.RESERVED) {
-                    { session.collection.markReceived(entry.id) { showEntry(entry.id) } }
+                    {
+                        session.collection.markReceived(entry.id) {
+                            showEntry(entry.id, Res.string.feedback_received)
+                        }
+                    }
                 } else {
                     null
                 },
@@ -137,6 +173,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         is ActiveDetail.EventDetail -> events.event(detail.eventId)?.let { event ->
             EventDetailSheet(
                 event = event,
+                completionFeedback = completionFeedback,
                 entries = collection.entries,
                 onDismiss = session.shell::closeDetail,
                 onEdit = { session.shell.showEditor(ActiveEditor.EventEditor(event.id)) },
@@ -162,7 +199,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                     }
                 },
                 onSave = { draft ->
-                    session.collection.save(draft, entry.id, ::showEntry)
+                    session.collection.save(draft, entry.id) { showEntry(it) }
                 },
             )
         } ?: DetailLoadFeedbackSheet(
@@ -264,3 +301,5 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         )
     }
 }
+
+private class CompletionNotice(val detail: ActiveDetail, val message: StringResource)

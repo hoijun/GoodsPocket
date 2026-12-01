@@ -95,6 +95,7 @@ fun CollectionEntryDetailSheet(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMarkReceived: (() -> Unit)? = null,
+    completionFeedback: @Composable () -> Unit = {},
 ) {
     val sheetState = rememberDismissGuardedSheetState(canDismiss)
     val sheetHeight = boundedDetailSheetHeight(CollectionDetailReferenceMetrics.SheetHeight)
@@ -128,6 +129,7 @@ fun CollectionEntryDetailSheet(
                 ),
         ) {
             CollectionDetailHeader(onDismiss = onDismiss)
+            completionFeedback()
             FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Box(modifier = Modifier.weight(1f)) {
                 CollectionDetailContent(

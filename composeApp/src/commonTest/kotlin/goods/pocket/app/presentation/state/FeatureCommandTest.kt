@@ -12,6 +12,42 @@ import kotlinx.coroutines.test.runTest
 
 class FeatureCommandTest {
     @Test
+    fun completionFeedbackRunsOnceOnlyAfterASuccessfulWriteOrRetry() = runTest {
+        val command = FeatureCommand(backgroundScope)
+        var fail = true
+        var completions = 0
+        command.run(onSuccess = { completions++ }) {
+            if (fail) error("storage unavailable")
+        }
+        runCurrent()
+        assertEquals(0, completions)
+
+        fail = false
+        command.retry()
+        runCurrent()
+        assertEquals(1, completions)
+
+        command.retry()
+        runCurrent()
+        assertEquals(1, completions)
+    }
+
+    @Test
+    fun cancelingAnInFlightWriteDoesNotPublishCompletionFeedback() = runTest {
+        val command = FeatureCommand(backgroundScope)
+        val gate = CompletableDeferred<Unit>()
+        var completions = 0
+        command.run(onSuccess = { completions++ }) { gate.await() }
+        runCurrent()
+
+        command.cancel()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(0, completions)
+    }
+
+    @Test
     fun canceledCommandCannotBeRetriedForADifferentEditor() = runTest {
         val command = FeatureCommand(backgroundScope)
         var writes = 0

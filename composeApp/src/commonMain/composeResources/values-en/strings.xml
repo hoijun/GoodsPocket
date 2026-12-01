@@ -164,4 +164,6 @@
     <string name="invalid_calendar_date">Enter a valid calendar date in YYYY-MM-DD format.</string>
     <string name="detail_loading">Loading details…</string>
     <string name="detail_not_found">This item could not be found.</string>
+    <string name="feedback_saved">Saved</string>
+    <string name="feedback_received">Marked as received</string>
 </resources>

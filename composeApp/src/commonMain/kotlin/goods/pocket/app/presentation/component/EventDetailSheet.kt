@@ -72,6 +72,7 @@ fun EventDetailSheet(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     entries: List<CollectionEntry> = emptyList(),
+    completionFeedback: @Composable () -> Unit = {},
 ) {
     val fields = remember(event, entries) { eventDetailFields(event, entries) }
     val sheetHeight = boundedDetailSheetHeight(428.dp)
@@ -95,6 +96,7 @@ fun EventDetailSheet(
                 ),
         ) {
             EventDetailHandle(onDismiss)
+            completionFeedback()
             Column(
                 Modifier.weight(
                     1f,
