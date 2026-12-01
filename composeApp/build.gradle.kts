@@ -53,6 +53,7 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
+            implementation(libs.androidx.splashscreen)
             implementation(libs.androidx.activity)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
