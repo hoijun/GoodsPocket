@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.home_notification_label
 import goodspocket.composeapp.generated.resources.ic_bell
 import goodspocket.composeapp.generated.resources.ic_chevron
+import goodspocket.composeapp.generated.resources.illustration_home_bookshelves
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -34,13 +36,12 @@ internal fun HomeBellGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun HomeHeroMediaPlaceholder(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        drawRect(
-            color = Color(0xFFD7D2CC),
-            size = size,
-        )
-    }
+internal fun HomeHeroIllustration(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(Res.drawable.illustration_home_bookshelves),
+        contentDescription = null,
+        modifier = modifier,
+    )
 }
 
 @Composable

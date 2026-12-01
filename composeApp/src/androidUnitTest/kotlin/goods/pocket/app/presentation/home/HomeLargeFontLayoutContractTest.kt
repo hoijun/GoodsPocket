@@ -6,11 +6,16 @@ import kotlin.test.assertTrue
 
 class HomeLargeFontLayoutContractTest {
     @Test
-    fun `hero expanded text drives card height without a filling background`() {
+    fun `hero expanded text drives card height with illustration outside text area`() {
         val screen = homeSource("HomeScreen.kt")
 
         assertTrue(screen.contains("Modifier.heightIn(min = 120.dp)"))
-        assertTrue(screen.contains("modifier = Modifier.matchParentSize()"))
+        assertTrue(
+            screen.contains(
+                "Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(104.dp)",
+            ),
+        )
+        assertTrue(screen.contains(".padding(start = 18.dp, end = 126.dp)"))
         assertTrue(screen.contains("maxLines = if (isExpandedText) Int.MAX_VALUE else 2"))
     }
 

@@ -213,8 +213,8 @@ private fun HomeHeroCard(onClick: () -> Unit) {
         Box(
             modifier = if (isExpandedText) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
         ) {
-            HomeHeroMediaPlaceholder(
-                modifier = Modifier.matchParentSize(),
+            HomeHeroIllustration(
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(104.dp),
             )
             Column(
                 modifier = Modifier
