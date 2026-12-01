@@ -64,6 +64,7 @@ import goodspocket.composeapp.generated.resources.action_mark_received
 import goodspocket.composeapp.generated.resources.collection_series_category
 import goodspocket.composeapp.generated.resources.common_not_set
 import goodspocket.composeapp.generated.resources.common_unknown
+import goodspocket.composeapp.generated.resources.detail_collection_order_date
 import goodspocket.composeapp.generated.resources.detail_collection_purchase_date
 import goodspocket.composeapp.generated.resources.detail_collection_purchase_price
 import goodspocket.composeapp.generated.resources.detail_collection_purchase_store
@@ -336,6 +337,12 @@ private fun CollectionMetadata(entry: CollectionEntry) {
     when (entry.status) {
         CollectionEntryStatus.RESERVED -> {
             CollectionMetadataRow(
+                label = tr(Res.string.detail_collection_order_date),
+                value =
+                entry.reservation?.orderDate?.let { formatDate(it) }
+                    ?: tr(Res.string.common_not_set),
+            )
+            CollectionMetadataRow(
                 label = tr(Res.string.detail_expected_release_date),
                 value = entry.releaseDate?.let { formatDate(it) } ?: tr(Res.string.common_not_set),
             )
@@ -346,11 +353,13 @@ private fun CollectionMetadata(entry: CollectionEntry) {
             CollectionMetadataRow(
                 label = tr(Res.string.detail_reservation_amount),
                 value =
-                entry.recordedPrice?.let { formatCurrency(it) } ?: tr(Res.string.common_not_set),
+                entry.recordedPrice?.let { formatCurrency(it, entry.currencyCode) }
+                    ?: tr(Res.string.common_not_set),
             )
             CollectionMetadataRow(
                 label = tr(Res.string.detail_related_link),
                 value = entry.relatedLink ?: tr(Res.string.common_not_set),
+                relatedLink = entry.relatedLink,
             )
             CollectionNote(note = entry.note ?: tr(Res.string.common_not_set))
         }
@@ -370,7 +379,7 @@ private fun CollectionMetadata(entry: CollectionEntry) {
                 label = tr(Res.string.detail_collection_purchase_price),
                 value =
                 entry.recordedPrice?.let {
-                    formatCurrency(it)
+                    formatCurrency(it, entry.currencyCode)
                 } ?: tr(Res.string.common_not_set),
             )
             CollectionMetadataRow(
@@ -384,13 +393,14 @@ private fun CollectionMetadata(entry: CollectionEntry) {
             CollectionMetadataRow(
                 label = tr(Res.string.detail_related_link),
                 value = entry.relatedLink ?: tr(Res.string.common_not_set),
+                relatedLink = entry.relatedLink,
             )
         }
     }
 }
 
 @Composable
-private fun CollectionMetadataRow(label: String, value: String) {
+private fun CollectionMetadataRow(label: String, value: String, relatedLink: String? = null) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -407,15 +417,20 @@ private fun CollectionMetadataRow(label: String, value: String) {
                 ),
                 color = DetailInk,
             )
-            Text(
-                text = value,
-                modifier = Modifier.weight(0.52f),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = CollectionDetailReferenceMetrics.MetadataFontSize,
-                    lineHeight = 15.sp,
-                ),
-                color = DetailInk,
+            val valueStyle = MaterialTheme.typography.bodySmall.copy(
+                fontSize = CollectionDetailReferenceMetrics.MetadataFontSize,
+                lineHeight = 15.sp,
             )
+            if (relatedLink != null) {
+                RelatedLinkAction(relatedLink, Modifier.weight(0.52f), style = valueStyle)
+            } else {
+                Text(
+                    text = value,
+                    modifier = Modifier.weight(0.52f),
+                    style = valueStyle,
+                    color = DetailInk,
+                )
+            }
         }
         HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter), color = DetailDivider)
     }

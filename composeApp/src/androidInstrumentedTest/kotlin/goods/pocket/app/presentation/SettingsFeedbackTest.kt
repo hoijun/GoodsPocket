@@ -79,7 +79,7 @@ class SettingsFeedbackTest {
         showSettings()
         waitForText("통화: USD")
         compose.onNodeWithContentDescription("영어").performClick()
-        waitForText("언어 설정을 저장하지 못했어요")
+        waitForText("설정을 저장하지 못했어요")
         compose.onNodeWithContentDescription("한국어").assertIsSelected()
         val updated = stored.copy(languageCode = "en")
         compose.runOnIdle { assertEquals(listOf(updated), repository.attempts) }

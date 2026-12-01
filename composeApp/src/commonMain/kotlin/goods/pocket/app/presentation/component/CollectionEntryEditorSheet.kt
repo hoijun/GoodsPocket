@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,14 +60,20 @@ import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_close
+import goodspocket.composeapp.generated.resources.collection_link_input
+import goodspocket.composeapp.generated.resources.collection_order_date_input
+import goodspocket.composeapp.generated.resources.collection_purchase_date_input
+import goodspocket.composeapp.generated.resources.collection_storage_input
 import goodspocket.composeapp.generated.resources.editor_owned_save
 import goodspocket.composeapp.generated.resources.editor_owned_title
 import goodspocket.composeapp.generated.resources.field_category
 import goodspocket.composeapp.generated.resources.field_character
 import goodspocket.composeapp.generated.resources.field_note
+import goodspocket.composeapp.generated.resources.field_price
 import goodspocket.composeapp.generated.resources.field_series
 import goodspocket.composeapp.generated.resources.field_status
 import goodspocket.composeapp.generated.resources.ic_close
+import goodspocket.composeapp.generated.resources.invalid_price
 import goodspocket.composeapp.generated.resources.quick_add_item_name
 import goodspocket.composeapp.generated.resources.quick_add_owned
 import goodspocket.composeapp.generated.resources.quick_add_release_date
@@ -241,6 +249,55 @@ fun CollectionEntryEditorSheet(
                             draft.copy(purchaseStore = it)
                     }, enabled = isEditable)
                 }
+                EditorField(
+                    draft.price,
+                    tr(Res.string.field_price),
+                    { draft = draft.copy(price = it) },
+                    enabled = isEditable,
+                    keyboardType = KeyboardType.Number,
+                )
+                if (!draft.isPriceValid) {
+                    Text(
+                        tr(Res.string.invalid_price),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                    )
+                }
+                val date = if (draft.isReserved) draft.orderDate else draft.purchaseDate
+                EditorField(
+                    date,
+                    tr(
+                        if (draft.isReserved) {
+                            Res.string.collection_order_date_input
+                        } else {
+                            Res.string.collection_purchase_date_input
+                        },
+                    ),
+                    { value ->
+                        draft =
+                            if (draft.isReserved) {
+                                draft.copy(
+                                    orderDate = value,
+                                )
+                            } else {
+                                draft.copy(purchaseDate = value)
+                            }
+                    },
+                    enabled = isEditable,
+                )
+                CalendarDateFeedback(date)
+                EditorField(
+                    draft.storageLocationId,
+                    tr(Res.string.collection_storage_input),
+                    { draft = draft.copy(storageLocationId = it) },
+                    enabled = isEditable,
+                )
+                EditorField(
+                    draft.relatedLink,
+                    tr(Res.string.collection_link_input),
+                    { draft = draft.copy(relatedLink = it) },
+                    enabled = isEditable,
+                    keyboardType = KeyboardType.Uri,
+                )
                 EditorField(draft.note, tr(Res.string.field_note), {
                     draft = draft.copy(note = it)
                 }, multiline = true, enabled = isEditable)
@@ -293,6 +350,7 @@ internal fun EditorField(
     outlineColor: Color = EditorOutline,
     inputFontSize: TextUnit = 14.sp,
     enabled: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         EditorLabel(label)
@@ -300,6 +358,7 @@ internal fun EditorField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth().heightIn(min = if (multiline) 54.dp else 34.dp)
                 .border(1.dp, outlineColor, RoundedCornerShape(8.dp))
                 .semantics {

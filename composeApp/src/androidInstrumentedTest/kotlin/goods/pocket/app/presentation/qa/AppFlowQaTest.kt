@@ -259,7 +259,8 @@ class AppFlowQaTest {
         input("Scheduled Date", "2028-04-31")
         compose.onNodeWithText("Save Changes").assertIsNotEnabled()
         input("Scheduled Date", "2028-03-02")
-        compose.onNode(tabMatcher("Delivery") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(tabMatcher("Delivery") and hasAnyAncestor(isDialog()))
+            .performScrollTo().performClick()
         compose.onNodeWithText("Save Changes").assertIsEnabled().performClick()
         waitForText("Edit")
         val edited = runBlocking { fixture.events.getEvents().single() }
@@ -334,7 +335,8 @@ class AppFlowQaTest {
         waitForText("Edit")
         val original = runBlocking { fixture.events.getEvents().single() }
         compose.onNodeWithText("Edit").performClick()
-        compose.onNode(tabMatcher("Offline") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(tabMatcher("Offline") and hasAnyAncestor(isDialog()))
+            .performScrollTo().performClick()
         compose.onNodeWithText("Save Changes").performClick()
         waitForText("Edit")
         val edited = original.copy(eventType = EventType.OFFLINE_EVENT)

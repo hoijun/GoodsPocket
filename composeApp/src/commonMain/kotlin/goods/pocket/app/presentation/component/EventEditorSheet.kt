@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.i18n.localizedLabel
@@ -56,6 +57,8 @@ import goodspocket.composeapp.generated.resources.editor_event_date
 import goodspocket.composeapp.generated.resources.editor_event_heading
 import goodspocket.composeapp.generated.resources.editor_event_offline
 import goodspocket.composeapp.generated.resources.editor_owned_save
+import goodspocket.composeapp.generated.resources.event_location_or_store
+import goodspocket.composeapp.generated.resources.field_note
 import goodspocket.composeapp.generated.resources.field_title
 import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_event_type
@@ -69,11 +72,12 @@ private val EventEditorMuted = Color(0xFF8A8F9B)
 fun EventEditorSheet(
     event: Event,
     commandState: CommandState = CommandState(),
+    entries: List<CollectionEntry> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (EventDraft) -> Unit,
 ) {
     var draft by rememberSaveable(event.id, stateSaver = EventDraftSaver) {
-        mutableStateOf(EventDraft(event.title, event.targetDate, event.eventType))
+        mutableStateOf(EventDraft.fromEvent(event))
     }
     val isEditable = !commandState.isRunning
     val canSubmit = isEditable && draft.canSubmit
@@ -160,6 +164,25 @@ fun EventEditorSheet(
                     enabled = isEditable,
                 )
                 CalendarDateFeedback(draft.targetDate)
+                EditorField(
+                    draft.locationOrStore,
+                    tr(Res.string.event_location_or_store),
+                    { draft = draft.copy(locationOrStore = it) },
+                    enabled = isEditable,
+                )
+                EditorField(
+                    draft.memo,
+                    tr(Res.string.field_note),
+                    { draft = draft.copy(memo = it) },
+                    multiline = true,
+                    enabled = isEditable,
+                )
+                EventLinkedEntryPicker(
+                    entries = entries,
+                    selectedEntryId = draft.relatedEntryId,
+                    enabled = isEditable,
+                    onSelected = { draft = draft.copy(relatedEntryId = it) },
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         tr(Res.string.quick_add_event_type),

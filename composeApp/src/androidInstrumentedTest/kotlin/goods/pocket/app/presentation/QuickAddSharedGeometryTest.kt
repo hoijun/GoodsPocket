@@ -55,13 +55,23 @@ class QuickAddSharedGeometryTest {
         }
 
         val owned = geometry(storeLabel = "판매처")
-        assertInputLabels(listOf("굿즈명", "카테고리", "시리즈", "캐릭터", "판매처", "가격", "메모"))
+        assertInputLabels(
+            listOf(
+                "굿즈명", "카테고리", "시리즈", "캐릭터", "판매처", "가격",
+                "구매일 (YYYY-MM-DD, 선택)", "보관 위치 (선택)", "관련 링크 (http/https, 선택)", "메모",
+            ),
+        )
         compose.onNodeWithContentDescription("발매 예정일").assertDoesNotExist()
 
         compose.onNode(tab("예약")).performClick()
 
         val reserved = geometry(storeLabel = "예약 판매처")
-        assertInputLabels(listOf("굿즈명", "카테고리", "시리즈", "캐릭터", "예약 판매처", "가격", "발매 예정일", "메모"))
+        assertInputLabels(
+            listOf(
+                "굿즈명", "카테고리", "시리즈", "캐릭터", "예약 판매처", "가격", "발매 예정일",
+                "주문일 (YYYY-MM-DD, 선택)", "보관 위치 (선택)", "관련 링크 (http/https, 선택)", "메모",
+            ),
+        )
         owned.forEach { (element, bounds) ->
             assertSameBounds(bounds, reserved.getValue(element), element)
         }
@@ -104,7 +114,7 @@ class QuickAddSharedGeometryTest {
         assertEquals(
             expected,
             labels,
-            "Quick add exposes its named fields including price",
+            "Quick add exposes its named fields including dates, storage, and related links",
         )
     }
 

@@ -136,6 +136,17 @@ class QuickAddCollectionRetryTest {
                     "메모",
                 ).performScrollTo().performTextInput("예약 메모")
             }
+            val transactionDateLabel = if (status == CollectionEntryStatus.RESERVED) {
+                "주문일 (YYYY-MM-DD, 선택)"
+            } else {
+                "구매일 (YYYY-MM-DD, 선택)"
+            }
+            compose.onNodeWithContentDescription(transactionDateLabel)
+                .performScrollTo().performTextReplacement("2026-04-04")
+            compose.onNodeWithContentDescription("보관 위치 (선택)")
+                .performScrollTo().performTextInput("진열장 A")
+            compose.onNodeWithContentDescription("관련 링크 (http/https, 선택)")
+                .performScrollTo().performTextInput("https://example.com/item")
             save.assertIsEnabled().performClick()
             save.assertIsNotEnabled().performTouchInput { click() }
             if (!editBeforeRetry) {
@@ -163,6 +174,12 @@ class QuickAddCollectionRetryTest {
             name.assertTextEquals("키링")
             category.assertTextEquals("악세서리")
             compose.onNodeWithContentDescription("가격").assertTextEquals("12000")
+            compose.onNodeWithContentDescription(
+                transactionDateLabel,
+            ).assertTextEquals("2026-04-04")
+            compose.onNodeWithContentDescription("보관 위치 (선택)").assertTextEquals("진열장 A")
+            compose.onNodeWithContentDescription("관련 링크 (http/https, 선택)")
+                .assertTextEquals("https://example.com/item")
             if (status == CollectionEntryStatus.RESERVED) {
                 compose.onNodeWithContentDescription("예약 판매처").assertTextEquals("테스트 상점")
                 compose.onNodeWithContentDescription("발매 예정일").assertTextEquals("2026-09-21")
@@ -182,15 +199,17 @@ class QuickAddCollectionRetryTest {
             name.assertDoesNotExist()
             val saved = runBlocking { entries.getAllEntries().single() }
             assertEquals(status, saved.status)
+            assertEquals("진열장 A", saved.storageLocationId)
+            assertEquals("https://example.com/item", saved.relatedLink)
             if (status == CollectionEntryStatus.RESERVED) {
                 assertEquals("테스트 상점", saved.reservationStore)
                 assertEquals("2026-09-21", saved.releaseDate)
                 assertEquals("예약 메모", saved.note)
-                assertEquals("2026-04-05", saved.reservation?.orderDate)
+                assertEquals("2026-04-04", saved.reservation?.orderDate)
                 assertEquals(12000L, saved.reservation?.totalPrice)
             } else {
                 assertEquals(if (editBeforeRetry) 15000L else 12000L, saved.purchasePrice)
-                assertEquals("2026-04-05", saved.purchaseDate)
+                assertEquals("2026-04-04", saved.purchaseDate)
             }
             assertEquals(if (editBeforeRetry) "수정한 키링" else "키링", saved.name)
             assertEquals(if (editBeforeRetry) "수정한 분류" else "악세서리", saved.category)

@@ -39,8 +39,10 @@ import org.jetbrains.compose.resources.StringResource
 @Composable
 internal fun GoodsPocketOverlays(session: PresentationSession) {
     val shell by session.shell.state.collectAsState()
+    val currentDate by session.date.date.collectAsState()
     val collection by session.collection.state.collectAsState()
     val events by session.events.state.collectAsState()
+    val settings by session.settings.state.collectAsState()
     var completion by remember(session) { mutableStateOf<CompletionNotice?>(null) }
     LaunchedEffect(shell.detail, shell.editor, shell.pendingDelete, shell.isQuickAddOpen) {
         if (completion?.detail != shell.detail ||
@@ -84,6 +86,12 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         val commandState by command.state.collectAsState()
         QuickAddSheet(
             target = shell.quickAddTarget,
+            initialDate = currentDate,
+            collectionCreationEnabled = settings.hasLoaded,
+            preferencesLoading = settings.isLoading,
+            preferencesLoadFailed = settings.hasLoadFailure,
+            onRetryPreferences = session.settings::retryLoad,
+            entries = collection.entries,
             commandState = commandState,
             onTargetChange = {
                 if (!commandState.isRunning) {
@@ -219,6 +227,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
         is ActiveEditor.EventEditor -> events.event(editor.eventId)?.let { event ->
             EventEditorSheet(
                 event = event,
+                entries = collection.entries,
                 commandState = events.command,
                 onDismiss = {
                     if (!events.command.isRunning) {

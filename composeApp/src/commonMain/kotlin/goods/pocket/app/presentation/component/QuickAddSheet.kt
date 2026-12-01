@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.i18n.localizedLabel
@@ -23,6 +24,11 @@ import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goods.pocket.app.presentation.state.QuickAddTarget
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.collection_link_input
+import goodspocket.composeapp.generated.resources.collection_order_date_input
+import goodspocket.composeapp.generated.resources.collection_purchase_date_input
+import goodspocket.composeapp.generated.resources.collection_storage_input
+import goodspocket.composeapp.generated.resources.event_location_or_store
 import goodspocket.composeapp.generated.resources.field_category
 import goodspocket.composeapp.generated.resources.field_character
 import goodspocket.composeapp.generated.resources.field_note
@@ -46,18 +52,29 @@ import goodspocket.composeapp.generated.resources.quick_add_store
 fun QuickAddSheet(
     target: QuickAddTarget,
     commandState: CommandState = CommandState(),
+    initialDate: String = "",
+    collectionCreationEnabled: Boolean = true,
+    preferencesLoading: Boolean = false,
+    preferencesLoadFailed: Boolean = false,
+    onRetryPreferences: () -> Unit = {},
+    entries: List<CollectionEntry> = emptyList(),
     onTargetChange: (QuickAddTarget) -> Unit,
     onDismiss: () -> Unit,
     onSubmitCollectionEntry: (CollectionDraft) -> Unit,
     onSubmitEvent: (EventDraft) -> Unit,
 ) {
     var entry by rememberSaveable(stateSaver = CollectionDraftSaver) {
-        mutableStateOf(CollectionDraft())
+        mutableStateOf(CollectionDraft(purchaseDate = initialDate, orderDate = initialDate))
     }
     var event by rememberSaveable(stateSaver = EventDraftSaver) { mutableStateOf(EventDraft()) }
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY
     val isEditable = !commandState.isRunning
-    val canSubmit = isEditable && if (isCollection) entry.canSubmit else event.canSubmit
+    val canSubmit = isEditable &&
+        if (isCollection) {
+            collectionCreationEnabled && entry.canSubmit
+        } else {
+            event.canSubmit
+        }
     val submit: () -> Unit = {
         if (canSubmit) {
             if (isCollection) {
@@ -75,6 +92,9 @@ fun QuickAddSheet(
         onSubmit = submit,
     ) {
         FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
+        if (isCollection && !collectionCreationEnabled) {
+            FeatureFeedback(preferencesLoading, preferencesLoadFailed, onRetryPreferences)
+        }
         QuickAddSegments(
             labels = listOf(tr(Res.string.nav_collection), tr(Res.string.nav_events)),
             selectedIndex = if (isCollection) 0 else 1,
@@ -180,6 +200,42 @@ fun QuickAddSheet(
                 }, enabled = isEditable)
                 CalendarDateFeedback(entry.releaseDate)
             }
+            val date = if (entry.isReserved) entry.orderDate else entry.purchaseDate
+            QuickAddField(
+                date,
+                tr(
+                    if (entry.isReserved) {
+                        Res.string.collection_order_date_input
+                    } else {
+                        Res.string.collection_purchase_date_input
+                    },
+                ),
+                { value ->
+                    entry =
+                        if (entry.isReserved) {
+                            entry.copy(
+                                orderDate = value,
+                            )
+                        } else {
+                            entry.copy(purchaseDate = value)
+                        }
+                },
+                enabled = isEditable,
+            )
+            CalendarDateFeedback(date)
+            QuickAddField(
+                entry.storageLocationId,
+                tr(Res.string.collection_storage_input),
+                { entry = entry.copy(storageLocationId = it) },
+                enabled = isEditable,
+            )
+            QuickAddField(
+                entry.relatedLink,
+                tr(Res.string.collection_link_input),
+                { entry = entry.copy(relatedLink = it) },
+                enabled = isEditable,
+                keyboardType = KeyboardType.Uri,
+            )
             QuickAddField(entry.note, tr(Res.string.field_note), {
                 entry = entry.copy(note = it)
             }, multiline = true, enabled = isEditable)
@@ -193,7 +249,19 @@ fun QuickAddSheet(
                     event.copy(targetDate = it)
             }, enabled = isEditable)
             CalendarDateFeedback(event.targetDate)
-            val types = listOf(EventType.RELEASE, EventType.PAYMENT_DUE, EventType.DELIVERY)
+            QuickAddField(event.locationOrStore, tr(Res.string.event_location_or_store), {
+                event = event.copy(locationOrStore = it)
+            }, enabled = isEditable)
+            QuickAddField(event.memo, tr(Res.string.field_note), {
+                event = event.copy(memo = it)
+            }, multiline = true, enabled = isEditable)
+            EventLinkedEntryPicker(
+                entries = entries,
+                selectedEntryId = event.relatedEntryId,
+                enabled = isEditable,
+                onSelected = { event = event.copy(relatedEntryId = it) },
+            )
+            val types = EventType.entries
             Column(
                 modifier = Modifier.padding(top = 3.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
