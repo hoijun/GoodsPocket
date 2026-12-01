@@ -56,6 +56,9 @@ class SqlEventRepository(private val store: GoodsPocketStore) : EventRepository 
                 title = event.title,
                 event_type = event.eventType.name,
                 target_date = event.targetDate,
+                related_entry_id = event.relatedEntryId,
+                location_or_store = event.locationOrStore,
+                memo = event.memo,
                 updated_at = event.updatedAt,
             )
             queries.selectEvent(event.id).executeAsOneOrNull()?.let(::toDomain)

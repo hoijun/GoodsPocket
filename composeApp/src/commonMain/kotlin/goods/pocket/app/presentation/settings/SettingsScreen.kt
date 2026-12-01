@@ -35,6 +35,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onRetryLoad: () -> Unit,
     onRetrySave: () -> Unit,
+    onEditFormat: (SettingsFormat) -> Unit = {},
 ) {
     val koreanCode = AppLanguage.KOREAN.code
     val englishCode = AppLanguage.ENGLISH.code
@@ -111,6 +112,9 @@ fun SettingsScreen(
                 SettingsFormatCard(
                     currency = tr(Res.string.settings_currency, state.preferences.currencyCode),
                     dateFormat = tr(Res.string.settings_date_format, state.preferences.dateFormat),
+                    isEnabled = state.canEdit,
+                    onCurrencyClick = { onEditFormat(SettingsFormat.CURRENCY) },
+                    onDateFormatClick = { onEditFormat(SettingsFormat.DATE) },
                 )
             }
         }

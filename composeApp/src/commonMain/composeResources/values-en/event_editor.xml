@@ -1,0 +1,5 @@
+<resources>
+    <string name="event_link_none">No linked goods</string>
+    <string name="event_link_unavailable">Linked goods unavailable</string>
+    <string name="event_location_or_store">Location / store</string>
+</resources>

@@ -53,7 +53,7 @@ class EventEditRecoverySqlTest {
     }
 
     @Test
-    fun editingDoesNotOverwriteHiddenDetailsChangedAfterTheCachedRead() = runTest {
+    fun editingSavesTheExplicitDraftWhenPersistedDetailsChangedAfterTheCachedRead() = runTest {
         withFailedEventObservation { fixture ->
             val newer = fixture.event.copy(locationOrStore = "Updated store", memo = "Updated memo")
             fixture.events.saveEvent(newer)
@@ -62,7 +62,7 @@ class EventEditRecoverySqlTest {
             runCurrent()
 
             val saved = fixture.events.getEvents().single()
-            assertEquals(newer.copy(title = "Edited title"), saved)
+            assertEquals(fixture.event.copy(title = "Edited title"), saved)
             assertEquals(saved, fixture.holder.state.value.event(saved.id))
         }
     }
@@ -99,7 +99,11 @@ class EventEditRecoverySqlTest {
             assertEquals(1, fixture.attempts.size)
 
             fixture.driver.execute(null, "DROP TRIGGER reject_event_edit", 0)
-            val currentDraft = EventDraft("Latest title", "2026-12-01", EventType.PAYMENT_DUE)
+            val currentDraft = EventDraft.fromEvent(fixture.event).copy(
+                title = "Latest title",
+                targetDate = "2026-12-01",
+                eventType = EventType.PAYMENT_DUE,
+            )
             fixture.holder.save(currentDraft, fixture.event.id) { completed = true }
             runCurrent()
 
@@ -184,7 +188,7 @@ private data class EventFixture(
     val attempts: List<Event>,
 ) {
     val draft: EventDraft
-        get() = EventDraft("Edited title", event.targetDate, event.eventType)
+        get() = EventDraft.fromEvent(event).copy(title = "Edited title")
 }
 
 private val clock = object : AppClock {

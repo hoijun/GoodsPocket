@@ -18,6 +18,7 @@ import goods.pocket.app.presentation.state.PendingSavedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -29,6 +30,7 @@ class CollectionStateHolder(
     private val clock: AppClock,
     private val ids: IdGenerator,
     scope: CoroutineScope,
+    private val currencyCode: StateFlow<String?> = MutableStateFlow("KRW"),
 ) {
     private val content =
         FeatureObservation(scope, emptyList<CollectionEntry>(), repository::observeEntries)
@@ -40,8 +42,13 @@ class CollectionStateHolder(
     private val receiptRefresh = FeatureCommand(scope)
     val command: FeatureCommand = FeatureCommand(scope)
     private val operations =
-        combine(command.state, receiptRefresh.state, receiptPendingId) { write, read, id ->
-            CollectionOperations(write, read, id)
+        combine(command.state, receiptRefresh.state, receiptPendingId, currencyCode) {
+                write,
+                read,
+                id,
+                currency,
+            ->
+            CollectionOperations(write, read, id, currency ?: "KRW")
         }
     val state: kotlinx.coroutines.flow.StateFlow<CollectionUiState> = combine(
         content.state,
@@ -67,6 +74,7 @@ class CollectionStateHolder(
             operations.receiptRead,
             operations.receiptId,
             hasLoaded = data.hasLoaded,
+            summaryCurrencyCode = operations.currencyCode,
         )
     }.stateIn(scope, SharingStarted.Eagerly, CollectionUiState())
     private var newEntryId: String? = null
@@ -110,6 +118,8 @@ class CollectionStateHolder(
 
     fun save(draft: CollectionDraft, entryId: String? = null, onSuccess: (String) -> Unit) {
         if (!draft.canSubmit || command.state.value.isRunning) return
+        val creationCurrency = currencyCode.value
+        if (entryId == null && creationCurrency == null) return
         if (entryId != null && receiptPendingId.value == entryId) return
         val existing = entryId?.let { id -> state.value.entry(id) }
         if (entryId != null && existing == null) return
@@ -122,10 +132,7 @@ class CollectionStateHolder(
                 name = draft.name.trim(),
                 category = draft.category.trim(),
                 status = draft.status,
-                purchasePrice = draft.priceAmount.takeUnless { draft.isReserved },
-                purchaseDate = clock.currentDate().takeIf {
-                    !draft.isReserved && draft.priceAmount != null
-                },
+                currencyCode = checkNotNull(creationCurrency),
                 createdAt = now,
                 updatedAt = now,
             )
@@ -136,20 +143,36 @@ class CollectionStateHolder(
             seriesName = draft.seriesName.trim().ifBlank { null },
             characterName = draft.characterName.trim().ifBlank { null },
             purchaseStore = draft.purchaseStore.trim().ifBlank { null },
+            purchasePrice = if (!draft.isReserved && existing?.reservation == null) {
+                draft.priceAmount
+            } else {
+                existing?.purchasePrice
+            },
+            purchaseDate = if (!draft.isReserved) {
+                draft.purchaseDate.trim().ifBlank { null }
+            } else {
+                existing?.purchaseDate
+            },
+            storageLocationId = draft.storageLocationId.trim().ifBlank { null },
+            relatedLink = draft.relatedLink.trim().ifBlank { null },
             releaseDate = if (draft.isReserved) draft.releaseDate.trim() else existing?.releaseDate,
             reservationStore = if (draft.isReserved) {
                 draft.reservationStore.trim()
             } else {
                 existing?.reservationStore
             },
-            reservation =
-            existing?.reservation
-                ?: ReservationDetails(
-                    orderDate = clock.currentDate(),
+            reservation = if (draft.isReserved || existing?.reservation != null) {
+                (existing?.reservation ?: ReservationDetails()).copy(
                     totalPrice = draft.priceAmount,
-                ).takeIf {
-                    draft.isReserved
-                },
+                    orderDate = if (draft.isReserved) {
+                        draft.orderDate.trim().ifBlank { null }
+                    } else {
+                        existing?.reservation?.orderDate
+                    },
+                )
+            } else {
+                null
+            },
             note = draft.note.trim().ifBlank { null },
             updatedAt = now,
         )
@@ -225,4 +248,5 @@ private data class CollectionOperations(
     val write: CommandState,
     val receiptRead: CommandState,
     val receiptId: String?,
+    val currencyCode: String,
 )

@@ -99,6 +99,9 @@ class EventsStateHolder(
             title = draft.title.trim(),
             targetDate = draft.targetDate.trim(),
             eventType = draft.eventType,
+            locationOrStore = draft.locationOrStore.trim().ifBlank { null },
+            memo = draft.memo.trim().ifBlank { null },
+            relatedEntryId = draft.relatedEntryId,
             updatedAt = now,
         )
         var saved: Event? = null

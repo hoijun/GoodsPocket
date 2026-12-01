@@ -67,6 +67,8 @@ class PresentationSessionViewModelTest {
             val first =
                 ViewModelProvider.create(store, factory)[PresentationSessionViewModel::class]
             val session = first.session
+            runCurrent()
+            assertTrue(session.settings.state.value.hasLoaded)
             session.shell.navigate(AppDestination.Collection)
             session.collection.updateQuery("figure")
             session.collection.selectSegment(CollectionSegment.RESERVED)
@@ -132,8 +134,11 @@ class PresentationSessionViewModelTest {
         try {
             val owner =
                 ViewModelProvider.create(store, factory)[PresentationSessionViewModel::class]
+            runCurrent()
+            assertTrue(owner.session.settings.state.value.hasLoaded)
             owner.session.collection.save(CollectionDraft("Figure", "Goods")) {}
             runCurrent()
+            assertTrue(owner.session.collection.command.state.value.isRunning)
             store.clear()
             runCurrent()
             assertTrue(canceled)

@@ -8,7 +8,9 @@ import goods.pocket.app.domain.event.isUpcomingOn
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.state.FeatureObservation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -23,6 +25,7 @@ class HomeStateHolder(
     ),
     private val dashboard: GetDashboardSummaryUseCase,
     private val activities: GetRecentActivitiesUseCase,
+    currencyCode: StateFlow<String?> = MutableStateFlow("KRW"),
 ) {
     private val content =
         FeatureObservation(scope, HomeUiState(currentDate = clock.currentDate())) {
@@ -30,16 +33,19 @@ class HomeStateHolder(
                 collectionRepository.observeAllEntries(),
                 eventRepository.observeEvents(),
                 date,
+                currencyCode,
             ) {
                     entries,
                     events,
                     today,
+                    currency,
                 ->
                 HomeUiState(
                     summary = dashboard(
                         entries,
                         today.take(7),
                         activities(entries, 5),
+                        currencyCode = currency ?: "KRW",
                     ),
                     upcomingEvents = events.filter { it.isUpcomingOn(today) }
                         .sortedBy { it.targetDate }.take(3),

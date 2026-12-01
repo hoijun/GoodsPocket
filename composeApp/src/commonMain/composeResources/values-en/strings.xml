@@ -87,8 +87,8 @@
     <string name="settings_date_format">Date format: %1$s</string>
     <string name="settings_loading">Loading settings</string>
     <string name="settings_load_failed">Couldn’t load settings</string>
-    <string name="settings_saving">Saving language preference</string>
-    <string name="settings_save_failed">Couldn’t save language preference</string>
+    <string name="settings_saving">Saving preferences</string>
+    <string name="settings_save_failed">Couldn’t save preferences</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_korean">Korean</string>
     <string name="settings_language_english">English</string>
@@ -173,4 +173,7 @@
     <string name="settings_licenses_failed">Could not load licenses</string>
     <string name="settings_license_list">Back to list</string>
     <string name="settings_version_unknown">Unavailable</string>
+    <string name="settings_currency_title">Choose currency</string>
+    <string name="settings_date_format_title">Choose date format</string>
+    <string name="settings_currency_help">Used for new entries and totals. Existing entries keep their currency; amounts are not converted. Enter whole currency units without decimals.</string>
 </resources>

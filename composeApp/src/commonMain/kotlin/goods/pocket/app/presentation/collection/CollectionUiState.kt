@@ -15,6 +15,7 @@ data class CollectionUiState(
     val receiptRefresh: CommandState = CommandState(),
     val receiptPendingId: String? = null,
     val hasLoaded: Boolean = false,
+    val summaryCurrencyCode: String = "KRW",
 ) {
     fun canEdit(id: String): Boolean = receiptPendingId != id && !command.isRunning
 

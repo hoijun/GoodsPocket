@@ -14,6 +14,11 @@ internal fun collectionEditorDraft(entry: CollectionEntry): CollectionDraft = Co
     releaseDate = entry.releaseDate.orEmpty(),
     reservationStore = entry.reservationStore.orEmpty(),
     note = entry.note.orEmpty(),
+    price = entry.recordedPrice?.toString().orEmpty(),
+    purchaseDate = entry.purchaseDate.orEmpty(),
+    orderDate = entry.reservation?.orderDate.orEmpty(),
+    storageLocationId = entry.storageLocationId.orEmpty(),
+    relatedLink = entry.relatedLink.orEmpty(),
 )
 
 internal fun editableCollectionStatuses(

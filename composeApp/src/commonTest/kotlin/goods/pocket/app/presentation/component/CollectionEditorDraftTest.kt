@@ -2,12 +2,69 @@ package goods.pocket.app.presentation.component
 
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.ReservationDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CollectionEditorDraftTest {
+    @Test
+    fun `editor restores dates location and link and validates optional date inputs`() {
+        val entry = CollectionEntry(
+            id = "entry", name = "Figure", category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            purchaseDate = "2026-02-12", storageLocationId = "Shelf A",
+            relatedLink = "https://example.com/item",
+            reservation = ReservationDetails(orderDate = "2026-01-02"),
+            createdAt = "", updatedAt = "",
+        )
+        val draft = collectionEditorDraft(entry)
+        assertEquals("2026-02-12", draft.purchaseDate)
+        assertEquals("2026-01-02", draft.orderDate)
+        assertEquals("Shelf A", draft.storageLocationId)
+        assertEquals("https://example.com/item", draft.relatedLink)
+        assertTrue(draft.canSubmit)
+        assertTrue(draft.copy(purchaseDate = "").canSubmit)
+        assertFalse(draft.copy(purchaseDate = "2026-02-30").canSubmit)
+        val reserved = draft.copy(
+            status = CollectionEntryStatus.RESERVED,
+            releaseDate = "2026-12-01",
+            reservationStore = "Store",
+        )
+        assertTrue(reserved.canSubmit)
+        assertTrue(reserved.copy(orderDate = "").canSubmit)
+        assertFalse(reserved.copy(orderDate = "2026-02-30").canSubmit)
+    }
+
+    @Test
+    fun `editor initializes the recorded price for owned reserved and received entries`() {
+        val owned = CollectionEntry(
+            id = "priced",
+            name = "Figure",
+            category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            purchasePrice = 12000L,
+            createdAt = "2026-01-01",
+            updatedAt = "2026-01-01",
+        )
+        assertEquals("12000", collectionEditorDraft(owned).price)
+        val reserved = owned.copy(
+            status = CollectionEntryStatus.RESERVED,
+            reservation = ReservationDetails(totalPrice = 34000L),
+        )
+        assertEquals("34000", collectionEditorDraft(reserved).price)
+        assertEquals(
+            "34000",
+            collectionEditorDraft(reserved.copy(status = CollectionEntryStatus.OWNED)).price,
+        )
+        assertEquals(
+            "",
+            collectionEditorDraft(reserved.copy(reservation = ReservationDetails())).price,
+        )
+        assertEquals("0", collectionEditorDraft(owned.copy(purchasePrice = 0L)).price)
+    }
+
     @Test
     fun `reservation draft preserves store date and note and requires reservation fields`() {
         val entry = CollectionEntry(

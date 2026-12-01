@@ -7,7 +7,7 @@ interface EventRepository {
     suspend fun getEvents(): List<Event>
     suspend fun saveEvent(event: Event)
 
-    /** Updates title, type, date and update time, preserving hidden fields; null if the event is absent. */
+    /** Updates editable fields without recreating deleted events or links; preserves creation time. */
     suspend fun updateEventDetails(event: Event): Event?
 
     suspend fun deleteEvent(id: String)

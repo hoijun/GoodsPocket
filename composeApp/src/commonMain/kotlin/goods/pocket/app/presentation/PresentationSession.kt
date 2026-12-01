@@ -19,6 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 class PresentationSessionFactory(
     private val collection: CollectionRepository,
@@ -35,12 +38,23 @@ class PresentationSessionFactory(
             parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]),
         )
         val date = SessionDate(clock, scope)
+        val settingsHolder = SettingsStateHolder(settings, scope)
+        val currencyCode = settingsHolder.state.map { settingsState ->
+            settingsState.preferences.currencyCode.takeIf { settingsState.hasLoaded }
+        }.stateIn(scope, SharingStarted.Eagerly, null)
         return PresentationSession(
             scope = scope,
             date = date,
-            collection = CollectionStateHolder(collection, receive, clock, ids, scope),
+            collection = CollectionStateHolder(
+                collection,
+                receive,
+                clock,
+                ids,
+                scope,
+                currencyCode,
+            ),
             events = EventsStateHolder(events, clock, ids, scope, date.date),
-            settings = SettingsStateHolder(settings, scope),
+            settings = settingsHolder,
             home = HomeStateHolder(
                 collection,
                 events,
@@ -49,8 +63,17 @@ class PresentationSessionFactory(
                 date.date,
                 dashboard,
                 activities,
+                currencyCode,
             ),
-            my = MyStateHolder(collection, events, clock, scope, date.date, dashboard),
+            my = MyStateHolder(
+                collection,
+                events,
+                clock,
+                scope,
+                date.date,
+                dashboard,
+                currencyCode,
+            ),
         )
     }
 }

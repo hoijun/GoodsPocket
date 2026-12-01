@@ -1,0 +1,9 @@
+<resources>
+    <string name="collection_purchase_date_input">구매일 (YYYY-MM-DD, 선택)</string>
+    <string name="collection_order_date_input">주문일 (YYYY-MM-DD, 선택)</string>
+    <string name="collection_storage_input">보관 위치 (선택)</string>
+    <string name="collection_link_input">관련 링크 (http/https, 선택)</string>
+    <string name="open_related_link">관련 링크 열기</string>
+    <string name="link_open_failed">링크를 열지 못했어요. 주소를 확인하고 다시 시도해 주세요.</string>
+    <string name="detail_collection_order_date">주문일</string>
+</resources>

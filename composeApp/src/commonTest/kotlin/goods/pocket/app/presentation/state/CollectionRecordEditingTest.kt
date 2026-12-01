@@ -1,0 +1,201 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+package goods.pocket.app.presentation.state
+
+import goods.pocket.app.data.InMemoryCollectionRepository
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReservationDetails
+import goods.pocket.app.domain.service.AppClock
+import goods.pocket.app.domain.service.IdGenerator
+import goods.pocket.app.presentation.collection.CollectionStateHolder
+import goods.pocket.app.presentation.component.CollectionDraft
+import goods.pocket.app.presentation.component.collectionEditorDraft
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+class CollectionRecordEditingTest {
+    @Test
+    fun creationWaitsForSavedCurrencyPreferenceToLoad() = runTest {
+        val repository = InMemoryCollectionRepository()
+        val currency = MutableStateFlow<String?>(null)
+        val holder =
+            CollectionStateHolder(
+                repository,
+                MarkPreorderReceivedUseCase(repository, clock),
+                clock,
+                ids,
+                backgroundScope,
+                currency,
+            )
+        val draft = CollectionDraft(name = "Figure", category = "goods", price = "1000")
+        holder.save(draft) {}
+        runCurrent()
+        assertEquals(emptyList(), repository.getAllEntries())
+        currency.value = "JPY"
+        holder.save(draft) {}
+        runCurrent()
+        assertEquals("JPY", repository.getAllEntries().single().currencyCode)
+    }
+
+    @Test
+    fun editsAndClearsOwnedPriceDateLocationAndLinkWithoutLosingUneditedFields() = runTest {
+        val original = entry()
+        val repository = InMemoryCollectionRepository(listOf(original))
+        val holder =
+            CollectionStateHolder(
+                repository,
+                MarkPreorderReceivedUseCase(repository, clock),
+                clock,
+                ids,
+                backgroundScope,
+            )
+        runCurrent()
+        holder.save(
+            collectionEditorDraft(original).copy(
+                price = "0",
+                purchaseDate = " 2026-09-12 ",
+                storageLocationId = " Shelf B ",
+                relatedLink = " https://example.com/item ",
+            ),
+            original.id,
+        ) {}
+        runCurrent()
+        val saved = assertNotNull(repository.getEntry(original.id))
+        assertEquals(0L, saved.purchasePrice)
+        assertEquals("2026-09-12", saved.purchaseDate)
+        assertEquals("Shelf B", saved.storageLocationId)
+        assertEquals("https://example.com/item", saved.relatedLink)
+        assertEquals(original.quantity, saved.quantity)
+        assertEquals(original.createdAt, saved.createdAt)
+        assertEquals(original.currencyCode, saved.currencyCode)
+        holder.save(
+            collectionEditorDraft(saved).copy(
+                price = "",
+                purchaseDate = "",
+                storageLocationId = " ",
+                relatedLink = "",
+            ),
+            original.id,
+        ) {}
+        runCurrent()
+        val cleared = assertNotNull(repository.getEntry(original.id))
+        assertNull(cleared.purchasePrice)
+        assertNull(cleared.purchaseDate)
+        assertNull(cleared.storageLocationId)
+        assertNull(cleared.relatedLink)
+    }
+
+    @Test
+    fun reservationAndReceivedPriceEditsPreserveShippingAndReceiptHistory() = runTest {
+        for (status in CollectionEntryStatus.entries) {
+            val reservation = ReservationDetails(
+                orderDate = "2026-08-01",
+                totalPrice = 12000L,
+                shippingFee = 3000L,
+                reservationNumber = "order-123",
+                receivedAt = "2026-09-10T00:00:00Z".takeUnless {
+                    status == CollectionEntryStatus.RESERVED
+                },
+            )
+            val original = entry().copy(status = status, reservation = reservation)
+            val repository = InMemoryCollectionRepository(listOf(original))
+            val holder =
+                CollectionStateHolder(
+                    repository,
+                    MarkPreorderReceivedUseCase(repository, clock),
+                    clock,
+                    ids,
+                    backgroundScope,
+                )
+            runCurrent()
+            holder.save(
+                collectionEditorDraft(original).copy(price = "24000", orderDate = "2026-07-15"),
+                original.id,
+            ) {
+            }
+            runCurrent()
+            val saved = assertNotNull(repository.getEntry(original.id))
+            assertEquals(24000L, saved.recordedPrice)
+            assertEquals(
+                reservation.copy(
+                    totalPrice = 24000L,
+                    orderDate = if (status ==
+                        CollectionEntryStatus.RESERVED
+                    ) {
+                        "2026-07-15"
+                    } else {
+                        reservation.orderDate
+                    },
+                ),
+                saved.reservation,
+            )
+            assertEquals(original.purchasePrice, saved.purchasePrice)
+            holder.save(
+                collectionEditorDraft(saved).copy(price = "", orderDate = ""),
+                original.id,
+            ) {
+            }
+            runCurrent()
+            val cleared = assertNotNull(repository.getEntry(original.id))
+            assertNull(cleared.recordedPrice)
+            assertEquals(3000L, cleared.reservation?.shippingFee)
+            if (status == CollectionEntryStatus.RESERVED) assertNull(cleared.reservation?.orderDate)
+        }
+    }
+
+    @Test
+    fun explicitCreationDatesAreNotReplacedByTodayAndCurrencyUsesPreference() = runTest {
+        val repository = InMemoryCollectionRepository()
+        val currency = MutableStateFlow("USD")
+        val holder =
+            CollectionStateHolder(
+                repository,
+                MarkPreorderReceivedUseCase(repository, clock),
+                clock,
+                ids,
+                backgroundScope,
+                currency,
+            )
+        holder.save(
+            CollectionDraft(
+                name = "Figure",
+                category = "goods",
+                price = "1234",
+                purchaseDate = "2025-12-31",
+            ),
+        ) {
+        }
+        runCurrent()
+        val saved = repository.getAllEntries().single()
+        assertEquals("2025-12-31", saved.purchaseDate)
+        assertEquals("USD", saved.currencyCode)
+        currency.value = "JPY"
+        holder.save(collectionEditorDraft(saved).copy(price = "2000"), saved.id) {}
+        runCurrent()
+        assertEquals("USD", repository.getEntry(saved.id)?.currencyCode)
+    }
+
+    private fun entry() = CollectionEntry(
+        id = "owned", name = "Figure", category = "goods", status = CollectionEntryStatus.OWNED,
+        quantity = 3, purchasePrice = 12000L, purchaseDate = "2026-09-01", purchaseStore = "Store",
+        releaseDate = "2026-12-01", reservationStore = "Reservation store",
+        createdAt = "2026-08-01T00:00:00Z",
+        updatedAt = "2026-09-01T00:00:00Z",
+        currencyCode = "JPY",
+    )
+
+    private val clock = object : AppClock {
+        override fun currentDate() = "2026-12-02"
+        override fun currentTimestamp() = "2026-12-02T00:00:00Z"
+    }
+    private val ids = object : IdGenerator {
+        override fun generate(prefix: String) = "$prefix-new"
+    }
+}

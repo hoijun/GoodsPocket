@@ -94,6 +94,9 @@ DELETE FROM collection_entry WHERE id = ?;
 
 updateEventDetails:
 UPDATE event SET title = :title, event_type = :event_type, target_date = :target_date,
+    related_entry_id = CASE WHEN :related_entry_id IS NULL THEN NULL
+        ELSE (SELECT id FROM collection_entry WHERE id = :related_entry_id) END,
+    location_or_store = :location_or_store, memo = :memo,
     updated_at = :updated_at WHERE id = :id;
 
 clearEventLinks:

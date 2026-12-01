@@ -50,7 +50,7 @@ fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) 
         ),
         MySummaryItem(
             label = tr(Res.string.my_summary_monthly_spend),
-            value = formatCurrency(myPage.monthlySpend),
+            value = formatCurrency(myPage.monthlySpend, myPage.currencyCode),
             tone = MySummaryTone.Spending,
             icon = MyReferenceIconKind.Spending,
         ),

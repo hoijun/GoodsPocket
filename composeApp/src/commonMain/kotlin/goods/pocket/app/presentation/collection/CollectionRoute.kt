@@ -9,6 +9,7 @@ fun CollectionRoute(holder: CollectionStateHolder, onEntryClick: (String) -> Uni
     val state by holder.state.collectAsState()
     CollectionScreen(
         entries = state.entries,
+        summaryCurrencyCode = state.summaryCurrencyCode,
         selectedSegment = state.segment,
         query = state.query,
         isLoading = state.isLoading,

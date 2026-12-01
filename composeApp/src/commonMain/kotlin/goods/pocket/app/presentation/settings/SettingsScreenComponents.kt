@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -273,7 +274,13 @@ private fun SettingsLanguageOptionTouchTarget(
 }
 
 @Composable
-internal fun SettingsFormatCard(currency: String, dateFormat: String) {
+internal fun SettingsFormatCard(
+    currency: String,
+    dateFormat: String,
+    isEnabled: Boolean,
+    onCurrencyClick: () -> Unit,
+    onDateFormatClick: () -> Unit,
+) {
     SettingsReferenceSurface(
         modifier = Modifier.heightIn(min = SettingsReferenceMetrics.FormatCardHeight),
     ) {
@@ -282,18 +289,28 @@ internal fun SettingsFormatCard(currency: String, dateFormat: String) {
                 text = currency,
                 icon = SettingsLineIconKind.Currency,
                 showDivider = true,
+                isEnabled = isEnabled,
+                onClick = onCurrencyClick,
             )
             SettingsFormatRow(
                 text = dateFormat,
                 icon = SettingsLineIconKind.Calendar,
                 showDivider = false,
+                isEnabled = isEnabled,
+                onClick = onDateFormatClick,
             )
         }
     }
 }
 
 @Composable
-private fun SettingsFormatRow(text: String, icon: SettingsLineIconKind, showDivider: Boolean) {
+private fun SettingsFormatRow(
+    text: String,
+    icon: SettingsLineIconKind,
+    showDivider: Boolean,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -303,6 +320,7 @@ private fun SettingsFormatRow(text: String, icon: SettingsLineIconKind, showDivi
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = SettingsReferenceMetrics.FormatRowHeight)
+                .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = SettingsReferenceMetrics.FormatHorizontalPadding)
                 .offset(y = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -332,6 +350,11 @@ private fun SettingsFormatRow(text: String, icon: SettingsLineIconKind, showDivi
                 lineHeight = SettingsReferenceMetrics.RowTextLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+            SettingsLineIcon(
+                kind = SettingsLineIconKind.Back,
+                color = SettingsReferenceColors.Muted,
+                modifier = Modifier.size(16.dp).rotate(180f),
             )
         }
         if (showDivider) {

@@ -9,6 +9,7 @@ data class SettingsUiState(
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
     val hasLoaded: Boolean = false,
+    val formatEditor: SettingsFormatEditor? = null,
 ) {
     val canEdit: Boolean get() = hasLoaded && !command.isRunning
 }

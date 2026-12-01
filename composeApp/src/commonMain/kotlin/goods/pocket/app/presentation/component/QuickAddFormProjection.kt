@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation.component
 
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.isIsoCalendarDate
 
@@ -15,6 +16,10 @@ data class CollectionDraft(
     val reservationStore: String = "",
     val note: String = "",
     val price: String = "",
+    val purchaseDate: String = "",
+    val orderDate: String = "",
+    val storageLocationId: String = "",
+    val relatedLink: String = "",
 ) {
     val isReserved: Boolean
         get() = status == CollectionEntryStatus.RESERVED
@@ -30,6 +35,9 @@ data class CollectionDraft(
         get() = name.isNotBlank() &&
             category.isNotBlank() &&
             isPriceValid &&
+            (if (isReserved) orderDate else purchaseDate).let { date ->
+                date.isBlank() || date.trim().isIsoCalendarDate()
+            } &&
             (
                 !isReserved ||
                     (reservationStore.isNotBlank() && releaseDate.trim().isIsoCalendarDate())
@@ -40,7 +48,21 @@ data class EventDraft(
     val title: String = "",
     val targetDate: String = "",
     val eventType: EventType = EventType.RELEASE,
+    val locationOrStore: String = "",
+    val memo: String = "",
+    val relatedEntryId: String? = null,
 ) {
+    companion object {
+        fun fromEvent(event: Event): EventDraft = EventDraft(
+            title = event.title,
+            targetDate = event.targetDate,
+            eventType = event.eventType,
+            locationOrStore = event.locationOrStore.orEmpty(),
+            memo = event.memo.orEmpty(),
+            relatedEntryId = event.relatedEntryId,
+        )
+    }
+
     val canSubmit: Boolean
         get() = title.isNotBlank() && targetDate.trim().isIsoCalendarDate()
 }

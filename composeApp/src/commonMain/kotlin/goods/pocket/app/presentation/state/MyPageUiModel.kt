@@ -7,4 +7,5 @@ data class MyPageUiModel(
     val activePreorderCount: Int = 0,
     val monthlySpend: Long? = 0,
     val upcomingEventCount: Int = 0,
+    val currencyCode: String = "KRW",
 )

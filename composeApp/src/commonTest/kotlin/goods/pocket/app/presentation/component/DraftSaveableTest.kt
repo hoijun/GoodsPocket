@@ -15,7 +15,13 @@ class DraftSaveableTest {
         val draft = CollectionDraft(
             "Figure", "Category", CollectionEntryStatus.RESERVED, "Series", "Character",
             "Purchase store", "2026-12-31", "Reservation store", "First line\nSecond line",
-        ).copy(price = "12000")
+        ).copy(
+            price = "12000",
+            purchaseDate = "2026-01-",
+            orderDate = "2026-02-01",
+            storageLocationId = "Shelf A",
+            relatedLink = "https://example.com/item",
+        )
         val saved = with(CollectionDraftSaver) { scope.save(draft) }
         assertEquals(draft, CollectionDraftSaver.restore(assertNotNull(saved)))
     }

@@ -61,11 +61,14 @@ fun CollectionScreen(
     onSegmentChange: (CollectionSegment) -> Unit,
     onQueryChange: (String) -> Unit,
     onEntryClick: (String) -> Unit,
+    summaryCurrencyCode: String = "KRW",
 ) {
     val visibleEntries = remember(entries, query, selectedSegment) {
         visibleCollectionEntries(entries, query, selectedSegment)
     }
-    val summary = remember(entries) { collectionSummary(entries) }
+    val summary = remember(entries, summaryCurrencyCode) {
+        collectionSummary(entries, summaryCurrencyCode)
+    }
     val density = LocalDensity.current
     var headerHeight by remember { mutableStateOf(0.dp) }
     val hasFeedback = isLoading || hasLoadFailure
@@ -180,7 +183,7 @@ fun CollectionScreen(
                 reservedLabel = tr(Res.string.collection_segment_reserved),
                 reservedValue = summary.reservedCount.toString(),
                 amountLabel = tr(Res.string.collection_metric_monthly_spend),
-                amountValue = formatCurrency(summary.totalPurchaseAmount),
+                amountValue = formatCurrency(summary.totalPurchaseAmount, summaryCurrencyCode),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
@@ -217,12 +220,17 @@ internal data class CollectionSummary(
     val totalPurchaseAmount: Long?,
 )
 
-internal fun collectionSummary(entries: List<CollectionEntry>): CollectionSummary {
+internal fun collectionSummary(
+    entries: List<CollectionEntry>,
+    currencyCode: String = "KRW",
+): CollectionSummary {
     val ownedEntries = entries.filter { it.status == CollectionEntryStatus.OWNED }
     return CollectionSummary(
         ownedCount = ownedEntries.size,
         reservedCount = entries.count { it.status == CollectionEntryStatus.RESERVED },
-        totalPurchaseAmount = entries.filter { it.status != CollectionEntryStatus.RESERVED }
+        totalPurchaseAmount = entries.filter {
+            it.status != CollectionEntryStatus.RESERVED && it.currencyCode == currencyCode
+        }
             .map { it.recordedPrice ?: 0L }.sumAmountsOrNull(),
     )
 }

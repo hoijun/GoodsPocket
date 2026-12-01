@@ -10,19 +10,34 @@ import androidx.compose.runtime.setValue
 @Composable
 fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    SettingsSystemBackHandler {
-        if (showLicenses) showLicenses = false else onBack()
-    }
     val state by holder.state.collectAsState()
+    SettingsSystemBackHandler {
+        when {
+            state.formatEditor != null -> holder.dismissFormatEditor()
+            showLicenses -> showLicenses = false
+            else -> onBack()
+        }
+    }
     SettingsScreen(
         state = state,
         appVersion = installedAppVersion(),
         onOpenLicenses = { showLicenses = true },
         onLanguageChange = holder::updateLanguage,
+        onEditFormat = holder::openFormatEditor,
         onRetryLoad = holder::retryLoad,
         onRetrySave = holder.command::retry,
         onBack = onBack,
     )
+    state.formatEditor?.let { editor ->
+        SettingsFormatSheet(
+            editor = editor,
+            command = state.command,
+            onSelect = holder::selectFormat,
+            onSave = holder::saveFormat,
+            onRetry = holder.command::retry,
+            onDismiss = holder::dismissFormatEditor,
+        )
+    }
     if (showLicenses) {
         OpenSourceLicensesSheet(onDismiss = { showLicenses = false })
     }

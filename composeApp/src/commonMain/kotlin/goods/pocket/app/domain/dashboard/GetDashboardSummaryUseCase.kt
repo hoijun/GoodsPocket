@@ -12,11 +12,12 @@ class GetDashboardSummaryUseCase {
         entries: List<CollectionEntry>,
         monthFilter: String,
         recentActivities: List<ActivityRecord> = emptyList(),
+        currencyCode: String = "KRW",
     ): HomeSummary {
         val previousMonth = LocalDate.parse(
             "$monthFilter-01",
         ).minus(DatePeriod(months = 1)).toString().take(7)
-        val records = entries.mapNotNull { entry ->
+        val records = entries.filter { it.currencyCode == currencyCode }.mapNotNull { entry ->
             val reservation = entry.reservation
             val date = if (reservation != null) reservation.orderDate else entry.purchaseDate
             val amount = entry.recordedPrice
@@ -39,6 +40,7 @@ class GetDashboardSummaryUseCase {
             ownedItemCount = visible.count { it.status == CollectionEntryStatus.OWNED },
             activePreorderCount = visible.count { it.status == CollectionEntryStatus.RESERVED },
             recentActivities = recentActivities,
+            currencyCode = currencyCode,
         )
     }
 }

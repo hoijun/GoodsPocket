@@ -1,0 +1,9 @@
+<resources>
+    <string name="collection_purchase_date_input">Purchase date (YYYY-MM-DD, optional)</string>
+    <string name="collection_order_date_input">Order date (YYYY-MM-DD, optional)</string>
+    <string name="collection_storage_input">Storage location (optional)</string>
+    <string name="collection_link_input">Related link (http/https, optional)</string>
+    <string name="open_related_link">Open related link</string>
+    <string name="link_open_failed">Could not open this link. Check the address and try again.</string>
+    <string name="detail_collection_order_date">Order date</string>
+</resources>

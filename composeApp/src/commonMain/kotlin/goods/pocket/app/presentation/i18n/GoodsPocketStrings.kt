@@ -68,15 +68,16 @@ expect fun ApplyAppLanguage(languageCode: String): String
 fun tr(resource: StringResource, vararg args: Any): String = stringResource(resource, *args)
 
 @Composable
-fun formatCurrency(amount: Long?): String = if (amount == null) {
-    tr(Res.string.amount_out_of_range)
-} else {
-    formatCurrencyByPreference(
-        amount = amount,
-        currencyCode = LocalCurrencyCode.current,
-        languageCode = LocalAppLanguageCode.current,
-    )
-}
+fun formatCurrency(amount: Long?, currencyCode: String = LocalCurrencyCode.current): String =
+    if (amount == null) {
+        tr(Res.string.amount_out_of_range)
+    } else {
+        formatCurrencyByPreference(
+            amount = amount,
+            currencyCode = currencyCode,
+            languageCode = LocalAppLanguageCode.current,
+        )
+    }
 
 @Composable
 fun formatDate(isoDate: String): String = formatDateByPreference(isoDate, LocalDateFormat.current)

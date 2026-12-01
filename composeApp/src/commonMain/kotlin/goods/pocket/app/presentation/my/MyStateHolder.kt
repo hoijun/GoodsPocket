@@ -8,7 +8,9 @@ import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.state.FeatureObservation
 import goods.pocket.app.presentation.state.MyPageUiModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -22,18 +24,26 @@ class MyStateHolder(
         clock.currentDate(),
     ),
     private val dashboard: GetDashboardSummaryUseCase,
+    currencyCode: StateFlow<String?> = MutableStateFlow("KRW"),
 ) {
     private val content = FeatureObservation(scope, MyPageUiModel()) {
-        combine(collectionRepository.observeAllEntries(), eventRepository.observeEvents(), date) {
+        combine(
+            collectionRepository.observeAllEntries(),
+            eventRepository.observeEvents(),
+            date,
+            currencyCode,
+        ) {
                 entries,
                 events,
                 today,
+                currency,
             ->
-            val summary = dashboard(entries, today.take(7))
+            val summary = dashboard(entries, today.take(7), currencyCode = currency ?: "KRW")
             MyPageUiModel(
                 ownedItemCount = summary.ownedItemCount,
                 activePreorderCount = summary.activePreorderCount,
                 monthlySpend = summary.monthlySpend,
+                currencyCode = summary.currencyCode,
                 upcomingEventCount = events.count { it.isUpcomingOn(today) },
             )
         }

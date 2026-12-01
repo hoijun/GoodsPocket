@@ -7,4 +7,5 @@ data class HomeSummary(
     val ownedItemCount: Int,
     val activePreorderCount: Int,
     val recentActivities: List<ActivityRecord>,
+    val currencyCode: String = "KRW",
 )

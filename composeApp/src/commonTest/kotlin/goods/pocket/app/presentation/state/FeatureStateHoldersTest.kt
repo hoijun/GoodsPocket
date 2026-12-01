@@ -21,6 +21,7 @@ import goods.pocket.app.presentation.PresentationSessionFactory
 import goods.pocket.app.presentation.collection.CollectionStateHolder
 import goods.pocket.app.presentation.component.CollectionDraft
 import goods.pocket.app.presentation.component.EventDraft
+import goods.pocket.app.presentation.component.collectionEditorDraft
 import goods.pocket.app.presentation.events.EventsStateHolder
 import goods.pocket.app.presentation.settings.SettingsStateHolder
 import kotlin.test.Test
@@ -56,6 +57,8 @@ class FeatureStateHoldersTest {
                     reservationStore = "Store",
                     releaseDate = "2026-12-01",
                     price = " 12000 ",
+                    purchaseDate = clock.currentDate(),
+                    orderDate = clock.currentDate(),
                 ),
             ) {}
             runCurrent()
@@ -78,7 +81,7 @@ class FeatureStateHoldersTest {
     }
 
     @Test
-    fun editorsWithoutPriceFieldsPreserveExistingMoneyAndDates() = runTest {
+    fun unchangedEditorFieldsPreserveExistingMoneyAndDates() = runTest {
         for (status in CollectionEntryStatus.entries) {
             val original = entry().copy(
                 status = status,
@@ -96,10 +99,7 @@ class FeatureStateHoldersTest {
             )
             runCurrent()
             holder.save(
-                CollectionDraft(
-                    name = original.name,
-                    category = original.category,
-                    status = status,
+                collectionEditorDraft(original).copy(
                     reservationStore = "Store",
                     releaseDate = "2026-12-01",
                     note = "New memo",

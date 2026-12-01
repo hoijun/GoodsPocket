@@ -212,7 +212,10 @@ internal fun HomeMonthlySpendCard(dashboardSummary: HomeSummary, currentDate: St
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = formatCurrency(dashboardSummary.monthlySpend),
+                    text = formatCurrency(
+                        dashboardSummary.monthlySpend,
+                        dashboardSummary.currencyCode,
+                    ),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontSize = 16.sp,
                         lineHeight = 20.sp,
