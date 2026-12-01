@@ -21,7 +21,7 @@ import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.home_notification_label
 import goodspocket.composeapp.generated.resources.ic_bell
 import goodspocket.composeapp.generated.resources.ic_chevron
-import goodspocket.composeapp.generated.resources.illustration_home_bookshelves
+import goodspocket.composeapp.generated.resources.mascot_home
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -38,7 +38,7 @@ internal fun HomeBellGlyph(modifier: Modifier = Modifier) {
 @Composable
 internal fun HomeHeroIllustration(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(Res.drawable.illustration_home_bookshelves),
+        painter = painterResource(Res.drawable.mascot_home),
         contentDescription = null,
         modifier = modifier,
     )

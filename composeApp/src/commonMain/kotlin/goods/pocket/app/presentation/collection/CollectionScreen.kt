@@ -4,14 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,11 +21,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.money.sumAmountsOrNull
+import goods.pocket.app.presentation.component.MascotEmptyState
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatCurrency
 import goods.pocket.app.presentation.i18n.formatDate
@@ -47,6 +45,7 @@ import goodspocket.composeapp.generated.resources.collection_segment_reserved
 import goodspocket.composeapp.generated.resources.collection_series_category
 import goodspocket.composeapp.generated.resources.common_not_set
 import goodspocket.composeapp.generated.resources.common_unknown
+import goodspocket.composeapp.generated.resources.mascot_collection
 import goodspocket.composeapp.generated.resources.nav_collection
 
 @Composable
@@ -108,25 +107,19 @@ fun CollectionScreen(
             }
             if (hasLoaded && !hasFeedback && visibleEntries.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(
+                    MascotEmptyState(
+                        message = tr(
+                            if (entries.isEmpty() && query.isBlank()) {
+                                Res.string.collection_empty
+                            } else {
+                                Res.string.collection_empty_search
+                            },
+                        ),
+                        illustration = Res.drawable.mascot_collection,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(CollectionReferenceMetrics.EmptyStateHeight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = tr(
-                                if (entries.isEmpty() && query.isBlank()) {
-                                    Res.string.collection_empty
-                                } else {
-                                    Res.string.collection_empty_search
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                            .heightIn(min = CollectionReferenceMetrics.EmptyStateHeight),
+                    )
                 }
             }
             items(

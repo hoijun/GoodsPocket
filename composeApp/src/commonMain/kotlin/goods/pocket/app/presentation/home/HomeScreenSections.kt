@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,10 @@ import goodspocket.composeapp.generated.resources.home_recent_goods_title
 import goodspocket.composeapp.generated.resources.home_schedule_date
 import goodspocket.composeapp.generated.resources.home_upcoming_schedule_title
 import goodspocket.composeapp.generated.resources.home_view_all
+import goodspocket.composeapp.generated.resources.mascot_collection
+import goodspocket.composeapp.generated.resources.mascot_events
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 internal fun HomeRecentGoodsCarousel(
@@ -277,6 +282,7 @@ internal fun HomeUpcomingScheduleCard(
             if (events.isEmpty()) {
                 HomeEmptyStateContent(
                     text = tr(Res.string.home_no_upcoming_events),
+                    illustration = Res.drawable.mascot_events,
                     onClick = onCardClick,
                 )
             } else {
@@ -496,14 +502,29 @@ private fun EmptyStateLine(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HomeEmptyStateContent(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
+private fun HomeEmptyStateContent(
+    text: String,
+    onClick: () -> Unit,
+    illustration: DrawableResource = Res.drawable.mascot_collection,
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(16.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = HomeMuted,
-    )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Image(
+            painter = painterResource(illustration),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+        )
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = HomeMuted,
+        )
+    }
 }

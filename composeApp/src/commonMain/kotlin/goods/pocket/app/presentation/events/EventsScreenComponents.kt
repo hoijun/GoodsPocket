@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,9 +29,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.component.MascotEmptyState
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedLabel
+import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.mascot_events
 
 @Composable
 internal fun EventsHeader(
@@ -255,20 +260,20 @@ internal fun EventsEmptyCard(message: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = EventsReferenceMetrics.ScreenHorizontalPadding)
-            .height(EventsReferenceMetrics.FeaturedCardHeight),
+            .heightIn(min = EventsReferenceMetrics.FeaturedCardHeight),
         shape = RoundedCornerShape(EventsReferenceMetrics.FeaturedCardRadius),
         color = EventsColors.Card,
         border = BorderStroke(1.dp, EventsColors.Outline),
         shadowElevation = EventsReferenceMetrics.CardShadowElevation,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = message,
-                color = EventsColors.Muted,
+        MascotEmptyState(
+            message = message,
+            illustration = Res.drawable.mascot_events,
+            textStyle = TextStyle(
                 fontSize = EventsReferenceMetrics.FeaturedLocationFontSize,
                 lineHeight = EventsReferenceMetrics.FeaturedLocationLineHeight,
-            )
-        }
+            ),
+        )
     }
 }
 
