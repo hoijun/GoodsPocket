@@ -46,6 +46,7 @@ import goodspocket.composeapp.generated.resources.collection_series_category
 import goodspocket.composeapp.generated.resources.common_not_set
 import goodspocket.composeapp.generated.resources.common_unknown
 import goodspocket.composeapp.generated.resources.mascot_collection
+import goodspocket.composeapp.generated.resources.mascot_search
 import goodspocket.composeapp.generated.resources.nav_collection
 
 @Composable
@@ -115,7 +116,11 @@ fun CollectionScreen(
                                 Res.string.collection_empty_search
                             },
                         ),
-                        illustration = Res.drawable.mascot_collection,
+                        illustration = if (query.isNotBlank()) {
+                            Res.drawable.mascot_search
+                        } else {
+                            Res.drawable.mascot_collection
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = CollectionReferenceMetrics.EmptyStateHeight),
