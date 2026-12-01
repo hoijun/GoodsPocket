@@ -241,6 +241,35 @@ class ReceiptPurchaseStoreSqlTest {
         }
     }
 
+    @Test
+    fun retiredPaymentFieldsStayInertWithoutLosingLegacyStorageOrTotalPrice() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        GoodsPocketDatabase.Schema.create(driver)
+        val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
+        try {
+            val repository = SqlCollectionRepository(store)
+            val original = reserved("legacy")
+            repository.saveEntry(original)
+            driver.execute(
+                null,
+                "UPDATE collection_entry SET deposit_price = 3000, remaining_price = 9000",
+                0,
+            )
+            val loaded = assertNotNull(repository.getEntry("legacy"))
+            assertEquals(original, loaded)
+            val edited = loaded.copy(name = "Edited legacy item")
+            repository.saveEntry(edited)
+            assertEquals(edited, repository.getEntry("legacy"))
+            val row = GoodsPocketDatabase(driver).goodsPocketDatabaseQueries
+                .selectEntry("legacy").executeAsOne()
+            assertEquals(3000L, row.deposit_price)
+            assertEquals(9000L, row.remaining_price)
+            assertEquals(original.reservation?.totalPrice, row.total_price)
+        } finally {
+            store.close().await()
+        }
+    }
+
     private fun reserved(id: String): CollectionEntry = CollectionEntry(
         id = id,
         name = "Figure",
@@ -253,8 +282,6 @@ class ReceiptPurchaseStoreSqlTest {
         reservation = ReservationDetails(
             orderDate = "2026-10-01",
             totalPrice = 12000,
-            depositPrice = 3000,
-            remainingPrice = 9000,
             reservationNumber = "test-reservation",
         ),
         createdAt = "2026-10-01T09:00:00Z",

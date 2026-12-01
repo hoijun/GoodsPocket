@@ -28,19 +28,18 @@ internal fun Collection_entry.toDomain(): CollectionEntry = CollectionEntry(
     canceledAt = canceled_at,
     reservation = if (has_reservation == 1L) {
         ReservationDetails(
-            order_date,
-            total_price,
-            deposit_price,
-            remaining_price,
-            shipping_fee,
-            reservation_number,
-            received_at,
+            orderDate = order_date,
+            totalPrice = total_price,
+            shippingFee = shipping_fee,
+            reservationNumber = reservation_number,
+            receivedAt = received_at,
         )
     } else {
         null
     },
 )
 
+// Legacy deposit/remaining columns stay inert to preserve installed database compatibility.
 internal fun GoodsPocketDatabaseQueries.save(entry: CollectionEntry, existing: Collection_entry?) {
     if (existing == null) {
         upsertEntry(
@@ -67,8 +66,8 @@ internal fun GoodsPocketDatabaseQueries.save(entry: CollectionEntry, existing: C
                 has_reservation = if (entry.reservation != null) 1 else 0,
                 order_date = entry.reservation?.orderDate,
                 total_price = entry.reservation?.totalPrice,
-                deposit_price = entry.reservation?.depositPrice,
-                remaining_price = entry.reservation?.remainingPrice,
+                deposit_price = null,
+                remaining_price = null,
                 shipping_fee = entry.reservation?.shippingFee,
                 reservation_number = entry.reservation?.reservationNumber,
                 received_at = entry.reservation?.receivedAt,
@@ -97,8 +96,8 @@ internal fun GoodsPocketDatabaseQueries.save(entry: CollectionEntry, existing: C
             has_reservation = if (entry.reservation != null) 1 else 0,
             order_date = entry.reservation?.orderDate,
             total_price = entry.reservation?.totalPrice,
-            deposit_price = entry.reservation?.depositPrice,
-            remaining_price = entry.reservation?.remainingPrice,
+            deposit_price = existing.deposit_price,
+            remaining_price = existing.remaining_price,
             shipping_fee = entry.reservation?.shippingFee,
             reservation_number = entry.reservation?.reservationNumber,
             received_at = entry.reservation?.receivedAt,

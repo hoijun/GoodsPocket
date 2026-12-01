@@ -29,8 +29,6 @@ data class CollectionEntry(
 data class ReservationDetails(
     val orderDate: String? = null,
     val totalPrice: Long? = null,
-    val depositPrice: Long? = null,
-    val remainingPrice: Long? = null,
     val shippingFee: Long? = null,
     val reservationNumber: String? = null,
     val receivedAt: String? = null,

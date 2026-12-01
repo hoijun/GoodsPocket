@@ -278,7 +278,7 @@ class SqlRepositoryTest {
             seriesName = "Series", characterName = "Character", quantity = 3,
             purchasePrice = 15000, purchaseDate = "2026-09-30", purchaseStore = "Shop",
             storageLocationId = "location-1", relatedLink = "https://example.com", note = "Note",
-            reservation = ReservationDetails("2026-09-30", 15000, 5000, 10000, 3000, "R1", null),
+            reservation = ReservationDetails("2026-09-30", 15000, 3000, "R1", null),
         )
         val receipts = listOf(Long.MAX_VALUE, 12000L, 0L, null).mapIndexed { index, amount ->
             reservedEntry().copy(
