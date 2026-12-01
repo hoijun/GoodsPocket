@@ -43,8 +43,10 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
     val events by session.events.state.collectAsState()
     var completion by remember(session) { mutableStateOf<CompletionNotice?>(null) }
     LaunchedEffect(shell.detail, shell.editor, shell.pendingDelete, shell.isQuickAddOpen) {
-        if (completion?.detail != shell.detail || shell.editor != null ||
-            shell.pendingDelete != null || shell.isQuickAddOpen
+        if (completion?.detail != shell.detail ||
+            shell.editor != null ||
+            shell.pendingDelete != null ||
+            shell.isQuickAddOpen
         ) {
             completion = null
         }

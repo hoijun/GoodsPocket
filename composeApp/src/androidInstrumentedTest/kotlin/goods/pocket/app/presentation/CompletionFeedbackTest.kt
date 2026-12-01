@@ -45,8 +45,11 @@ class CompletionFeedbackTest(private val isEvent: Boolean) {
                     if (isEvent) {
                         EventDetailSheet(
                             event = Event(
-                                id = "event", title = "QA event", eventType = EventType.RELEASE,
-                                targetDate = "2026-12-01", createdAt = "2026-11-01",
+                                id = "event",
+                                title = "QA event",
+                                eventType = EventType.RELEASE,
+                                targetDate = "2026-12-01",
+                                createdAt = "2026-11-01",
                                 updatedAt = "2026-11-01",
                             ),
                             onDismiss = {},
@@ -57,9 +60,12 @@ class CompletionFeedbackTest(private val isEvent: Boolean) {
                     } else {
                         CollectionEntryDetailSheet(
                             entry = CollectionEntry(
-                                id = "entry", name = "QA entry", category = "goods",
+                                id = "entry",
+                                name = "QA entry",
+                                category = "goods",
                                 status = CollectionEntryStatus.OWNED,
-                                createdAt = "2026-11-01", updatedAt = "2026-11-01",
+                                createdAt = "2026-11-01",
+                                updatedAt = "2026-11-01",
                             ),
                             onDismiss = {},
                             onEdit = { edited = true },
