@@ -55,9 +55,12 @@ class FontScalingBehaviorTest {
         var density = 0f
         var backs = 0
         var requestedLanguage = ""
+        var licenseOpens = 0
         show(scale = { scale.value }) {
             if (showCards.value) {
                 SettingsScreen(
+                    appVersion = "1.0",
+                    onOpenLicenses = { licenseOpens++ },
                     state = SettingsUiState(isLoading = false, hasLoaded = true),
                     onLanguageChange = { requestedLanguage = it },
                     onBack = {},
@@ -96,6 +99,11 @@ class FontScalingBehaviorTest {
         compose.runOnIdle { assertEquals("en", requestedLanguage) }
         compose.onNodeWithText("Currency: KRW").performScrollTo().assertTextFits()
         compose.onNodeWithText("Date format: yyyy-MM-dd").performScrollTo().assertTextFits()
+        compose.onNodeWithText("App version").performScrollTo().assertTextFits()
+        compose.onNodeWithText("1.0").assertTextFits()
+        compose.onNodeWithText("Open-source licenses")
+            .performScrollTo().assertTextFits().performClick()
+        compose.runOnIdle { assertEquals(1, licenseOpens) }
     }
 
     @Test

@@ -13,6 +13,7 @@ import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_back
 import goodspocket.composeapp.generated.resources.nav_settings
+import goodspocket.composeapp.generated.resources.settings_app
 import goodspocket.composeapp.generated.resources.settings_currency
 import goodspocket.composeapp.generated.resources.settings_date_format
 import goodspocket.composeapp.generated.resources.settings_display_format
@@ -28,6 +29,8 @@ import goodspocket.composeapp.generated.resources.settings_saving
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
+    appVersion: String?,
+    onOpenLicenses: () -> Unit,
     onLanguageChange: (String) -> Unit,
     onBack: () -> Unit,
     onRetryLoad: () -> Unit,
@@ -70,45 +73,55 @@ fun SettingsScreen(
                 )
             }
         }
-        if (!state.hasLoaded) return@LazyColumn
-        if (state.command.isRunning || state.command.hasFailure) {
+        if (state.hasLoaded) {
+            if (state.command.isRunning || state.command.hasFailure) {
+                item {
+                    SettingsFeedbackCard(
+                        title = tr(
+                            if (state.command.isRunning) {
+                                Res.string.settings_saving
+                            } else {
+                                Res.string.settings_save_failed
+                            },
+                        ),
+                        showProgress = state.command.isRunning,
+                        onRetry = onRetrySave,
+                    )
+                }
+            }
             item {
-                SettingsFeedbackCard(
-                    title = tr(
-                        if (state.command.isRunning) {
-                            Res.string.settings_saving
-                        } else {
-                            Res.string.settings_save_failed
-                        },
-                    ),
-                    showProgress = state.command.isRunning,
-                    onRetry = onRetrySave,
+                SettingsLanguageCard(
+                    label = tr(Res.string.settings_language),
+                    koreanLabel = tr(Res.string.settings_language_korean),
+                    englishLabel = tr(Res.string.settings_language_english),
+                    selectedLanguageCode = state.preferences.languageCode,
+                    koreanCode = koreanCode,
+                    englishCode = englishCode,
+                    onLanguageChange = onLanguageChange,
+                    isEnabled = state.canEdit,
+                )
+            }
+            item {
+                SettingsSectionHeader(
+                    title = tr(Res.string.settings_display_format),
+                    topSpacing = SettingsReferenceMetrics.LanguageCardToFormatTitleSpacing,
+                )
+            }
+            item {
+                SettingsFormatCard(
+                    currency = tr(Res.string.settings_currency, state.preferences.currencyCode),
+                    dateFormat = tr(Res.string.settings_date_format, state.preferences.dateFormat),
                 )
             }
         }
         item {
-            SettingsLanguageCard(
-                label = tr(Res.string.settings_language),
-                koreanLabel = tr(Res.string.settings_language_korean),
-                englishLabel = tr(Res.string.settings_language_english),
-                selectedLanguageCode = state.preferences.languageCode,
-                koreanCode = koreanCode,
-                englishCode = englishCode,
-                onLanguageChange = onLanguageChange,
-                isEnabled = state.canEdit,
-            )
-        }
-        item {
             SettingsSectionHeader(
-                title = tr(Res.string.settings_display_format),
+                title = tr(Res.string.settings_app),
                 topSpacing = SettingsReferenceMetrics.LanguageCardToFormatTitleSpacing,
             )
         }
         item {
-            SettingsFormatCard(
-                currency = tr(Res.string.settings_currency, state.preferences.currencyCode),
-                dateFormat = tr(Res.string.settings_date_format, state.preferences.dateFormat),
-            )
+            SettingsAppCard(appVersion = appVersion, onOpenLicenses = onOpenLicenses)
         }
     }
 }

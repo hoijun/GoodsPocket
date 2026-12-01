@@ -6,8 +6,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.settings.SettingsRepository
@@ -88,9 +91,33 @@ class SettingsFeedbackTest {
         compose.runOnIdle { assertEquals(listOf(updated, updated), repository.attempts) }
     }
 
-    private fun waitForText(text: String) {
+    @Test
+    fun versionAndLicensesAreAvailableWithoutLoadingPreferences() {
+        showSettings()
+        compose.onNodeWithText("앱 버전").performScrollTo().assertIsDisplayed()
+        val version = compose.activity.packageManager
+            .getPackageInfo(compose.activity.packageName, 0).versionName.orEmpty()
+        compose.onNodeWithText(version).assertIsDisplayed()
+        compose.onNodeWithText("오픈소스 라이선스").performScrollTo().performClick()
+        waitForText("Kotlin")
+        compose.onNodeWithText("Kotlin").performClick()
+        waitForText("Apache License", substring = true)
+        compose.onNodeWithText("목록으로").performClick()
+        compose.onNodeWithTag("licenses_content")
+            .performScrollToNode(hasText("Guava ListenableFuture"))
+        compose.onNodeWithText("Guava ListenableFuture").performClick()
+        compose.onNodeWithText("목록으로").performClick()
+        compose.onNodeWithText("Guava ListenableFuture").assertIsDisplayed()
+        compose.onNodeWithText("닫기").performClick()
+        compose.onNodeWithText("앱 버전").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(repository.attempts.isEmpty()) }
+    }
+
+    private fun waitForText(text: String, substring: Boolean = false) {
         compose.waitUntil(5_000) {
-            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(
+                hasText(text, substring = substring),
+            ).fetchSemanticsNodes().isNotEmpty()
         }
     }
 

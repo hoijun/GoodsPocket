@@ -166,4 +166,11 @@
     <string name="detail_not_found">This item could not be found.</string>
     <string name="feedback_saved">Saved</string>
     <string name="feedback_received">Marked as received</string>
+    <string name="settings_app">App</string>
+    <string name="settings_app_version">App version</string>
+    <string name="settings_licenses">Open-source licenses</string>
+    <string name="settings_licenses_loading">Loading licenses</string>
+    <string name="settings_licenses_failed">Could not load licenses</string>
+    <string name="settings_license_list">Back to list</string>
+    <string name="settings_version_unknown">Unavailable</string>
 </resources>

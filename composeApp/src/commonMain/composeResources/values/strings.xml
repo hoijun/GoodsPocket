@@ -166,4 +166,11 @@
     <string name="detail_not_found">이 항목을 찾을 수 없어요</string>
     <string name="feedback_saved">저장했어요</string>
     <string name="feedback_received">수령을 완료했어요</string>
+    <string name="settings_app">앱</string>
+    <string name="settings_app_version">앱 버전</string>
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <string name="settings_licenses_loading">라이선스를 불러오는 중이에요</string>
+    <string name="settings_licenses_failed">라이선스를 불러오지 못했어요</string>
+    <string name="settings_license_list">목록으로</string>
+    <string name="settings_version_unknown">확인할 수 없음</string>
 </resources>
