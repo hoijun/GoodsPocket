@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation.my
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_retry
+import goodspocket.composeapp.generated.resources.mascot_profile
+import org.jetbrains.compose.resources.painterResource
 
 internal data class MySummaryItem(
     val label: String,
@@ -90,11 +93,14 @@ internal fun MyProfileCard(displayName: String, syncStatus: String, hint: String
                 .padding(horizontal = MyReferenceMetrics.ProfileHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            Image(
+                painter = painterResource(Res.drawable.mascot_profile),
+                contentDescription = null,
                 modifier = Modifier
                     .size(MyReferenceMetrics.AvatarSize)
                     .clip(CircleShape)
-                    .background(MyColors.Avatar),
+                    .background(MyColors.Avatar)
+                    .padding(4.dp),
             )
             Spacer(modifier = Modifier.width(MyReferenceMetrics.AvatarToTextSpacing))
             Column(modifier = Modifier.weight(1f)) {
@@ -398,7 +404,7 @@ private object MyColors {
     val Muted = Color(GoodsPocketVisualTokens.MUTED_INK)
     val Card = Color(0xFFFEFBF8)
     val Outline = Color(0xFFEFEDEC)
-    val Avatar = Color(0xFFD7D2CC)
+    val Avatar = Color(0xFFFFECE3)
     val NeutralContainer = Color(0xFFF3F0ED)
     val IconContainer = Color(0xFFF4F2F0)
     val OwnedContainer = Color(0xFFE5F8ED)
