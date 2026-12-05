@@ -43,14 +43,10 @@ import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.ic_calendar
-import goodspocket.composeapp.generated.resources.ic_calendar_selected
 import goodspocket.composeapp.generated.resources.ic_cube
-import goodspocket.composeapp.generated.resources.ic_cube_selected
 import goodspocket.composeapp.generated.resources.ic_home
-import goodspocket.composeapp.generated.resources.ic_home_selected
 import goodspocket.composeapp.generated.resources.ic_plus
 import goodspocket.composeapp.generated.resources.ic_user
-import goodspocket.composeapp.generated.resources.ic_user_selected
 import goodspocket.composeapp.generated.resources.quick_add_title
 import org.jetbrains.compose.resources.painterResource
 
@@ -204,18 +200,10 @@ private fun GoodsPocketBottomNavIcon(destination: AppDestination, selected: Bool
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val resource = when (destination) {
-        AppDestination.Home -> if (selected) Res.drawable.ic_home_selected else Res.drawable.ic_home
-        AppDestination.Collection -> if (selected) {
-            Res.drawable.ic_cube_selected
-        } else {
-            Res.drawable.ic_cube
-        }
-        AppDestination.Events -> if (selected) {
-            Res.drawable.ic_calendar_selected
-        } else {
-            Res.drawable.ic_calendar
-        }
-        AppDestination.My -> if (selected) Res.drawable.ic_user_selected else Res.drawable.ic_user
+        AppDestination.Home -> Res.drawable.ic_home
+        AppDestination.Collection -> Res.drawable.ic_cube
+        AppDestination.Events -> Res.drawable.ic_calendar
+        AppDestination.My -> Res.drawable.ic_user
         AppDestination.Settings -> return
     }
     Icon(

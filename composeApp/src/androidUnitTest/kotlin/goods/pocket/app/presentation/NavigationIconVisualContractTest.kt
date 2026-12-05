@@ -40,12 +40,4 @@ class NavigationIconVisualContractTest {
             )
         }
     }
-
-    @Test
-    fun eachDestinationHasAnOutlineAndFilledSelection() {
-        for (name in listOf("home", "cube", "calendar", "user")) {
-            assertEquals("none", path(svgDir.resolve("$name.svg")).getAttribute("fill"))
-            assertEquals("black", path(svgDir.resolve("${name}_selected.svg")).getAttribute("fill"))
-        }
-    }
 }
