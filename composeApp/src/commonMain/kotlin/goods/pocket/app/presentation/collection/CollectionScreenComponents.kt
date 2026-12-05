@@ -242,7 +242,10 @@ internal fun CollectionGoodsCard(
                     .fillMaxWidth()
                     .height(CollectionReferenceMetrics.GoodsMediaHeight)
                     .clip(
-                        RoundedCornerShape(CollectionReferenceMetrics.GoodsCardRadius),
+                        RoundedCornerShape(
+                            topStart = CollectionReferenceMetrics.GoodsCardRadius,
+                            topEnd = CollectionReferenceMetrics.GoodsCardRadius,
+                        ),
                     )
                     .background(CollectionColors.MediaPlaceholder),
             )
