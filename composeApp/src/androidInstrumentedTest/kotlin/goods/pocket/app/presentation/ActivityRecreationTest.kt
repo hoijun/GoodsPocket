@@ -304,7 +304,7 @@ class ActivityRecreationTest {
 
         launch()
 
-        compose.onNodeWithText("GoodsPocket").assertExists()
+        compose.onNodeWithContentDescription("GoodsPocket").assertExists()
         compose.onNodeWithContentDescription("Item name").assertDoesNotExist()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").assertTextEquals("")

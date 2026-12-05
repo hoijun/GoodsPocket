@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,7 +48,7 @@ class AppAndroidPreviewTest {
     fun previewRendersLoadedHomeWithoutOpeningProductionStorage() {
         compose.setContent { AppAndroidPreview() }
 
-        compose.onNodeWithText("GoodsPocket").assertIsDisplayed()
+        compose.onNodeWithContentDescription("GoodsPocket").assertIsDisplayed()
         compose.onNodeWithText("오늘의 수집 요약").assertIsDisplayed()
         compose.onNodeWithText("0원").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("2026년 1월").assertIsDisplayed()

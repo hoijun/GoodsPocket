@@ -59,7 +59,7 @@ class AppFlowQaTest {
 
     @Test
     fun emptyAppSupportsEveryTabAndQuickAddDismissalWithoutWrites() {
-        compose.onNodeWithText("GoodsPocket").assertExists()
+        compose.onNodeWithContentDescription("GoodsPocket").assertExists()
         tab("Collection")
         waitForText("No goods yet. Tap + to add your first item.")
         selectSegment("Reserved")

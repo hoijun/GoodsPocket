@@ -28,8 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +41,6 @@ import goods.pocket.app.presentation.designsystem.goodsPocketScreenModifier
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.home_brand_title
 import goodspocket.composeapp.generated.resources.home_hero_body
 import goodspocket.composeapp.generated.resources.home_hero_title
 import goodspocket.composeapp.generated.resources.home_summary_owned
@@ -133,22 +130,7 @@ private fun HomeBrandHeader(showNotificationDot: Boolean, onNotificationsClick: 
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = tr(Res.string.home_brand_title),
-            modifier = Modifier
-                .graphicsLayer(
-                    scaleX = 0.923f,
-                    scaleY = 1.125f,
-                    transformOrigin = TransformOrigin(0f, 1f),
-                )
-                .offset(x = (-1).dp, y = 4.dp),
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = HomeReferenceMetrics.BrandFontSize,
-                lineHeight = 26.sp,
-            ),
-            color = HomeOrange,
-            fontWeight = FontWeight.ExtraBold,
-        )
+        HomeBrandWordmark()
         HomeBellButton(
             showNotificationDot = showNotificationDot,
             onClick = onNotificationsClick,

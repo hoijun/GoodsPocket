@@ -16,7 +16,6 @@ class ImageLockedMetricsContractTest {
 
     @Test
     fun `home reference metrics keep the approved proportions`() {
-        assertEquals(22.sp, HomeReferenceMetrics.BrandFontSize)
         assertEquals(13.sp, HomeReferenceMetrics.SummaryTitleFontSize)
         assertEquals(0.25.dp, HomeReferenceMetrics.CardShadowElevation)
         assertEquals(0.5.dp, HomeReferenceMetrics.RecentCardShadowElevation)
