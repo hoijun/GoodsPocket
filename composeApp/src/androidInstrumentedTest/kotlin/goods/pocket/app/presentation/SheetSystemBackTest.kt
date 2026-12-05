@@ -6,8 +6,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -24,9 +24,10 @@ class SheetSystemBackTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun repeatedSystemBackAfterTextEntryKeepsDraftUntilExplicitClose() {
+    fun systemBackAfterTextEntryDismissesWithoutSubmittingDraft() {
         val visible = mutableStateOf(true)
         var dismissals = 0
+        var submissions = 0
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
@@ -39,7 +40,7 @@ class SheetSystemBackTest {
                                 dismissals++
                                 visible.value = false
                             },
-                            onSubmitCollectionEntry = {},
+                            onSubmitCollectionEntry = { submissions++ },
                             onSubmitEvent = {},
                         )
                     }
@@ -47,16 +48,20 @@ class SheetSystemBackTest {
             }
         }
         compose.onNodeWithContentDescription("굿즈명").performClick().performTextInput("Back draft")
-        repeat(3) {
-            InstrumentationRegistry.getInstrumentation().uiAutomation
-                .performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            compose.waitForIdle()
-            compose.onNodeWithTag("sheet_header").assertIsDisplayed()
-            compose.onNodeWithText("Back draft").assertIsDisplayed()
-            compose.runOnIdle { assertEquals(0, dismissals) }
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        compose.waitForIdle()
+        // Android can consume the first Back to hide the input method.
+        if (compose.onAllNodesWithTag("sheet_header").fetchSemanticsNodes().isNotEmpty()) {
+            automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
         }
-        compose.onNodeWithContentDescription("닫기").performClick()
-        compose.onNodeWithTag("sheet_header").assertDoesNotExist()
-        compose.runOnIdle { assertEquals(1, dismissals) }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("sheet_header").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("Background screen").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, dismissals)
+            assertEquals(0, submissions)
+        }
     }
 }

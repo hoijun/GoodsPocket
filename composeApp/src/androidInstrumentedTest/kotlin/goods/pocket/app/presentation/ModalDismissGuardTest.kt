@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -93,11 +94,9 @@ class ModalDismissGuardTest(private val kind: String) {
     }
 
     @Test
-    fun outsideBackAndScrollableBodyDragKeepAnIdleSheetOpen() {
+    fun outsideTouchAndScrollableBodyDragKeepAnIdleSheetOpen() {
         showSheet()
         touchOutside()
-        compose.onNodeWithText(header()).assertIsDisplayed()
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.onNodeWithText(header()).assertIsDisplayed()
         val top = compose.onNodeWithTag("handle_only_sheet").fetchSemanticsNode().boundsInRoot.top
         compose.onNode(hasScrollAction()).performTouchInput {
@@ -138,17 +137,20 @@ class ModalDismissGuardTest(private val kind: String) {
     }
 
     @Test
-    fun systemBackNavigationKeepsTheSheetAndItsWindowVisible() {
+    fun systemBackNavigationDismissesTheSheetAndReturnsToBackground() {
         showSheet()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        repeat(2) {
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        compose.waitForIdle()
+        // Quick-add fixtures focus an input; Android first dismisses the keyboard.
+        if (compose.onAllNodesWithTag("sheet_header").fetchSemanticsNodes().isNotEmpty()) {
             automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            compose.waitForIdle()
-            compose.onNodeWithTag("sheet_header").assertIsDisplayed()
-            compose.runOnIdle { assertEquals(0, dismissals) }
         }
-        compose.onNodeWithContentDescription("닫기").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("sheet_header").fetchSemanticsNodes().isEmpty()
+        }
         compose.onNodeWithText("Background screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, dismissals) }
     }
 
     private fun showSheet() {

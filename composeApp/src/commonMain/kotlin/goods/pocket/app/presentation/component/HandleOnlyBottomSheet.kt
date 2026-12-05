@@ -118,17 +118,16 @@ internal fun HandleOnlyBottomSheet(
         },
     )
     ModalBottomSheet(
-        onDismissRequest = {},
+        onDismissRequest = { if (currentCanDismiss) currentDismiss() },
         modifier = Modifier.offset { IntOffset(0, offset.roundToInt()) }
             .onSizeChanged { height = it.height }.testTag("handle_only_sheet"),
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
-            // Only our header/X may remove this sheet. Material can hide before its callback.
-            confirmValueChange = { it != SheetValue.Hidden },
+            confirmValueChange = { it != SheetValue.Hidden || currentCanDismiss },
         ),
         sheetGesturesEnabled = false,
         properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = false,
+            shouldDismissOnBackPress = true,
             shouldDismissOnClickOutside = false,
         ),
         dragHandle = null,
@@ -139,7 +138,6 @@ internal fun HandleOnlyBottomSheet(
         tonalElevation = tonalElevation,
         contentWindowInsets = contentWindowInsets,
     ) {
-        SheetBackHandler()
         CompositionLocalProvider(
             LocalHandleDrag provides
                 HandleDrag(drag, { if (currentCanDismiss) currentDismiss() }, canDismiss),
