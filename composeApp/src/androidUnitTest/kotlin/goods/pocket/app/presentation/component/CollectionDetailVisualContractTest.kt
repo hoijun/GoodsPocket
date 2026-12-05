@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 
 class CollectionDetailVisualContractTest {
     @Test
-    fun `detail media and metadata retain their reference dimensions`() {
-        assertEquals(602.dp, CollectionDetailReferenceMetrics.SheetHeight)
+    fun `detail sheet accommodates actions while media and metadata retain reference dimensions`() {
+        assertEquals(634.dp, CollectionDetailReferenceMetrics.SheetHeight)
         assertEquals(24.dp, CollectionDetailReferenceMetrics.SheetCornerRadius)
         assertEquals(29.dp, CollectionDetailReferenceMetrics.HorizontalPadding)
         assertEquals(257.dp, CollectionDetailReferenceMetrics.MediaHeight)
@@ -23,12 +23,11 @@ class CollectionDetailVisualContractTest {
     }
 
     @Test
-    fun `detail notes and action faces retain their reference dimensions`() {
+    fun `detail notes retain reference dimensions and actions fill their touch targets`() {
         assertEquals(42.dp, CollectionDetailReferenceMetrics.NoteHeight)
         assertEquals(6.dp, CollectionDetailReferenceMetrics.OwnedNoteTopPadding)
         assertEquals(9.dp, CollectionDetailReferenceMetrics.NoteTopPadding)
         assertEquals(3.dp, CollectionDetailReferenceMetrics.NoteTextGap)
-        assertEquals(5.dp, CollectionDetailReferenceMetrics.ActionTopGap)
-        assertEquals(38.dp, CollectionDetailReferenceMetrics.ActionHeight)
+        assertEquals(48.dp, CollectionDetailReferenceMetrics.ActionHeight)
     }
 }

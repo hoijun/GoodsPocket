@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -149,7 +151,11 @@ class CollectionVisualRegressionTest {
         memo.assertIsDisplayed()
         val editTop = compose.onNodeWithText("수정").fetchSemanticsNode().boundsInRoot.top
         val memoBottom = memo.fetchSemanticsNode().boundsInRoot.bottom
-        assertTrue(editTop - memoBottom >= 4 * density, "Memo must clear the fixed action row")
+        assertTrue(
+            editTop - memoBottom >= 4 * density,
+            "Memo must clear the fixed action row: " +
+                "editTop=$editTop, memoBottom=$memoBottom, density=$density",
+        )
         val link = compose.onNodeWithText("https://example.com/item")
         link.performScrollTo().assertIsDisplayed()
         assertTrue(
@@ -233,7 +239,10 @@ class CollectionVisualRegressionTest {
         fun scrollPosition() = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(note)))
             .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
-        compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
+            it(0f, 100_000f)
+        }
+        compose.onNodeWithText(note).assertIsDisplayed()
         assertTrue(scrollPosition() > 0f)
         tapFooterEdge("수정", atTop = true)
         tapFooterEdge("예약 취소", atTop = false)

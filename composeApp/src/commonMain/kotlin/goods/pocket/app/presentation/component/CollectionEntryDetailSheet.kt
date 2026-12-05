@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,10 +16,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,75 +119,72 @@ fun CollectionEntryDetailSheet(
             SheetDismissHeader(title = tr(Res.string.sheet_goods_detail_title))
             completionFeedback()
             FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
-            Box(modifier = Modifier.weight(1f)) {
-                CollectionDetailContent(
-                    entry = entry,
-                )
+            key(entry.id, entry.status) {
+                SheetFormBody(
+                    horizontalPadding = CollectionDetailReferenceMetrics.HorizontalPadding,
+                    containerColor = Color.White,
+                    footer = {
+                        CollectionDetailFooter(
+                            entry = entry,
+                            isEnabled = actionsEnabled && !commandState.isRunning,
+                            receiptEnabled = receiptEnabled,
+                            onEdit = { if (!commandState.isRunning) onEdit() },
+                            onDelete = { if (!commandState.isRunning) onDelete() },
+                            onMarkReceived = onMarkReceived?.let { action ->
+                                { if (!commandState.isRunning) action() }
+                            },
+                        )
+                    },
+                ) {
+                    CollectionDetailContent(entry)
+                }
             }
-            CollectionDetailFooter(
-                entry = entry,
-                isEnabled = actionsEnabled && !commandState.isRunning,
-                receiptEnabled = receiptEnabled,
-                onEdit = { if (!commandState.isRunning) onEdit() },
-                onDelete = { if (!commandState.isRunning) onDelete() },
-                onMarkReceived = onMarkReceived?.let { action ->
-                    { if (!commandState.isRunning) action() }
-                },
-            )
         }
     }
 }
 
 @Composable
 private fun CollectionDetailContent(entry: CollectionEntry) {
-    val scrollState = key(entry.id, entry.status) { rememberScrollState() }
-    Column(
+    Box(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = CollectionDetailReferenceMetrics.HorizontalPadding),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(CollectionDetailReferenceMetrics.MediaHeight)
-                .clip(RoundedCornerShape(CollectionDetailReferenceMetrics.MediaCornerRadius))
-                .background(MediaPlaceholder),
-        )
-        Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.MediaContentGap))
-        CollectionStatusBadge(status = entry.status)
-        Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.BadgeTitleGap))
-        Text(
-            text = entry.name,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = CollectionDetailReferenceMetrics.TitleFontSize,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Bold,
-            ),
-            color = DetailInk,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.TitleSubtitleGap))
-        Text(
-            text = collectionDetailSubtitle(entry),
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 10.5.sp,
-                lineHeight = 16.sp,
-            ),
-            color = DetailMutedInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val metadataGap = if (entry.status == CollectionEntryStatus.RESERVED) {
-            CollectionDetailReferenceMetrics.TitleMetadataGap
-        } else {
-            CollectionDetailReferenceMetrics.OwnedTitleMetadataGap
-        }
-        Spacer(modifier = Modifier.height(metadataGap))
-        HorizontalDivider(color = DetailDivider)
-        CollectionMetadata(entry = entry)
+            .fillMaxWidth()
+            .height(CollectionDetailReferenceMetrics.MediaHeight)
+            .clip(RoundedCornerShape(CollectionDetailReferenceMetrics.MediaCornerRadius))
+            .background(MediaPlaceholder),
+    )
+    Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.MediaContentGap))
+    CollectionStatusBadge(status = entry.status)
+    Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.BadgeTitleGap))
+    Text(
+        text = entry.name,
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontSize = CollectionDetailReferenceMetrics.TitleFontSize,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        color = DetailInk,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(modifier = Modifier.height(CollectionDetailReferenceMetrics.TitleSubtitleGap))
+    Text(
+        text = collectionDetailSubtitle(entry),
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontSize = 10.5.sp,
+            lineHeight = 16.sp,
+        ),
+        color = DetailMutedInk,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    val metadataGap = if (entry.status == CollectionEntryStatus.RESERVED) {
+        CollectionDetailReferenceMetrics.TitleMetadataGap
+    } else {
+        CollectionDetailReferenceMetrics.OwnedTitleMetadataGap
     }
+    Spacer(modifier = Modifier.height(metadataGap))
+    HorizontalDivider(color = DetailDivider)
+    CollectionMetadata(entry = entry)
 }
 
 @Composable
@@ -205,8 +199,7 @@ private fun CollectionDetailFooter(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = CollectionDetailReferenceMetrics.HorizontalPadding)
-            .padding(top = CollectionDetailReferenceMetrics.ActionTopGap),
+            .padding(horizontal = CollectionDetailReferenceMetrics.HorizontalPadding),
     ) {
         if (entry.status == CollectionEntryStatus.RESERVED && onMarkReceived != null) {
             Button(

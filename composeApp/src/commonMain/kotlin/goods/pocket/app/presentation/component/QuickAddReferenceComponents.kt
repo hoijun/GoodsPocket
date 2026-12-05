@@ -89,7 +89,6 @@ internal fun QuickAddReferenceSheet(
         ) {
             SheetDismissHeader(title = tr(Res.string.quick_add_title))
             SheetFormBody(
-                footerTopSpacing = 17.dp,
                 horizontalPadding = 19.dp,
                 topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(fieldSpacing),
@@ -98,9 +97,10 @@ internal fun QuickAddReferenceSheet(
                         onClick = onSubmit,
                         enabled = canSubmit,
                         modifier = Modifier.fillMaxWidth().padding(
-                            horizontal = 19.dp,
-                            vertical = 17.dp,
-                        ).heightIn(min = 46.dp),
+                            start = 19.dp,
+                            end = 19.dp,
+                            bottom = 17.dp,
+                        ).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = QuickAddOrange,

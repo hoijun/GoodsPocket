@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,10 +85,47 @@ fun EventDetailSheet(
         ) {
             SheetDismissHeader(title = tr(Res.string.sheet_event_detail_title))
             completionFeedback()
-            Column(
-                Modifier.weight(
-                    1f,
-                ).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+            SheetFormBody(
+                horizontalPadding = 22.dp,
+                containerColor = Color.White,
+                footer = {
+                    Row(
+                        Modifier.fillMaxWidth().padding(
+                            start = 22.dp,
+                            end = 22.dp,
+                            bottom = 10.dp,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = onEdit,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EventDetailOrange,
+                            ),
+                        ) {
+                            Text(
+                                tr(Res.string.action_edit),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onDelete,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, EventDetailOrange),
+                        ) {
+                            Text(
+                                tr(Res.string.action_delete),
+                                color = EventDetailOrange,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                },
             ) {
                 Text(
                     event.title,
@@ -118,36 +153,6 @@ fun EventDetailSheet(
                 fields.forEachIndexed { index, field ->
                     EventDetailMetadata(field, isFirst = index == 0)
                     if (index < fields.lastIndex) HorizontalDivider(color = Color(0xFFEFEDEC))
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = onEdit,
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EventDetailOrange),
-                ) {
-                    Text(
-                        tr(Res.string.action_edit),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                OutlinedButton(
-                    onClick = onDelete,
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, EventDetailOrange),
-                ) {
-                    Text(
-                        tr(Res.string.action_delete),
-                        color = EventDetailOrange,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                 }
             }
         }

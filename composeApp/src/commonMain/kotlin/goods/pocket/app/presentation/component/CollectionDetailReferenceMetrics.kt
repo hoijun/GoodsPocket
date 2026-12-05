@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal object CollectionDetailReferenceMetrics {
-    val SheetHeight = 602.dp
+    val SheetHeight = 634.dp
     val SheetCornerRadius = 24.dp
     val HorizontalPadding = 29.dp
     val MediaHeight = 257.dp
@@ -21,6 +21,5 @@ internal object CollectionDetailReferenceMetrics {
     val OwnedNoteTopPadding = 6.dp
     val NoteTopPadding = 9.dp
     val NoteTextGap = 3.dp
-    val ActionTopGap = 5.dp
-    val ActionHeight = 38.dp
+    val ActionHeight = 48.dp
 }

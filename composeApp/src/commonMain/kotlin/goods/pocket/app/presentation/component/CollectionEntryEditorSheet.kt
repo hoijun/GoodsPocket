@@ -116,7 +116,6 @@ fun CollectionEntryEditorSheet(
         ) {
             SheetDismissHeader(title = tr(Res.string.editor_owned_title))
             SheetFormBody(
-                footerTopSpacing = 5.dp,
                 horizontalPadding = 20.dp,
                 topPadding = 1.dp,
                 verticalArrangement = Arrangement.spacedBy(13.dp),
@@ -128,9 +127,8 @@ fun CollectionEntryEditorSheet(
                         modifier = Modifier.fillMaxWidth().padding(
                             start = 20.dp,
                             end = 20.dp,
-                            top = 5.dp,
                             bottom = 11.dp,
-                        ).heightIn(min = 42.dp),
+                        ).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = EditorOrange,

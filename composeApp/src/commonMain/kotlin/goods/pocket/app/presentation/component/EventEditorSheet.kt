@@ -97,7 +97,6 @@ fun EventEditorSheet(
         ) {
             SheetDismissHeader(title = tr(Res.string.editor_event_heading))
             SheetFormBody(
-                footerTopSpacing = 8.dp,
                 horizontalPadding = 20.dp,
                 topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(15.dp),
@@ -109,9 +108,8 @@ fun EventEditorSheet(
                         modifier = Modifier.fillMaxWidth().padding(
                             start = 20.dp,
                             end = 20.dp,
-                            top = 8.dp,
                             bottom = 21.dp,
-                        ).heightIn(min = 42.dp),
+                        ).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = EventEditorOrange,

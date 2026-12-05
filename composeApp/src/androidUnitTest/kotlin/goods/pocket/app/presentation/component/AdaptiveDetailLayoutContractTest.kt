@@ -26,8 +26,8 @@ class AdaptiveDetailLayoutContractTest {
         assertFalse(metadataAndNote.contains("maxLines = 1"))
 
         val event = presentationSource("component/EventDetailSheet.kt")
-        assertTrue(event.contains("Modifier.weight(1f).heightIn(min = 46.dp)"))
-        assertFalse(event.contains("Modifier.weight(1f).height(46.dp)"))
+        assertTrue(event.contains("Modifier.weight(1f).heightIn(min = 48.dp)"))
+        assertFalse(event.contains("Modifier.weight(1f).height(48.dp)"))
     }
 
     @Test

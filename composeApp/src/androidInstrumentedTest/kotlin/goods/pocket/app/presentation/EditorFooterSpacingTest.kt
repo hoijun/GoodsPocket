@@ -1,0 +1,85 @@
+package goods.pocket.app.presentation
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.event.Event
+import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
+import goods.pocket.app.presentation.component.EventEditorSheet
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class EditorFooterSpacingTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun ownedEditorSaveStartsAtFooterTopAndKeepsLowerSpacing() {
+        showCollectionEditor(CollectionEntryStatus.OWNED)
+        assertFooterSpacing()
+    }
+
+    @Test
+    fun reservedEditorSaveStartsAtFooterTopAndKeepsLowerSpacing() {
+        showCollectionEditor(CollectionEntryStatus.RESERVED)
+        assertFooterSpacing()
+    }
+
+    @Test
+    fun eventEditorSaveStartsAtFooterTopAndKeepsLowerSpacing() {
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    EventEditorSheet(
+                        event = Event(
+                            id = "event",
+                            title = "QA event",
+                            eventType = EventType.RELEASE,
+                            targetDate = "2027-01-01",
+                            createdAt = "2026-01-01T00:00:00Z",
+                            updatedAt = "2026-01-01T00:00:00Z",
+                        ),
+                        onDismiss = {},
+                        onSave = {},
+                    )
+                }
+            }
+        }
+        assertFooterSpacing()
+    }
+
+    private fun showCollectionEditor(status: CollectionEntryStatus) {
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    CollectionEntryEditorSheet(
+                        entry = CollectionEntry(
+                            id = "entry",
+                            name = "QA goods",
+                            category = "goods",
+                            status = status,
+                            createdAt = "2026-01-01T00:00:00Z",
+                            updatedAt = "2026-01-01T00:00:00Z",
+                        ),
+                        onDismiss = {},
+                        onSave = {},
+                    )
+                }
+            }
+        }
+    }
+
+    private fun assertFooterSpacing() {
+        val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode().boundsInWindow
+        val save = compose.onNodeWithText("변경사항 저장").fetchSemanticsNode().boundsInWindow
+        assertEquals(footer.top, save.top, 1f, "No blank strip above the edit save button")
+        assertTrue(footer.bottom > save.bottom, "Keep the save button's lower backing and spacing")
+    }
+}
