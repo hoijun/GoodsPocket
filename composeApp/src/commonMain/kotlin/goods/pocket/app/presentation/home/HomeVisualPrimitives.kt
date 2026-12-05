@@ -30,7 +30,7 @@ internal fun HomeBellGlyph(modifier: Modifier = Modifier) {
     Icon(
         painterResource(Res.drawable.ic_bell),
         contentDescription = tr(Res.string.home_notification_label),
-        modifier = modifier.size(30.dp),
+        modifier = modifier.size(24.dp),
         tint = color,
     )
 }

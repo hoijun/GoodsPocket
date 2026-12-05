@@ -168,21 +168,13 @@ private fun HomeBellButton(
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        HomeBellGlyph(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .graphicsLayer(
-                    scaleX = 1.125f,
-                    scaleY = 0.955f,
-                )
-                .offset(y = 1.5.dp),
-        )
+        HomeBellGlyph()
         if (showNotificationDot) {
             Surface(
                 modifier = Modifier
                     .size(6.dp)
                     .align(Alignment.TopEnd)
-                    .offset(x = (-3).dp, y = 10.dp),
+                    .offset(x = (-5).dp, y = 8.dp),
                 shape = CircleShape,
                 color = HomeOrange,
             ) {}
