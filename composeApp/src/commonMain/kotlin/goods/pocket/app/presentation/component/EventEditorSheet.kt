@@ -13,20 +13,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,8 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +44,6 @@ import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.editor_event_date
 import goodspocket.composeapp.generated.resources.editor_event_heading
 import goodspocket.composeapp.generated.resources.editor_event_offline
@@ -60,9 +51,7 @@ import goodspocket.composeapp.generated.resources.editor_owned_save
 import goodspocket.composeapp.generated.resources.event_location_or_store
 import goodspocket.composeapp.generated.resources.field_note
 import goodspocket.composeapp.generated.resources.field_title
-import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_event_type
-import org.jetbrains.compose.resources.painterResource
 
 private val EventEditorOrange = Color(0xFFFF7445)
 private val EventEditorMuted = Color(0xFF8A8F9B)
@@ -87,9 +76,9 @@ fun EventEditorSheet(
     val keyboardHeight = WindowInsets.ime.getBottom(density)
     val statusHeight = WindowInsets.statusBars.getTop(density)
     val availableHeight = with(density) { (windowHeight - keyboardHeight - statusHeight).toDp() }
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberDismissGuardedSheetState(canDismiss = isEditable),
+        canDismiss = isEditable,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
@@ -103,43 +92,36 @@ fun EventEditorSheet(
                 availableHeight.coerceAtMost(438.dp),
             ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
         ) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 79.dp)) {
-                Box(
-                    Modifier.align(
-                        Alignment.TopCenter,
-                    ).padding(top = 11.dp).width(43.dp).height(5.dp)
-                        .clip(RoundedCornerShape(3.dp)).background(Color(0xFFC8C9CC)),
-                )
-                Text(
-                    tr(Res.string.editor_event_heading),
-                    Modifier.align(
-                        Alignment.TopStart,
-                    ).padding(start = 20.dp, end = 58.dp, top = 35.dp),
-                    fontSize = 22.sp,
-                    lineHeight = 27.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-                val closeLabel = tr(Res.string.action_close)
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(end = 5.dp, top = 20.dp).semantics {
-                            contentDescription = closeLabel
-                        },
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.ic_close),
-                        null,
-                        Modifier.size(20.dp),
-                        tint = EventEditorMuted,
-                    )
-                }
-            }
-            Column(
-                Modifier.weight(
-                    1f,
-                ).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            SheetDismissHeader(title = tr(Res.string.editor_event_heading))
+            SheetFormBody(
+                footerTopSpacing = 8.dp,
+                horizontalPadding = 20.dp,
+                topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(15.dp),
+                footer = {
+                    FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
+                    Button(
+                        onClick = submit,
+                        enabled = canSubmit,
+                        modifier = Modifier.fillMaxWidth().padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 8.dp,
+                            bottom = 21.dp,
+                        ).heightIn(min = 42.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EventEditorOrange,
+                            disabledContainerColor = Color(0xFFFFCDB8),
+                        ),
+                    ) {
+                        Text(
+                            tr(Res.string.editor_owned_save),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
             ) {
                 EditorField(
                     draft.title,
@@ -249,28 +231,6 @@ fun EventEditorSheet(
                         }
                     }
                 }
-            }
-            FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
-            Button(
-                onClick = submit,
-                enabled = canSubmit,
-                modifier = Modifier.fillMaxWidth().padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 8.dp,
-                    bottom = 21.dp,
-                ).heightIn(min = 42.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = EventEditorOrange,
-                    disabledContainerColor = Color(0xFFFFCDB8),
-                ),
-            ) {
-                Text(
-                    tr(Res.string.editor_owned_save),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
             }
         }
     }

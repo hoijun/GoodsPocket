@@ -1,0 +1,6 @@
+<resources>
+    <string name="sheet_handle_close">아래로 끌어 닫기</string>
+    <string name="sheet_goods_detail_title">굿즈 상세</string>
+    <string name="sheet_event_detail_title">이벤트 상세</string>
+    <string name="sheet_detail_title">상세 정보</string>
+</resources>

@@ -1,14 +1,18 @@
 package goods.pocket.app.presentation
 
+import android.accessibilityservice.AccessibilityService
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -62,14 +66,17 @@ class ModalDismissGuardTest(private val kind: String) {
     fun dragAndBackDuringSaveKeepSheetVisibleAndFailureCanBeDismissed() {
         showSheet()
         startSave()
-        val header = compose.onNodeWithText(header())
-        val bounds = header.fetchSemanticsNode().boundsInRoot
-        val bottom = compose.activity.window.decorView.height - 40f
+        val header = compose.onNodeWithTag("sheet_header")
         header.performTouchInput {
-            swipe(center, Offset(center.x, bottom - bounds.top), 500)
+            swipe(Offset(24f, center.y), Offset(24f, center.y + 260f), 500)
         }
         compose.waitForIdle()
         header.assertIsDisplayed()
+        compose.onNodeWithTag("sheet_dismiss_handle").performTouchInput {
+            swipe(center, Offset(center.x, center.y + 260f), 400)
+        }
+        header.assertIsDisplayed()
+        compose.onNodeWithContentDescription("닫기").assertIsNotEnabled()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
         header.assertIsDisplayed()
@@ -79,8 +86,69 @@ class ModalDismissGuardTest(private val kind: String) {
         failSave()
 
         touchOutside()
+        compose.onNodeWithText(header()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("닫기").performClick()
         compose.onNodeWithText("Background screen").assertIsDisplayed()
         compose.runOnIdle { assertEquals(1, dismissals) }
+    }
+
+    @Test
+    fun outsideBackAndScrollableBodyDragKeepAnIdleSheetOpen() {
+        showSheet()
+        touchOutside()
+        compose.onNodeWithText(header()).assertIsDisplayed()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText(header()).assertIsDisplayed()
+        val top = compose.onNodeWithTag("handle_only_sheet").fetchSemanticsNode().boundsInRoot.top
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipe(Offset(center.x, 20f), Offset(center.x, height - 20f), 400)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(header()).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, dismissals) }
+        assertEquals(
+            top,
+            compose.onNodeWithTag("handle_only_sheet").fetchSemanticsNode().boundsInRoot.top,
+        )
+        compose.onNodeWithContentDescription("닫기").performClick()
+        compose.onNodeWithText("Background screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, dismissals) }
+    }
+
+    @Test
+    fun draggingHeaderAwayFromHandleDismissesAnIdleSheet() {
+        showSheet()
+        compose.onNodeWithTag("sheet_header").performTouchInput {
+            swipe(Offset(24f, center.y), Offset(24f, center.y + 260f), 400)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Background screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, dismissals) }
+    }
+
+    @Test
+    fun draggingHandleDismissesAnIdleSheet() {
+        showSheet()
+        compose.onNodeWithTag("sheet_dismiss_handle").performTouchInput {
+            swipe(center, Offset(center.x, center.y + 260f), 400)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Background screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, dismissals) }
+    }
+
+    @Test
+    fun systemBackNavigationKeepsTheSheetAndItsWindowVisible() {
+        showSheet()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        repeat(2) {
+            automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithTag("sheet_header").assertIsDisplayed()
+            compose.runOnIdle { assertEquals(0, dismissals) }
+        }
+        compose.onNodeWithContentDescription("닫기").performClick()
+        compose.onNodeWithText("Background screen").assertIsDisplayed()
     }
 
     private fun showSheet() {
@@ -203,7 +271,7 @@ class ModalDismissGuardTest(private val kind: String) {
         "event" -> "이벤트 편집"
         "owned", "reserved" -> "컬렉션 편집"
         "quick-collection", "quick-event" -> "빠른 추가"
-        "receipt" -> "Test goods"
+        "receipt" -> "굿즈 상세"
         else -> error("Unexpected test sheet: $kind")
     }
 

@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,10 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,8 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -57,7 +50,6 @@ import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_cancel_preorder
-import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_delete
 import goodspocket.composeapp.generated.resources.action_edit
 import goodspocket.composeapp.generated.resources.action_mark_received
@@ -74,8 +66,7 @@ import goodspocket.composeapp.generated.resources.detail_related_link
 import goodspocket.composeapp.generated.resources.detail_reservation_amount
 import goodspocket.composeapp.generated.resources.detail_reservation_store
 import goodspocket.composeapp.generated.resources.field_note
-import goodspocket.composeapp.generated.resources.ic_close
-import org.jetbrains.compose.resources.painterResource
+import goodspocket.composeapp.generated.resources.sheet_goods_detail_title
 
 private val MediaPlaceholder = Color(0xFFD7D2CC)
 private val DetailInk = Color(0xFF202838)
@@ -98,12 +89,11 @@ fun CollectionEntryDetailSheet(
     onMarkReceived: (() -> Unit)? = null,
     completionFeedback: @Composable () -> Unit = {},
 ) {
-    val sheetState = rememberDismissGuardedSheetState(canDismiss)
     val sheetHeight = boundedDetailSheetHeight(CollectionDetailReferenceMetrics.SheetHeight)
 
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        canDismiss = canDismiss,
         dragHandle = null,
         shape = RoundedCornerShape(
             topStart = CollectionDetailReferenceMetrics.SheetCornerRadius,
@@ -129,7 +119,7 @@ fun CollectionEntryDetailSheet(
                     ),
                 ),
         ) {
-            CollectionDetailHeader(onDismiss = onDismiss)
+            SheetDismissHeader(title = tr(Res.string.sheet_goods_detail_title))
             completionFeedback()
             FeatureFeedback(commandState.isRunning, commandState.hasFailure, onRetry)
             Box(modifier = Modifier.weight(1f)) {
@@ -146,41 +136,6 @@ fun CollectionEntryDetailSheet(
                 onMarkReceived = onMarkReceived?.let { action ->
                     { if (!commandState.isRunning) action() }
                 },
-            )
-        }
-    }
-}
-
-@Composable
-private fun CollectionDetailHeader(onDismiss: () -> Unit) {
-    val closeDescription = tr(Res.string.action_close)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(CollectionDetailReferenceMetrics.HeaderHeight),
-    ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 11.dp)
-                .width(36.dp)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFC8C9CC)),
-        )
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
-                .size(40.dp)
-                .semantics { contentDescription = closeDescription },
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_close),
-                null,
-                Modifier.size(CollectionDetailReferenceMetrics.CloseIconSize),
-                tint = DetailMutedInk,
             )
         }
     }

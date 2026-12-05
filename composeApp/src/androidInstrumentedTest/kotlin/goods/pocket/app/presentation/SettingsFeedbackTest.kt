@@ -1,5 +1,6 @@
 package goods.pocket.app.presentation
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -100,7 +102,8 @@ class SettingsFeedbackTest {
         compose.onNodeWithText(version).assertIsDisplayed()
         compose.onNodeWithText("오픈소스 라이선스").performScrollTo().performClick()
         waitForText("Kotlin")
-        compose.onNodeWithText("Kotlin").performClick()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText("Kotlin").assertIsDisplayed().performClick()
         waitForText("Apache License", substring = true)
         compose.onNodeWithText("목록으로").performClick()
         compose.onNodeWithTag("licenses_content")
@@ -108,7 +111,8 @@ class SettingsFeedbackTest {
         compose.onNodeWithText("Guava ListenableFuture").performClick()
         compose.onNodeWithText("목록으로").performClick()
         compose.onNodeWithText("Guava ListenableFuture").assertIsDisplayed()
-        compose.onNodeWithText("닫기").performClick()
+        compose.onNodeWithText("닫기").assertDoesNotExist()
+        compose.onNodeWithContentDescription("닫기").assertIsDisplayed().performClick()
         compose.onNodeWithText("앱 버전").assertIsDisplayed()
         compose.runOnIdle { assertTrue(repository.attempts.isEmpty()) }
     }

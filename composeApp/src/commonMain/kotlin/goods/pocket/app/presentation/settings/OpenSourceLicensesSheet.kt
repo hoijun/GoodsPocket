@@ -11,13 +11,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,9 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
+import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_retry
 import goodspocket.composeapp.generated.resources.settings_license_list
 import goodspocket.composeapp.generated.resources.settings_licenses
@@ -44,7 +42,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
     var content by remember { mutableStateOf<LicenseContent>(LicenseContent.Loading) }
@@ -62,18 +59,13 @@ internal fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
             LicenseContent.Failed(failure)
         }
     }
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = { SheetDismissHeader(title = tr(Res.string.settings_licenses)) },
         containerColor = Color.White,
         contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
-            Text(
-                text = tr(Res.string.settings_licenses),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            )
             when (val current = content) {
                 LicenseContent.Loading -> Text(
                     text = tr(Res.string.settings_licenses_loading),
@@ -146,12 +138,6 @@ internal fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
                         }
                     }
                 }
-            }
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Text(tr(Res.string.action_close))
             }
         }
     }

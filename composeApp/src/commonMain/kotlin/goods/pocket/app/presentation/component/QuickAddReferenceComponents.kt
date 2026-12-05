@@ -16,20 +16,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,11 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_save
-import goodspocket.composeapp.generated.resources.ic_close
 import goodspocket.composeapp.generated.resources.quick_add_title
-import org.jetbrains.compose.resources.painterResource
 
 private val QuickAddInk = Color(0xFF202838)
 private val QuickAddMuted = Color(0xFF8A8F9B)
@@ -78,9 +69,9 @@ internal fun QuickAddReferenceSheet(
     val keyboardHeight = WindowInsets.ime.getBottom(density)
     val statusBarHeight = WindowInsets.statusBars.getTop(density)
     val availableHeight = with(density) { (windowHeight - keyboardHeight - statusBarHeight).toDp() }
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberDismissGuardedSheetState(canDismiss),
+        canDismiss = canDismiss,
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
@@ -94,65 +85,37 @@ internal fun QuickAddReferenceSheet(
                 availableHeight.coerceAtMost(648.dp),
             ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
         ) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 73.dp)) {
-                Box(
-                    Modifier.align(Alignment.TopCenter).padding(top = 11.dp)
-                        .width(
-                            43.dp,
-                        ).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFC8C9CC)),
-                )
-                Text(
-                    tr(Res.string.quick_add_title),
-                    Modifier.align(
-                        Alignment.CenterStart,
-                    ).padding(start = 19.dp, end = 58.dp, top = 24.dp),
-                    fontSize = 22.sp,
-                    lineHeight = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                val closeLabel = tr(Res.string.action_close)
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 5.dp, top = 12.dp).semantics {
-                            contentDescription = closeLabel
-                        },
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.ic_close),
-                        null,
-                        Modifier.size(20.dp),
-                        tint = QuickAddMuted,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(
-                    1f,
-                ).verticalScroll(rememberScrollState()).padding(horizontal = 19.dp),
+            SheetDismissHeader(title = tr(Res.string.quick_add_title))
+            SheetFormBody(
+                footerTopSpacing = 17.dp,
+                horizontalPadding = 19.dp,
+                topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(fieldSpacing),
-                content = content,
-            )
-            Button(
-                onClick = onSubmit,
-                enabled = canSubmit,
-                modifier = Modifier.fillMaxWidth().padding(
-                    horizontal = 19.dp,
-                    vertical = 17.dp,
-                ).heightIn(min = 46.dp),
-                shape = RoundedCornerShape(9.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = QuickAddOrange,
-                    disabledContainerColor = Color(0xFFFFCDB8),
-                    disabledContentColor = Color.White,
-                ),
+                footer = {
+                    Button(
+                        onClick = onSubmit,
+                        enabled = canSubmit,
+                        modifier = Modifier.fillMaxWidth().padding(
+                            horizontal = 19.dp,
+                            vertical = 17.dp,
+                        ).heightIn(min = 46.dp),
+                        shape = RoundedCornerShape(9.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = QuickAddOrange,
+                            disabledContainerColor = Color(0xFFFFCDB8),
+                            disabledContentColor = Color.White,
+                        ),
+                    ) {
+                        Text(
+                            tr(Res.string.action_save),
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                },
             ) {
-                Text(
-                    tr(Res.string.action_save),
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                content()
             }
         }
     }

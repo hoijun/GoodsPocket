@@ -3,7 +3,6 @@ package goods.pocket.app.presentation.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -25,20 +23,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,7 +41,6 @@ import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.action_delete
 import goodspocket.composeapp.generated.resources.action_edit
 import goodspocket.composeapp.generated.resources.detail_location
@@ -57,8 +48,7 @@ import goodspocket.composeapp.generated.resources.detail_related_item
 import goodspocket.composeapp.generated.resources.detail_related_preorder
 import goodspocket.composeapp.generated.resources.detail_target_date
 import goodspocket.composeapp.generated.resources.field_note
-import goodspocket.composeapp.generated.resources.ic_close_full
-import org.jetbrains.compose.resources.painterResource
+import goodspocket.composeapp.generated.resources.sheet_event_detail_title
 
 private val EventDetailInk = Color(0xFF202838)
 private val EventDetailMuted = Color(0xFF8A8F9B)
@@ -76,9 +66,9 @@ fun EventDetailSheet(
 ) {
     val fields = remember(event, entries) { eventDetailFields(event, entries) }
     val sheetHeight = boundedDetailSheetHeight(428.dp)
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+
         dragHandle = null,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color.White,
@@ -95,7 +85,7 @@ fun EventDetailSheet(
                     ),
                 ),
         ) {
-            EventDetailHandle(onDismiss)
+            SheetDismissHeader(title = tr(Res.string.sheet_event_detail_title))
             completionFeedback()
             Column(
                 Modifier.weight(
@@ -160,29 +150,6 @@ fun EventDetailSheet(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EventDetailHandle(onDismiss: () -> Unit) {
-    val closeLabel = tr(Res.string.action_close)
-    Box(Modifier.fillMaxWidth().height(54.dp)) {
-        Box(
-            Modifier.align(Alignment.TopCenter).padding(top = 11.dp).width(40.dp).height(5.dp)
-                .clip(RoundedCornerShape(3.dp)).background(Color(0xFFC8C9CC)),
-        )
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = 4.dp)
-                .semantics { contentDescription = closeLabel },
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_close_full),
-                null,
-                Modifier.size(14.dp),
-                tint = EventDetailMuted,
-            )
         }
     }
 }

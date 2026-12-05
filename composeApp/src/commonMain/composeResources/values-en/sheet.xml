@@ -1,0 +1,6 @@
+<resources>
+    <string name="sheet_handle_close">Drag down to close</string>
+    <string name="sheet_goods_detail_title">Goods details</string>
+    <string name="sheet_event_detail_title">Event details</string>
+    <string name="sheet_detail_title">Details</string>
+</resources>

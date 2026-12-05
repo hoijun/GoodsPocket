@@ -10,11 +10,9 @@ class CollectionDetailVisualContractTest {
     fun `detail media and metadata retain their reference dimensions`() {
         assertEquals(602.dp, CollectionDetailReferenceMetrics.SheetHeight)
         assertEquals(24.dp, CollectionDetailReferenceMetrics.SheetCornerRadius)
-        assertEquals(40.dp, CollectionDetailReferenceMetrics.HeaderHeight)
         assertEquals(29.dp, CollectionDetailReferenceMetrics.HorizontalPadding)
         assertEquals(257.dp, CollectionDetailReferenceMetrics.MediaHeight)
         assertEquals(8.dp, CollectionDetailReferenceMetrics.MediaContentGap)
-        assertEquals(16.dp, CollectionDetailReferenceMetrics.CloseIconSize)
         assertEquals(10.dp, CollectionDetailReferenceMetrics.BadgeTitleGap)
         assertEquals(3.dp, CollectionDetailReferenceMetrics.TitleSubtitleGap)
         assertEquals(12.dp, CollectionDetailReferenceMetrics.OwnedTitleMetadataGap)

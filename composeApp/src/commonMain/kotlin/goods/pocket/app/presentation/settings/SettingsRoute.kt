@@ -13,8 +13,7 @@ fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
     val state by holder.state.collectAsState()
     SettingsSystemBackHandler {
         when {
-            state.formatEditor != null -> holder.dismissFormatEditor()
-            showLicenses -> showLicenses = false
+            state.formatEditor != null || showLicenses -> Unit
             else -> onBack()
         }
     }

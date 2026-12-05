@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -99,7 +100,7 @@ class EventDetailRecoveryQaTest {
             compose.waitUntil(10_000) { fixture.session.events.state.value.hasLoaded }
             compose.onNodeWithText("This item could not be found.").assertIsDisplayed()
             compose.onNodeWithText("Edit").assertDoesNotExist()
-            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithContentDescription("Close").performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
             }

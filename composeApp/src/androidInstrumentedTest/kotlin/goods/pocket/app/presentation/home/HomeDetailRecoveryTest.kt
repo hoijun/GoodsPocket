@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -101,7 +102,7 @@ class HomeDetailRecoveryTest {
                 fixture.session.shell.showDetail(ActiveDetail.EventDetail("missing-event"))
             }
             compose.onNodeWithText("This item could not be found.").assertIsDisplayed()
-            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithContentDescription("Close").performClick()
             compose.runOnIdle {
                 assertNull(fixture.session.shell.state.value.detail)
                 assertEquals(0, fixture.writes)
@@ -122,7 +123,7 @@ class HomeDetailRecoveryTest {
                 }
                 compose.waitUntil(10_000) { command.state.value.hasFailure }
                 compose.onNodeWithText("This item could not be found.").assertIsDisplayed()
-                compose.onNodeWithText("Close").performClick()
+                compose.onNodeWithContentDescription("Close").performClick()
                 compose.runOnIdle {
                     assertNull(fixture.session.shell.state.value.editor)
                     assertNull(fixture.session.shell.state.value.detail)

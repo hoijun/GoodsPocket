@@ -1,14 +1,17 @@
 package goods.pocket.app.presentation
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -50,7 +53,10 @@ class SettingsFormatInteractionTest {
         compose.onNodeWithText("통화: KRW").performClick()
         compose.onNodeWithText("USD").performClick().assertIsSelected()
         compose.runOnIdle { assertEquals("KRW", repository.stored.value.currencyCode) }
-        compose.onNodeWithText("취소").performScrollTo().performClick()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText("USD").assertIsSelected()
+        compose.onNodeWithText("취소").assertDoesNotExist()
+        compose.onNodeWithContentDescription("닫기").assertIsDisplayed().performClick()
         compose.onNodeWithText("통화: KRW").assertIsDisplayed().performClick()
         compose.onNodeWithText("USD").performClick()
         compose.onNodeWithText("저장").performScrollTo().performClick()

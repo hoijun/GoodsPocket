@@ -6,8 +6,6 @@ import androidx.compose.ui.unit.sp
 internal object CollectionDetailReferenceMetrics {
     val SheetHeight = 602.dp
     val SheetCornerRadius = 24.dp
-    val HeaderHeight = 40.dp
-    val CloseIconSize = 16.dp
     val HorizontalPadding = 29.dp
     val MediaHeight = 257.dp
     val MediaCornerRadius = 8.dp

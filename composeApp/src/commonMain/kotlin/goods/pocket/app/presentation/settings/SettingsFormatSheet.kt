@@ -13,23 +13,20 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
+import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_cancel
 import goodspocket.composeapp.generated.resources.action_retry
 import goodspocket.composeapp.generated.resources.action_save
 import goodspocket.composeapp.generated.resources.settings_currency_help
@@ -38,7 +35,6 @@ import goodspocket.composeapp.generated.resources.settings_date_format_title
 import goodspocket.composeapp.generated.resources.settings_save_failed
 import goodspocket.composeapp.generated.resources.settings_saving
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsFormatSheet(
     editor: SettingsFormatEditor,
@@ -48,12 +44,19 @@ internal fun SettingsFormatSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
-            confirmValueChange = { !command.isRunning },
-        ),
+        canDismiss = !command.isRunning,
+        dragHandle = {
+            SheetDismissHeader(
+                title = tr(
+                    when (editor.format) {
+                        SettingsFormat.CURRENCY -> Res.string.settings_currency_title
+                        SettingsFormat.DATE -> Res.string.settings_date_format_title
+                    },
+                ),
+            )
+        },
         containerColor = Color.White,
         contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
@@ -62,15 +65,6 @@ internal fun SettingsFormatSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = tr(
-                    when (editor.format) {
-                        SettingsFormat.CURRENCY -> Res.string.settings_currency_title
-                        SettingsFormat.DATE -> Res.string.settings_date_format_title
-                    },
-                ),
-                style = MaterialTheme.typography.titleLarge,
-            )
             if (editor.format == SettingsFormat.CURRENCY) {
                 Text(
                     text = tr(Res.string.settings_currency_help),
@@ -115,13 +109,6 @@ internal fun SettingsFormatSheet(
                         },
                     ),
                 )
-            }
-            TextButton(
-                onClick = onDismiss,
-                enabled = !command.isRunning,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text(tr(Res.string.action_cancel))
             }
         }
     }
