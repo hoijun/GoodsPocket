@@ -28,3 +28,10 @@ docs/superpowers/
 /docs/validation/GoodsPocket-Full-QA.html
 /docs/validation/GoodsPocket-Full-Visual-QA.html
 /docs/validation/GoodsPocket-QA-2026-11-29.html
+
+# Development documents are maintained locally
+*.md
+*.MD
+/.agents/
+/docs/
+/design/prompts/
