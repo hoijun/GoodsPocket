@@ -2,4 +2,6 @@
     <string name="event_link_none">No linked goods</string>
     <string name="event_link_unavailable">Linked goods unavailable</string>
     <string name="event_location_or_store">Location / store</string>
+    <string name="event_link_empty">No goods to link</string>
+    <string name="event_link_empty_hint">Add goods to your collection to link them here.</string>
 </resources>

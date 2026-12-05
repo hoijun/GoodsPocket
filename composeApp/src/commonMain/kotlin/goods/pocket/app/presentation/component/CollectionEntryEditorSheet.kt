@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -160,18 +162,19 @@ fun CollectionEntryEditorSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     EditorLabel(tr(Res.string.field_status))
                     Row(
-                        Modifier.fillMaxWidth().border(
-                            1.dp,
-                            EditorOutline,
-                            RoundedCornerShape(8.dp),
-                        )
+                        Modifier.fillMaxWidth().heightIn(min = 42.dp)
+                            .height(IntrinsicSize.Min).border(
+                                1.dp,
+                                EditorOutline,
+                                RoundedCornerShape(8.dp),
+                            )
                             .padding(2.dp).selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         editableCollectionStatuses(entry.status).forEach { status ->
                             val selected = draft.status == status
                             Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
                                     .background(if (selected) EditorOrange else Color.Transparent)
                                     .selectable(
                                         selected,
@@ -195,6 +198,9 @@ fun CollectionEntryEditorSheet(
                                     },
                                     fontSize = 14.sp,
                                     lineHeight = 18.sp,
+                                    style = TextStyle(
+                                        platformStyle = formPlatformTextStyle(),
+                                    ),
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (selected) Color.White else EditorMuted,
                                 )
@@ -318,11 +324,7 @@ internal fun EditorField(
             onValueChange = onValueChange,
             enabled = enabled,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            modifier = Modifier.fillMaxWidth().heightIn(min = if (multiline) 54.dp else 34.dp)
-                .border(1.dp, outlineColor, RoundedCornerShape(8.dp))
-                .semantics {
-                    contentDescription = label
-                }.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             singleLine = !multiline,
             textStyle = TextStyle(
                 color = EditorInk,
@@ -330,18 +332,28 @@ internal fun EditorField(
                 lineHeight = 18.sp,
                 letterSpacing = 0.sp,
                 fontWeight = FontWeight.Medium,
+                platformStyle = formPlatformTextStyle(),
             ),
             cursorBrush = SolidColor(EditorOrange),
             decorationBox = { inner ->
-                Box {
+                Box(
+                    modifier = Modifier.fillMaxWidth().heightIn(
+                        min = if (multiline) 64.dp else 42.dp,
+                    ).border(1.dp, outlineColor, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
+                ) {
                     if (value.isEmpty()) {
                         Text(
                             label,
                             Modifier.clearAndSetSemantics {
                             },
                             color = EditorMuted.copy(alpha = 0.7f),
-                            fontSize = 14.sp,
+                            fontSize = inputFontSize,
                             lineHeight = 18.sp,
+                            style = TextStyle(
+                                platformStyle = formPlatformTextStyle(),
+                            ),
                         )
                     }
                     inner()

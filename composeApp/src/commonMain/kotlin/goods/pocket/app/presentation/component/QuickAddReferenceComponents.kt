@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -132,8 +134,8 @@ internal fun QuickAddSegments(
 ) {
     Row(
         modifier.fillMaxWidth().heightIn(
-            min = if (outlined) 39.dp else 41.dp,
-        ).clip(RoundedCornerShape(if (outlined) 8.dp else 10.dp))
+            min = if (outlined) 42.dp else 41.dp,
+        ).height(IntrinsicSize.Min).clip(RoundedCornerShape(if (outlined) 8.dp else 10.dp))
             .background(if (outlined) Color.Transparent else Color(0xFFF3F0EE))
             .then(
                 if (outlined) {
@@ -166,7 +168,8 @@ internal fun QuickAddSegments(
         labels.forEachIndexed { index, label ->
             val selected = selectedIndex == index
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(if (outlined) 6.dp else 8.dp))
+                Modifier.weight(1f).fillMaxHeight()
+                    .clip(RoundedCornerShape(if (outlined) 6.dp else 8.dp))
                     .background(if (selected) QuickAddOrange else Color.Transparent)
                     .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = {
                         onSelected(index)
@@ -179,6 +182,9 @@ internal fun QuickAddSegments(
                     fontSize = 14.sp,
                     lineHeight = 17.sp,
                     fontWeight = FontWeight.SemiBold,
+                    style = TextStyle(
+                        platformStyle = formPlatformTextStyle(),
+                    ),
                     color = when {
                         selected -> Color.White
                         outlined -> QuickAddMuted
@@ -205,19 +211,23 @@ internal fun QuickAddField(
         onValueChange = onValueChange,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight)
-            .border(1.dp, Color(0xFFD7D6D8), RoundedCornerShape(8.dp))
-            .semantics { contentDescription = label }.padding(horizontal = 13.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         singleLine = !multiline,
         textStyle = TextStyle(
             color = QuickAddInk,
             fontSize = 15.sp,
             lineHeight = 20.sp,
             letterSpacing = 0.sp,
+            platformStyle = formPlatformTextStyle(),
         ),
         cursorBrush = SolidColor(QuickAddOrange),
         decorationBox = { inner ->
-            Box {
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = minHeight)
+                    .border(1.dp, Color(0xFFD7D6D8), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,
+            ) {
                 if (value.isEmpty()) {
                     Text(
                         label,
@@ -226,6 +236,9 @@ internal fun QuickAddField(
                         fontSize = 15.sp,
                         lineHeight = 20.sp,
                         fontWeight = FontWeight.Medium,
+                        style = TextStyle(
+                            platformStyle = formPlatformTextStyle(),
+                        ),
                     )
                 }
                 inner()

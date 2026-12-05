@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -174,17 +177,18 @@ fun EventEditorSheet(
                         fontWeight = FontWeight.Medium,
                     )
                     Row(
-                        Modifier.fillMaxWidth().border(
-                            1.dp,
-                            Color(0xFFE4E2E4),
-                            RoundedCornerShape(8.dp),
-                        )
+                        Modifier.fillMaxWidth().heightIn(min = 42.dp)
+                            .height(IntrinsicSize.Min).border(
+                                1.dp,
+                                Color(0xFFE4E2E4),
+                                RoundedCornerShape(8.dp),
+                            )
                             .padding(2.dp).selectableGroup(),
                     ) {
                         EventType.entries.forEachIndexed { index, type ->
                             val selected = draft.eventType == type
                             Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(6.dp))
+                                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
                                     .background(
                                         if (selected) EventEditorOrange else Color.Transparent,
                                     )
@@ -207,6 +211,9 @@ fun EventEditorSheet(
                                     },
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
+                                    style = TextStyle(
+                                        platformStyle = formPlatformTextStyle(),
+                                    ),
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (selected) Color.White else EventEditorMuted,
                                 )
