@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -25,6 +26,7 @@ import goods.pocket.app.presentation.home.HomeRoute
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.my.MyRoute
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.navigation.RootExitBackHandler
 import goods.pocket.app.presentation.settings.SettingsRoute
 import goods.pocket.app.presentation.state.ActiveDetail
 import goods.pocket.app.presentation.state.CollectionSegment
@@ -47,6 +49,15 @@ fun GoodsPocketApp(session: PresentationSession) {
         preferences.currencyCode,
         preferences.dateFormat,
     ) {
+        key(shell.destination) {
+            RootExitBackHandler(
+                enabled = shell.destination != AppDestination.Settings &&
+                    !shell.isQuickAddOpen &&
+                    shell.detail == null &&
+                    shell.editor == null &&
+                    shell.pendingDelete == null,
+            )
+        }
         val chrome = goodsPocketChromeFor(shell.destination)
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,

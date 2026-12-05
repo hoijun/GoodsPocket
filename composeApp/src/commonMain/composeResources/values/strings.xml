@@ -176,4 +176,5 @@
     <string name="settings_currency_title">통화 선택</string>
     <string name="settings_date_format_title">날짜 형식 선택</string>
     <string name="settings_currency_help">새 항목과 합계에 사용할 통화입니다. 기존 항목의 통화는 유지되며 환율 변환은 하지 않습니다. 금액은 소수점 없이 입력합니다.</string>
+    <string name="back_again_to_exit">뒤로가기를 한 번 더 누르면 앱이 종료돼요</string>
 </resources>

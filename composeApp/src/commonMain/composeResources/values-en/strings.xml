@@ -176,4 +176,5 @@
     <string name="settings_currency_title">Choose currency</string>
     <string name="settings_date_format_title">Choose date format</string>
     <string name="settings_currency_help">Used for new entries and totals. Existing entries keep their currency; amounts are not converted. Enter whole currency units without decimals.</string>
+    <string name="back_again_to_exit">Press Back again to exit</string>
 </resources>
