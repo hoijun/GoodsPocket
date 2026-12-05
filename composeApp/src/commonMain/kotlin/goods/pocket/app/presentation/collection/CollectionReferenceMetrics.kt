@@ -5,9 +5,7 @@ import androidx.compose.ui.unit.sp
 
 internal object CollectionReferenceMetrics {
     val ScreenHorizontalPadding = 16.dp
-    val TitleTopPadding = 24.dp
-    val TitleLineHeight = 22.sp
-    val TitleToSegmentSpacing = 18.dp
+    val HeaderToSegmentSpacing = 8.dp
     val SegmentHeight = 38.dp
     val SegmentInnerPadding = 3.dp
     val SelectionPaintHorizontalInset = 1.5.dp
@@ -37,7 +35,6 @@ internal object CollectionReferenceMetrics {
     val SummaryValueFontSize = 16.sp
     val SummaryValueLineHeight = 19.sp
     val CardShadowElevation = 0.5.dp
-    val TitleFontSize = 18.sp
     val GoodsNameFontSize = 11.sp
     val GoodsMetadataFontSize = 9.sp
     val ControlRadius = 9.dp

@@ -5,10 +5,7 @@ import androidx.compose.ui.unit.sp
 
 internal object MyReferenceMetrics {
     val ScreenHorizontalPadding = 15.dp
-    val PageTitleTopPadding = 27.dp
-    val PageTitleFontSize = 18.sp
-    val PageTitleLineHeight = 22.sp
-    val TitleToProfileSpacing = 13.dp
+    val HeaderToProfileSpacing = 6.dp
     val ProfileCardHeight = 120.dp
     val ProfileCardRadius = 10.dp
     val ProfileHorizontalPadding = 15.dp

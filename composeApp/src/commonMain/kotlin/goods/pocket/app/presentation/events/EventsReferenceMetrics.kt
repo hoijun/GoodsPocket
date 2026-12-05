@@ -6,10 +6,7 @@ import androidx.compose.ui.unit.sp
 internal object EventsReferenceMetrics {
     val ScreenHorizontalPadding = 19.dp
     val FilterEndPadding = 10.dp
-    val PageTitleTopPadding = 29.dp
-    val PageTitleFontSize = 18.sp
-    val PageTitleLineHeight = 22.sp
-    val TitleToOverviewSpacing = 31.dp
+    val HeaderToOverviewSpacing = 26.dp
     val MonthFontSize = 14.sp
     val MonthLineHeight = 18.sp
     val OverviewTitleFontSize = 20.sp

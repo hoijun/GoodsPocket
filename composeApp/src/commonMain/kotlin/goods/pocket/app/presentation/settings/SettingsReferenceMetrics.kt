@@ -5,10 +5,6 @@ import androidx.compose.ui.unit.sp
 
 internal object SettingsReferenceMetrics {
     val ScreenHorizontalPadding = 16.dp
-    val PageTitleLineHeight = 22.sp
-    val HeaderHeight = 22.dp
-    val BackTouchSize = 48.dp
-    val BackIconSize = 20.dp
     val HeaderToFirstSectionSpacing = 31.dp
     val SectionTitleHorizontalPadding = 21.dp
     val SectionTitleLineHeight = 19.sp
@@ -33,7 +29,6 @@ internal object SettingsReferenceMetrics {
     val FormatIconToTextSpacing = 17.dp
     val DividerInset = 11.dp
     val CardShadowElevation = 0.5.dp
-    val PageTitleFontSize = 18.sp
     val SectionTitleFontSize = 14.sp
     val RowTextFontSize = 12.sp
     val RowTextLineHeight = 17.sp

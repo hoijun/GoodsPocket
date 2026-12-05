@@ -33,11 +33,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.presentation.component.ScreenPageHeader
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
@@ -63,17 +63,8 @@ internal fun CollectionHeader(
             .background(Color(GoodsPocketVisualTokens.BACKGROUND))
             .padding(horizontal = CollectionReferenceMetrics.ScreenHorizontalPadding),
     ) {
-        Spacer(modifier = Modifier.height(CollectionReferenceMetrics.TitleTopPadding))
-        Text(
-            text = title,
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(GoodsPocketVisualTokens.INK),
-            fontSize = CollectionReferenceMetrics.TitleFontSize,
-            lineHeight = CollectionReferenceMetrics.TitleLineHeight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(CollectionReferenceMetrics.TitleToSegmentSpacing))
+        ScreenPageHeader(title = title)
+        Spacer(modifier = Modifier.height(CollectionReferenceMetrics.HeaderToSegmentSpacing))
         CollectionSegmentedControl(
             options = segments,
             selectedIndex = selectedSegmentIndex,

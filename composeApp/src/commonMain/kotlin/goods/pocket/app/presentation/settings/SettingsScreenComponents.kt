@@ -34,51 +34,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import goods.pocket.app.presentation.component.ScreenPageHeader
 
 @Composable
 internal fun SettingsPageHeader(title: String, backLabel: String, onBack: () -> Unit) {
-    val headerHeight = if (LocalDensity.current.fontScale > 1f) {
-        Modifier.heightIn(min = SettingsReferenceMetrics.HeaderHeight)
-    } else {
-        Modifier.height(SettingsReferenceMetrics.HeaderHeight)
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(headerHeight),
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset(y = (-2).dp),
-            color = SettingsReferenceColors.Ink,
-            fontSize = SettingsReferenceMetrics.PageTitleFontSize,
-            lineHeight = SettingsReferenceMetrics.PageTitleLineHeight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Box(Modifier.matchParentSize()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = 3.dp, y = (-3).dp)
-                    .size(SettingsReferenceMetrics.BackTouchSize)
-                    .semantics { contentDescription = backLabel }
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                SettingsLineIcon(
-                    kind = SettingsLineIconKind.Back,
-                    color = SettingsReferenceColors.Ink,
-                    modifier = Modifier.size(SettingsReferenceMetrics.BackIconSize),
-                )
-            }
-        }
-    }
+    ScreenPageHeader(title = title, backLabel = backLabel, onBack = onBack)
 }
 
 @Composable

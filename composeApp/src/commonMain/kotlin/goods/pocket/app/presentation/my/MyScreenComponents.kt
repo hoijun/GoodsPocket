@@ -32,10 +32,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import goods.pocket.app.presentation.component.ScreenPageHeader
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
@@ -67,17 +67,8 @@ internal data class MyManagementItem(
 @Composable
 internal fun MyPageHeader(title: String) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.height(MyReferenceMetrics.PageTitleTopPadding))
-        Text(
-            text = title,
-            modifier = Modifier.fillMaxWidth(),
-            color = MyColors.Ink,
-            fontSize = MyReferenceMetrics.PageTitleFontSize,
-            lineHeight = MyReferenceMetrics.PageTitleLineHeight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(MyReferenceMetrics.TitleToProfileSpacing))
+        ScreenPageHeader(title = title)
+        Spacer(modifier = Modifier.height(MyReferenceMetrics.HeaderToProfileSpacing))
     }
 }
 

@@ -42,22 +42,16 @@ class ImageLockedMetricsContractTest {
     @Test
     fun `collection owned reference metrics keep the approved grid geometry`() {
         assertEquals(16.dp, CollectionReferenceMetrics.ScreenHorizontalPadding)
-        assertEquals(18.dp, CollectionReferenceMetrics.TitleToSegmentSpacing)
+        assertEquals(8.dp, CollectionReferenceMetrics.HeaderToSegmentSpacing)
         assertEquals(38.dp, CollectionReferenceMetrics.SegmentHeight)
         assertEquals(39.dp, CollectionReferenceMetrics.SearchHeight)
         assertEquals(17.dp, CollectionReferenceMetrics.SearchToCountSpacing)
-        assertEquals(
-            35.dp,
-            CollectionReferenceMetrics.TitleToSegmentSpacing +
-                CollectionReferenceMetrics.SearchToCountSpacing,
-        )
         assertEquals(10.dp, CollectionReferenceMetrics.GridSpacing)
         assertEquals(201.dp, CollectionReferenceMetrics.GridTop)
         assertEquals(222.dp, CollectionReferenceMetrics.GoodsCardHeight)
         assertEquals(135.dp, CollectionReferenceMetrics.GoodsMediaHeight)
         assertEquals(66.dp, CollectionReferenceMetrics.SummaryHeight)
         assertEquals(0.5.dp, CollectionReferenceMetrics.CardShadowElevation)
-        assertEquals(18.sp, CollectionReferenceMetrics.TitleFontSize)
         assertEquals(11.sp, CollectionReferenceMetrics.GoodsNameFontSize)
         assertEquals(9.sp, CollectionReferenceMetrics.GoodsMetadataFontSize)
     }
@@ -77,7 +71,6 @@ class ImageLockedMetricsContractTest {
         assertEquals(132.dp, EventsReferenceMetrics.TimelineCardHeight)
         assertEquals(66.dp, EventsReferenceMetrics.TimelineRowHeight)
         assertEquals(0.5.dp, EventsReferenceMetrics.CardShadowElevation)
-        assertEquals(18.sp, EventsReferenceMetrics.PageTitleFontSize)
         assertEquals(20.sp, EventsReferenceMetrics.OverviewTitleFontSize)
         assertEquals(20.sp, EventsReferenceMetrics.FeaturedTitleFontSize)
     }
@@ -85,8 +78,7 @@ class ImageLockedMetricsContractTest {
     @Test
     fun `my reference metrics keep the approved profile and summary geometry`() {
         assertEquals(15.dp, MyReferenceMetrics.ScreenHorizontalPadding)
-        assertEquals(27.dp, MyReferenceMetrics.PageTitleTopPadding)
-        assertEquals(13.dp, MyReferenceMetrics.TitleToProfileSpacing)
+        assertEquals(6.dp, MyReferenceMetrics.HeaderToProfileSpacing)
         assertEquals(120.dp, MyReferenceMetrics.ProfileCardHeight)
         assertEquals(76.dp, MyReferenceMetrics.AvatarSize)
         assertEquals(29.dp, MyReferenceMetrics.ProfileToSummaryTitleSpacing)
@@ -98,7 +90,6 @@ class ImageLockedMetricsContractTest {
         assertEquals(70.dp, MyReferenceMetrics.ManagementRowHeight)
         assertEquals(210.dp, MyReferenceMetrics.ManagementCardHeight)
         assertEquals(0.5.dp, MyReferenceMetrics.CardShadowElevation)
-        assertEquals(18.sp, MyReferenceMetrics.PageTitleFontSize)
         assertEquals(15.sp, MyReferenceMetrics.SectionTitleFontSize)
         assertEquals(18.sp, MyReferenceMetrics.ProfileNameFontSize)
         assertEquals(20.sp, MyReferenceMetrics.SummaryValueFontSize)
@@ -120,7 +111,6 @@ class ImageLockedMetricsContractTest {
         assertEquals(17.dp, SettingsReferenceMetrics.FormatIconToTextSpacing)
         assertEquals(21.dp, SettingsReferenceMetrics.SectionTitleHorizontalPadding)
         assertEquals(0.5.dp, SettingsReferenceMetrics.CardShadowElevation)
-        assertEquals(18.sp, SettingsReferenceMetrics.PageTitleFontSize)
         assertEquals(14.sp, SettingsReferenceMetrics.SectionTitleFontSize)
         assertEquals(14.sp, SettingsReferenceMetrics.LanguageLabelFontSize)
         assertEquals(12.sp, SettingsReferenceMetrics.RowTextFontSize)

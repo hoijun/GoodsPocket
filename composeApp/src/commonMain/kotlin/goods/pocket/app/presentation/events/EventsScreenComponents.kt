@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.component.MascotEmptyState
+import goods.pocket.app.presentation.component.ScreenPageHeader
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedLabel
@@ -47,17 +48,8 @@ internal fun EventsHeader(
     onFilterSelected: (Int) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.height(EventsReferenceMetrics.PageTitleTopPadding))
-        Text(
-            text = pageTitle,
-            modifier = Modifier.fillMaxWidth(),
-            color = EventsColors.Ink,
-            fontSize = EventsReferenceMetrics.PageTitleFontSize,
-            lineHeight = EventsReferenceMetrics.PageTitleLineHeight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(EventsReferenceMetrics.TitleToOverviewSpacing))
+        ScreenPageHeader(title = pageTitle)
+        Spacer(modifier = Modifier.height(EventsReferenceMetrics.HeaderToOverviewSpacing))
         EventsOverview(
             monthLabel = monthLabel,
             overviewTitle = overviewTitle,
