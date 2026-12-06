@@ -205,7 +205,7 @@ class ReceiptPurchaseStoreSqlTest {
                 GoodsPocketDatabase.Schema.migrate(driver, 1, 2)
                 driver.execute(null, "PRAGMA user_version = 2", 0)
 
-                assertEquals(2L, GoodsPocketDatabase.Schema.version)
+                assertEquals(3L, GoodsPocketDatabase.Schema.version)
                 assertEquals(
                     expected.sortedBy {
                         it.id

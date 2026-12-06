@@ -1,0 +1,4 @@
+CREATE TABLE app_tutorial (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    has_seen_intro INTEGER NOT NULL CHECK (has_seen_intro IN (0, 1))
+);

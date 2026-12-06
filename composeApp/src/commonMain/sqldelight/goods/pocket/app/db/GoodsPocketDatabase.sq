@@ -52,6 +52,11 @@ CREATE TABLE app_preference (
     language_code TEXT NOT NULL
 );
 
+CREATE TABLE app_tutorial (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    has_seen_intro INTEGER NOT NULL CHECK (has_seen_intro IN (0, 1))
+);
+
 selectEntries:
 SELECT * FROM collection_entry WHERE canceled_at IS NULL;
 
@@ -124,3 +129,9 @@ SELECT * FROM app_preference WHERE id = 1;
 
 upsertPreferences:
 INSERT OR REPLACE INTO app_preference VALUES (1, ?, ?, ?);
+
+selectIntroSeen:
+SELECT has_seen_intro FROM app_tutorial WHERE id = 1;
+
+markIntroSeen:
+INSERT OR REPLACE INTO app_tutorial VALUES (1, 1);
