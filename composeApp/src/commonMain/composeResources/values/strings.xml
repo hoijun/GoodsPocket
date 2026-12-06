@@ -168,6 +168,7 @@
     <string name="feedback_received">수령을 완료했어요</string>
     <string name="settings_app">앱</string>
     <string name="settings_app_version">앱 버전</string>
+    <string name="tutorial_replay">사용 방법 다시 보기</string>
     <string name="settings_licenses">오픈소스 라이선스</string>
     <string name="settings_licenses_loading">라이선스를 불러오는 중이에요</string>
     <string name="settings_licenses_failed">라이선스를 불러오지 못했어요</string>
@@ -177,4 +178,26 @@
     <string name="settings_date_format_title">날짜 형식 선택</string>
     <string name="settings_currency_help">새 항목과 합계에 사용할 통화입니다. 기존 항목의 통화는 유지되며 환율 변환은 하지 않습니다. 금액은 소수점 없이 입력합니다.</string>
     <string name="back_again_to_exit">뒤로가기를 한 번 더 누르면 앱이 종료돼요</string>
+    <string name="tutorial_progress">%1$d / %2$d</string>
+    <string name="tutorial_skip">건너뛰기</string>
+    <string name="tutorial_start">시작하기</string>
+    <string name="tutorial_open_add_title">첫 굿즈를 기록해 볼까요?</string>
+    <string name="tutorial_open_add_body">보유·예약 현황은 홈에서 확인해요.\n아래 ＋ 버튼을 눌러 추가 방법을 살펴보세요.</string>
+    <string name="tutorial_reserved_title">예약 굿즈도 기록할 수 있어요</string>
+    <string name="tutorial_reserved_body">예약을 선택하면 판매처와\n발매 예정일을 기록할 수 있어요.</string>
+    <string name="tutorial_close_add_title">지금은 저장하지 않아도 괜찮아요</string>
+    <string name="tutorial_close_add_body">이름·가격·날짜·메모 등을 기록할 수 있어요.\n닫기 버튼을 눌러 컬렉션을 둘러볼까요?</string>
+    <string name="tutorial_collection_title">내 굿즈는 컬렉션에서 관리해요</string>
+    <string name="tutorial_collection_body">보유한 굿즈와 예약한 굿즈를\n컬렉션에서 나누어 확인할 수 있어요.</string>
+    <string name="tutorial_filter_title">예약한 굿즈만 모아보세요</string>
+    <string name="tutorial_filter_body">예약중을 눌러 예약한 굿즈를 확인해요.\n수령한 뒤에는 보유로 옮길 수 있어요.</string>
+    <string name="tutorial_events_title">중요한 일정도 놓치지 마세요</string>
+    <string name="tutorial_events_body">이벤트에서 다가오는 일정을 확인해요.\n관련 굿즈도 함께 연결할 수 있어요.</string>
+    <string name="tutorial_finish_title">이제 기록할 준비가 됐어요</string>
+    <string name="tutorial_finish_body">내 굿즈와 일정을 하나씩 기록해 보세요.\n설정에서 이 안내를 다시 볼 수 있어요.</string>
+    <string name="tutorial_load_failed">안내 기록을 불러오지 못했어요</string>
+    <string name="tutorial_save_failed">안내 기록을 저장하지 못했어요</string>
+    <string name="tutorial_retry">다시 시도</string>
+    <string name="tutorial_continue">이번에는 안내 없이 사용</string>
+    <string name="tutorial_continue_save">기록하지 않고 계속 사용</string>
 </resources>

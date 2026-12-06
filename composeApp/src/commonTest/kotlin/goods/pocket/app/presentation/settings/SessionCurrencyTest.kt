@@ -52,6 +52,7 @@ class SessionCurrencyTest {
             MarkPreorderReceivedUseCase(repository, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(backgroundScope)
         try {
             runCurrent()

@@ -168,6 +168,7 @@
     <string name="feedback_received">Marked as received</string>
     <string name="settings_app">App</string>
     <string name="settings_app_version">App version</string>
+    <string name="tutorial_replay">Replay tutorial</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="settings_licenses_loading">Loading licenses</string>
     <string name="settings_licenses_failed">Could not load licenses</string>
@@ -177,4 +178,26 @@
     <string name="settings_date_format_title">Choose date format</string>
     <string name="settings_currency_help">Used for new entries and totals. Existing entries keep their currency; amounts are not converted. Enter whole currency units without decimals.</string>
     <string name="back_again_to_exit">Press Back again to exit</string>
+    <string name="tutorial_progress">%1$d / %2$d</string>
+    <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_start">Get started</string>
+    <string name="tutorial_open_add_title">Record your first collectible</string>
+    <string name="tutorial_open_add_body">Check owned and reserved totals on Home.\nTap ＋ below to explore adding a record.</string>
+    <string name="tutorial_reserved_title">Keep track of reservations too</string>
+    <string name="tutorial_reserved_body">Choose Reserved to record the store\nand expected release date.</string>
+    <string name="tutorial_close_add_title">No need to save anything yet</string>
+    <string name="tutorial_close_add_body">Record a name, price, dates, and notes here.\nTap Close to explore your collection.</string>
+    <string name="tutorial_collection_title">Manage your goods in Collection</string>
+    <string name="tutorial_collection_body">Find the goods you own and\nthe reservations you are waiting for.</string>
+    <string name="tutorial_filter_title">See just your reserved goods</string>
+    <string name="tutorial_filter_body">Tap Reserved to see your reservations.\nMove them to Owned after receiving them.</string>
+    <string name="tutorial_events_title">Keep important dates in sight</string>
+    <string name="tutorial_events_body">Check upcoming dates in Events.\nYou can also link related goods.</string>
+    <string name="tutorial_finish_title">Ready to start your journal</string>
+    <string name="tutorial_finish_body">Start recording your goods and events.\nReplay this guide anytime in Settings.</string>
+    <string name="tutorial_load_failed">Could not load the guide history</string>
+    <string name="tutorial_save_failed">Could not save the guide history</string>
+    <string name="tutorial_retry">Retry</string>
+    <string name="tutorial_continue">Use the app without the guide this time</string>
+    <string name="tutorial_continue_save">Continue without saving the guide history</string>
 </resources>

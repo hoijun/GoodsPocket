@@ -30,6 +30,10 @@ import goods.pocket.app.presentation.navigation.RootExitBackHandler
 import goods.pocket.app.presentation.settings.SettingsRoute
 import goods.pocket.app.presentation.state.ActiveDetail
 import goods.pocket.app.presentation.state.CollectionSegment
+import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
+import goods.pocket.app.presentation.tutorial.TutorialRoute
+import goods.pocket.app.presentation.tutorial.TutorialStep
+import goods.pocket.app.presentation.tutorial.tutorialSemantics
 
 @Composable
 fun GoodsPocketApp(session: PresentationSession) {
@@ -49,69 +53,106 @@ fun GoodsPocketApp(session: PresentationSession) {
         preferences.currencyCode,
         preferences.dateFormat,
     ) {
-        key(shell.destination) {
-            RootExitBackHandler(
-                enabled = shell.destination != AppDestination.Settings &&
-                    !shell.isQuickAddOpen &&
-                    shell.detail == null &&
-                    shell.editor == null &&
-                    shell.pendingDelete == null,
-            )
-        }
-        val chrome = goodsPocketChromeFor(shell.destination)
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                if (chrome.showBottomBar) {
-                    GoodsPocketImageLockedBottomBar(
-                        selectedPrimaryDestination = shell.primaryDestination,
-                        onSelectDestination = { destination ->
-                            session.date.refresh()
-                            session.collection.command.cancel()
-                            session.events.command.cancel()
-                            if (destination ==
-                                AppDestination.Collection
+        TutorialRoute(session) {
+            val tutorial = LocalTutorialInteraction.current
+            key(shell.destination) {
+                RootExitBackHandler(
+                    enabled = tutorial?.state?.isActive != true &&
+                        shell.destination != AppDestination.Settings &&
+                        !shell.isQuickAddOpen &&
+                        shell.detail == null &&
+                        shell.editor == null &&
+                        shell.pendingDelete == null,
+                )
+            }
+            val chrome = goodsPocketChromeFor(shell.destination)
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets.safeDrawing,
+                bottomBar = {
+                    if (chrome.showBottomBar) {
+                        GoodsPocketImageLockedBottomBar(
+                            selectedPrimaryDestination = shell.primaryDestination,
+                            onSelectDestination = { destination ->
+                                session.date.refresh()
+                                session.collection.command.cancel()
+                                session.events.command.cancel()
+                                if (destination ==
+                                    AppDestination.Collection
+                                ) {
+                                    session.collection.resetFilters()
+                                }
+                                if (destination ==
+                                    AppDestination.Events
+                                ) {
+                                    session.events.updateType(null)
+                                }
+                                session.shell.navigate(destination)
+                                when (destination) {
+                                    AppDestination.Collection -> session.tutorial.onActionCompleted(
+                                        TutorialStep.OpenCollection,
+                                    )
+                                    AppDestination.Events -> session.tutorial.onActionCompleted(
+                                        TutorialStep.OpenEvents,
+                                    )
+                                    else -> Unit
+                                }
+                            },
+                            onQuickAdd = {
+                                session.collection.beginCreate()
+                                session.events.beginCreate()
+                                session.shell.openQuickAdd()
+                                if (session.shell.state.value.isQuickAddOpen) {
+                                    session.tutorial.onActionCompleted(TutorialStep.OpenQuickAdd)
+                                }
+                            },
+                        )
+                    }
+                },
+            ) { innerPadding ->
+                Box(
+                    Modifier.fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                        .then(
+                            if (tutorial?.state?.step ==
+                                TutorialStep.ChooseReservedFilter
                             ) {
-                                session.collection.resetFilters()
-                            }
-                            if (destination ==
-                                AppDestination.Events
-                            ) {
-                                session.events.updateType(null)
-                            }
-                            session.shell.navigate(destination)
-                        },
-                        onQuickAdd = {
-                            session.collection.beginCreate()
-                            session.events.beginCreate()
-                            session.shell.openQuickAdd()
-                        },
-                    )
-                }
-            },
-        ) { innerPadding ->
-            Box(
-                Modifier.fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
-            ) {
-                when (shell.destination) {
-                    AppDestination.Home -> HomeRoute(session.home) { session.handleHomeAction(it) }
-                    AppDestination.Collection -> CollectionRoute(session.collection) {
-                        session.shell.showDetail(ActiveDetail.CollectionEntryDetail(it))
+                                Modifier
+                            } else {
+                                Modifier.tutorialSemantics()
+                            },
+                        ),
+                ) {
+                    when (shell.destination) {
+                        AppDestination.Home -> HomeRoute(session.home) {
+                            session.handleHomeAction(it)
+                        }
+                        AppDestination.Collection -> CollectionRoute(session.collection) {
+                            session.shell.showDetail(ActiveDetail.CollectionEntryDetail(it))
+                        }
+                        AppDestination.Events -> EventsRoute(session.events) {
+                            session.shell.showDetail(ActiveDetail.EventDetail(it))
+                        }
+                        AppDestination.My -> MyRoute(session.my) {
+                            session.shell.navigate(AppDestination.Settings)
+                        }
+                        AppDestination.Settings -> SettingsRoute(
+                            session.settings,
+                            session.shell::back,
+                            onReplayTutorial = {
+                                if (session.tutorial.startAgain()) {
+                                    session.shell.navigate(
+                                        AppDestination.Home,
+                                    )
+                                }
+                            },
+                        )
                     }
-                    AppDestination.Events -> EventsRoute(session.events) {
-                        session.shell.showDetail(ActiveDetail.EventDetail(it))
-                    }
-                    AppDestination.My -> MyRoute(session.my) {
-                        session.shell.navigate(AppDestination.Settings)
-                    }
-                    AppDestination.Settings -> SettingsRoute(session.settings, session.shell::back)
                 }
             }
+            GoodsPocketOverlays(session)
         }
-        GoodsPocketOverlays(session)
     }
 }
 

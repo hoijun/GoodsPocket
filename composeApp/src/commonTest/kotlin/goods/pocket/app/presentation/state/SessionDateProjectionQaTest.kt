@@ -162,6 +162,7 @@ private class DateProjectionFixture(initialDate: String, val dates: List<String>
             MarkPreorderReceivedUseCase(collections, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(scope)
     }
 }

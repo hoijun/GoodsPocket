@@ -224,6 +224,7 @@ private class CrossFeatureFixture {
             MarkPreorderReceivedUseCase(collections, crossFeatureClock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(scope)
     }
 }

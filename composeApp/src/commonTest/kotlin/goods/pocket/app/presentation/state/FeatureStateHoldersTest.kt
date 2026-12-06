@@ -430,6 +430,7 @@ class FeatureStateHoldersTest {
             MarkPreorderReceivedUseCase(repository, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(backgroundScope)
         runCurrent()
         val before = collections
@@ -457,6 +458,7 @@ class FeatureStateHoldersTest {
             MarkPreorderReceivedUseCase(entries, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(backgroundScope)
         val legacy =
             Event(

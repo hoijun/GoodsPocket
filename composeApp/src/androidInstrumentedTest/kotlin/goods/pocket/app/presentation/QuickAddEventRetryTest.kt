@@ -97,6 +97,7 @@ class QuickAddEventRetryTest {
             MarkPreorderReceivedUseCase(entries, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }

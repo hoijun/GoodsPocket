@@ -59,6 +59,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.presentation.i18n.tr
+import goods.pocket.app.presentation.tutorial.TutorialTarget
+import goods.pocket.app.presentation.tutorial.tutorialAllows
+import goods.pocket.app.presentation.tutorial.tutorialSemantics
+import goods.pocket.app.presentation.tutorial.tutorialTarget
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_close
 import goodspocket.composeapp.generated.resources.ic_close
@@ -179,14 +183,18 @@ internal fun SheetDismissHandle(
 }
 
 @Composable
-internal fun SheetDismissHeader(modifier: Modifier = Modifier, title: String? = null) {
+internal fun SheetDismissHeader(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    tutorialTarget: TutorialTarget? = null,
+) {
     val drag = LocalHandleDrag.current
     Box(
         modifier.fillMaxWidth().heightIn(min = if (title == null) 48.dp else 72.dp)
             .then(drag.modifier).testTag("sheet_header"),
     ) {
         CompositionLocalProvider(LocalHeaderOwnsDrag provides true) {
-            SheetDismissHandle(Modifier.align(Alignment.TopCenter))
+            SheetDismissHandle(Modifier.align(Alignment.TopCenter).tutorialSemantics())
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
@@ -196,7 +204,7 @@ internal fun SheetDismissHeader(modifier: Modifier = Modifier, title: String? = 
             if (title != null) {
                 Text(
                     text = title,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).tutorialSemantics(),
                     color = Color(0xFF202838),
                     fontSize = 22.sp,
                     lineHeight = 27.sp,
@@ -207,8 +215,10 @@ internal fun SheetDismissHeader(modifier: Modifier = Modifier, title: String? = 
             }
             IconButton(
                 onClick = drag.close,
-                enabled = drag.enabled,
-                modifier = Modifier.size(48.dp),
+                enabled = drag.enabled && tutorialAllows(tutorialTarget),
+                modifier = Modifier.size(48.dp)
+                    .then(tutorialTarget?.let { Modifier.tutorialTarget(it) } ?: Modifier)
+                    .tutorialSemantics(tutorialTarget),
             ) {
                 Icon(
                     painterResource(Res.drawable.ic_close),

@@ -103,6 +103,7 @@ internal fun GoodsPocketOverlays(session: PresentationSession) {
                 if (!commandState.isRunning) {
                     command.cancel()
                     session.shell.closeQuickAdd()
+                    session.tutorial.onQuickAddDismissed()
                 }
             },
             onSubmitCollectionEntry = { draft ->

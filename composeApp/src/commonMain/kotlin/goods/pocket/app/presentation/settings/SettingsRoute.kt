@@ -8,7 +8,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 @Composable
-fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
+fun SettingsRoute(
+    holder: SettingsStateHolder,
+    onBack: () -> Unit,
+    onReplayTutorial: () -> Unit = {},
+) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     val state by holder.state.collectAsState()
     SettingsSystemBackHandler {
@@ -27,6 +31,9 @@ fun SettingsRoute(holder: SettingsStateHolder, onBack: () -> Unit) {
         onRetryLoad = holder::retryLoad,
         onRetrySave = holder.command::retry,
         onBack = onBack,
+        onReplayTutorial = {
+            if (!holder.state.value.command.isRunning) onReplayTutorial()
+        },
     )
     state.formatEditor?.let { editor ->
         SettingsFormatSheet(

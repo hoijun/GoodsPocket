@@ -179,6 +179,7 @@ class HomeDetailRecoveryTest {
             MarkPreorderReceivedUseCase(repository, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }

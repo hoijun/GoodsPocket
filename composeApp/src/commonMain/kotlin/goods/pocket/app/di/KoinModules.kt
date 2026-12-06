@@ -11,6 +11,7 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.SettingsRepository
+import goods.pocket.app.domain.tutorial.TutorialRepository
 import goods.pocket.app.presentation.PresentationSessionFactory
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Module
@@ -37,6 +38,7 @@ class GoodsPocketPresentationModule {
         receive: MarkPreorderReceivedUseCase,
         dashboard: GetDashboardSummaryUseCase,
         activities: GetRecentActivitiesUseCase,
+        tutorial: TutorialRepository,
     ): PresentationSessionFactory = PresentationSessionFactory(
         collectionRepository,
         eventRepository,
@@ -46,5 +48,6 @@ class GoodsPocketPresentationModule {
         receive,
         dashboard,
         activities,
+        tutorial,
     )
 }

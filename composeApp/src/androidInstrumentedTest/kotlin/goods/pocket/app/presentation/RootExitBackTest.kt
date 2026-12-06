@@ -8,9 +8,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import goods.pocket.app.MainActivity
+import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.repository.SqlTutorialRepository
+import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.presentation.navigation.AppDestination
 import kotlin.test.assertEquals
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -23,10 +29,25 @@ class RootExitBackTest {
 
     @Before
     fun launchIsolatedApp() {
-        check(
-            InstrumentationRegistry.getInstrumentation().targetContext.packageName ==
-                "goods.pocket.app.qa",
-        )
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.packageName == "goods.pocket.app.qa")
+        runBlocking {
+            val store = GoodsPocketStore(
+                driverProvider = {
+                    AndroidSqliteDriver(
+                        schema = GoodsPocketDatabase.Schema,
+                        context = context,
+                        name = "GoodsPocket-v2.db",
+                    )
+                },
+                dispatcher = Dispatchers.IO,
+            )
+            try {
+                SqlTutorialRepository(store).markIntroSeen()
+            } finally {
+                store.close().await()
+            }
+        }
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
     }

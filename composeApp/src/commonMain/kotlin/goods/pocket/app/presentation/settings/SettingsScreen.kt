@@ -36,6 +36,7 @@ fun SettingsScreen(
     onRetryLoad: () -> Unit,
     onRetrySave: () -> Unit,
     onEditFormat: (SettingsFormat) -> Unit = {},
+    onReplayTutorial: () -> Unit = {},
 ) {
     val koreanCode = AppLanguage.KOREAN.code
     val englishCode = AppLanguage.ENGLISH.code
@@ -125,7 +126,12 @@ fun SettingsScreen(
             )
         }
         item {
-            SettingsAppCard(appVersion = appVersion, onOpenLicenses = onOpenLicenses)
+            SettingsAppCard(
+                appVersion = appVersion,
+                onOpenLicenses = onOpenLicenses,
+                isReplayEnabled = !state.command.isRunning,
+                onReplayTutorial = onReplayTutorial,
+            )
         }
     }
 }

@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.sp
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.tutorial.TutorialTarget
+import goods.pocket.app.presentation.tutorial.tutorialAllows
+import goods.pocket.app.presentation.tutorial.tutorialSemantics
+import goods.pocket.app.presentation.tutorial.tutorialTarget
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.ic_calendar
 import goodspocket.composeapp.generated.resources.ic_cube
@@ -113,10 +117,12 @@ fun GoodsPocketCenteredQuickAddButton(onClick: () -> Unit, modifier: Modifier = 
     val description = tr(Res.string.quick_add_title)
     Surface(
         onClick = onClick,
+        enabled = tutorialAllows(TutorialTarget.QuickAdd),
         modifier = modifier
             .semantics { contentDescription = description }
             .offset(x = (-1).dp)
-            .size(ImageLockedNavigationMetrics.QuickAddDiameter),
+            .size(ImageLockedNavigationMetrics.QuickAddDiameter)
+            .tutorialTarget(TutorialTarget.QuickAdd).tutorialSemantics(TutorialTarget.QuickAdd),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -141,13 +147,21 @@ private fun RowScope.GoodsPocketImageLockedBottomBarItem(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val target = when (destination) {
+        AppDestination.Collection -> TutorialTarget.CollectionTab
+        AppDestination.Events -> TutorialTarget.EventsTab
+        else -> null
+    }
 
     Column(
         modifier = Modifier
             .weight(1f)
             .offset(x = destination.referenceBottomNavOffset())
+            .then(target?.let { Modifier.tutorialTarget(it) } ?: Modifier)
+            .tutorialSemantics(target)
             .selectable(
                 selected = selected,
+                enabled = tutorialAllows(target),
                 onClick = onClick,
                 role = Role.Tab,
                 interactionSource = interactionSource,

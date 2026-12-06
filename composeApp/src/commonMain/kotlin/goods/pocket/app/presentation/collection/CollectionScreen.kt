@@ -33,6 +33,7 @@ import goods.pocket.app.presentation.i18n.localizedCategory
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CollectionSegment
+import goods.pocket.app.presentation.tutorial.tutorialSemantics
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.collection_empty
 import goodspocket.composeapp.generated.resources.collection_empty_search
@@ -85,7 +86,7 @@ fun CollectionScreen(
     ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier
+            modifier = Modifier.tutorialSemantics()
                 .fillMaxSize()
                 .padding(horizontal = CollectionReferenceMetrics.ScreenHorizontalPadding)
                 .padding(
@@ -185,7 +186,7 @@ fun CollectionScreen(
                 amountLabel = tr(Res.string.collection_metric_monthly_spend),
                 amountValue = formatCurrency(summary.totalPurchaseAmount, summaryCurrencyCode),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomCenter).tutorialSemantics()
                     .padding(
                         horizontal = CollectionReferenceMetrics.ScreenHorizontalPadding,
                         vertical = CollectionReferenceMetrics.SummaryBottomPadding,

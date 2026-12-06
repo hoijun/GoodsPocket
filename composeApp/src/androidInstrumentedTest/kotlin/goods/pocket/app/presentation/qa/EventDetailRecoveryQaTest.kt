@@ -217,6 +217,7 @@ private class EventReadRecoveryFixture(
             MarkPreorderReceivedUseCase(entries, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
         ).create(scope)
     }
 

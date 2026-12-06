@@ -22,10 +22,16 @@ import goodspocket.composeapp.generated.resources.ic_chevron
 import goodspocket.composeapp.generated.resources.settings_app_version
 import goodspocket.composeapp.generated.resources.settings_licenses
 import goodspocket.composeapp.generated.resources.settings_version_unknown
+import goodspocket.composeapp.generated.resources.tutorial_replay
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-internal fun SettingsAppCard(appVersion: String?, onOpenLicenses: () -> Unit) {
+internal fun SettingsAppCard(
+    appVersion: String?,
+    onOpenLicenses: () -> Unit,
+    isReplayEnabled: Boolean,
+    onReplayTutorial: () -> Unit,
+) {
     SettingsReferenceSurface(modifier = Modifier) {
         Column {
             Row(
@@ -52,26 +58,43 @@ internal fun SettingsAppCard(appVersion: String?, onOpenLicenses: () -> Unit) {
                 modifier = Modifier.padding(horizontal = SettingsReferenceMetrics.DividerInset),
                 color = SettingsReferenceColors.Outline,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onOpenLicenses)
-                    .heightIn(min = SettingsReferenceMetrics.FormatRowHeight)
-                    .padding(horizontal = 19.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = tr(Res.string.settings_licenses),
-                    modifier = Modifier.weight(1f),
-                    fontSize = SettingsReferenceMetrics.LanguageLabelFontSize,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Icon(
-                    painter = painterResource(Res.drawable.ic_chevron),
-                    contentDescription = null,
-                    tint = SettingsReferenceColors.Muted,
-                    modifier = Modifier.padding(start = 16.dp).size(16.dp),
-                )
-            }
+            SettingsAppActionRow(
+                label = tr(Res.string.tutorial_replay),
+                isEnabled = isReplayEnabled,
+                onClick = onReplayTutorial,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = SettingsReferenceMetrics.DividerInset),
+                color = SettingsReferenceColors.Outline,
+            )
+            SettingsAppActionRow(
+                label = tr(Res.string.settings_licenses),
+                onClick = onOpenLicenses,
+            )
         }
+    }
+}
+
+@Composable
+private fun SettingsAppActionRow(label: String, isEnabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = SettingsReferenceMetrics.FormatRowHeight)
+            .padding(horizontal = 19.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            fontSize = SettingsReferenceMetrics.LanguageLabelFontSize,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Icon(
+            painter = painterResource(Res.drawable.ic_chevron),
+            contentDescription = null,
+            tint = SettingsReferenceColors.Muted,
+            modifier = Modifier.padding(start = 16.dp).size(16.dp),
+        )
     }
 }

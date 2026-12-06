@@ -8,6 +8,7 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.SettingsRepository
+import goods.pocket.app.domain.tutorial.TutorialRepository
 import goods.pocket.app.presentation.collection.CollectionStateHolder
 import goods.pocket.app.presentation.events.EventsStateHolder
 import goods.pocket.app.presentation.home.HomeStateHolder
@@ -15,6 +16,7 @@ import goods.pocket.app.presentation.my.MyStateHolder
 import goods.pocket.app.presentation.navigation.ShellStateHolder
 import goods.pocket.app.presentation.settings.SettingsStateHolder
 import goods.pocket.app.presentation.state.SessionDate
+import goods.pocket.app.presentation.tutorial.TutorialStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +34,7 @@ class PresentationSessionFactory(
     private val receive: MarkPreorderReceivedUseCase,
     private val dashboard: GetDashboardSummaryUseCase,
     private val activities: GetRecentActivitiesUseCase,
+    private val tutorial: TutorialRepository,
 ) {
     fun create(parentScope: CoroutineScope): PresentationSession {
         val scope = CoroutineScope(
@@ -55,6 +58,7 @@ class PresentationSessionFactory(
             ),
             events = EventsStateHolder(events, clock, ids, scope, date.date),
             settings = settingsHolder,
+            tutorial = TutorialStateHolder(tutorial, scope),
             home = HomeStateHolder(
                 collection,
                 events,
@@ -84,6 +88,7 @@ class PresentationSession internal constructor(
     val collection: CollectionStateHolder,
     val events: EventsStateHolder,
     val settings: SettingsStateHolder,
+    val tutorial: TutorialStateHolder,
     val home: HomeStateHolder,
     val my: MyStateHolder,
 ) {

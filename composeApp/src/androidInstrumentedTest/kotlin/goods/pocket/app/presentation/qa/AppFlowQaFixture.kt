@@ -6,6 +6,7 @@ import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
+import goods.pocket.app.data.repository.SqlTutorialRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
@@ -14,6 +15,7 @@ import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
+import goods.pocket.app.domain.tutorial.TutorialRepository
 import goods.pocket.app.presentation.PresentationSession
 import goods.pocket.app.presentation.PresentationSessionFactory
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +25,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 
 /** Each journey has a new unnamed database; the installed application's storage is never opened. */
-internal class AppFlowQaFixture(context: Context) {
+internal class AppFlowQaFixture(
+    context: Context,
+    hasSeenTutorial: Boolean = true,
+    tutorialHistory: TutorialRepository? = null,
+) {
     private val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, context, name = null)
     private val store = GoodsPocketStore({ driver }, Dispatchers.IO)
     private val storedEntries = SqlCollectionRepository(store)
@@ -46,6 +52,7 @@ internal class AppFlowQaFixture(context: Context) {
     }
     val events = SqlEventRepository(store)
     val settings = SqlSettingsRepository(store)
+    val tutorial = SqlTutorialRepository(store)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val clock = object : AppClock {
         override fun currentDate() = TODAY
@@ -58,7 +65,10 @@ internal class AppFlowQaFixture(context: Context) {
     val session: PresentationSession
 
     init {
-        runBlocking { settings.updateAppPreferences(AppPreference(languageCode = "en")) }
+        runBlocking {
+            settings.updateAppPreferences(AppPreference(languageCode = "en"))
+            if (hasSeenTutorial) tutorial.markIntroSeen()
+        }
         session = PresentationSessionFactory(
             entries,
             events,
@@ -68,6 +78,7 @@ internal class AppFlowQaFixture(context: Context) {
             MarkPreorderReceivedUseCase(entries, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
+            tutorial = tutorialHistory ?: tutorial,
         ).create(scope)
     }
 

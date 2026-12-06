@@ -40,6 +40,10 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.component.ScreenPageHeader
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
+import goods.pocket.app.presentation.tutorial.TutorialTarget
+import goods.pocket.app.presentation.tutorial.tutorialAllows
+import goods.pocket.app.presentation.tutorial.tutorialSemantics
+import goods.pocket.app.presentation.tutorial.tutorialTarget
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.collection_search_label
 import goodspocket.composeapp.generated.resources.ic_search
@@ -63,7 +67,7 @@ internal fun CollectionHeader(
             .background(Color(GoodsPocketVisualTokens.BACKGROUND))
             .padding(horizontal = CollectionReferenceMetrics.ScreenHorizontalPadding),
     ) {
-        ScreenPageHeader(title = title)
+        ScreenPageHeader(title = title, modifier = Modifier.tutorialSemantics())
         Spacer(modifier = Modifier.height(CollectionReferenceMetrics.HeaderToSegmentSpacing))
         CollectionSegmentedControl(
             options = segments,
@@ -80,6 +84,7 @@ internal fun CollectionHeader(
             Spacer(modifier = Modifier.height(CollectionReferenceMetrics.SearchToCountSpacing))
             Text(
                 text = resultCount,
+                modifier = Modifier.tutorialSemantics(),
                 color = Color(GoodsPocketVisualTokens.INK),
                 fontSize = CollectionReferenceMetrics.ResultCountFontSize,
                 lineHeight = CollectionReferenceMetrics.ResultCountLineHeight,
@@ -111,12 +116,16 @@ private fun CollectionSegmentedControl(
         ) {
             options.forEachIndexed { index, option ->
                 val selected = selectedIndex == index
+                val target = if (index == 1) TutorialTarget.CollectionReserved else null
                 val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .then(target?.let { Modifier.tutorialTarget(it) } ?: Modifier)
+                        .tutorialSemantics(target)
                         .selectable(
+                            enabled = tutorialAllows(target),
                             selected = selected,
                             onClick = { onSelectedIndexChange(index) },
                             role = Role.Tab,
@@ -174,7 +183,11 @@ private fun CollectionSearchField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+            modifier = Modifier.fillMaxSize().tutorialSemantics().semantics {
+                contentDescription =
+                    label
+            },
+            enabled = tutorialAllows(),
             singleLine = true,
             textStyle = TextStyle(
                 color = Color(GoodsPocketVisualTokens.INK),

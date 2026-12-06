@@ -23,6 +23,9 @@ import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.state.CommandState
 import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
+import goods.pocket.app.presentation.tutorial.TutorialStep
+import goods.pocket.app.presentation.tutorial.tutorialAllows
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.collection_link_input
 import goodspocket.composeapp.generated.resources.collection_order_date_input
@@ -67,6 +70,8 @@ fun QuickAddSheet(
         mutableStateOf(CollectionDraft(purchaseDate = initialDate, orderDate = initialDate))
     }
     var event by rememberSaveable(stateSaver = EventDraftSaver) { mutableStateOf(EventDraft()) }
+    val tutorial = LocalTutorialInteraction.current
+    val formEditable = tutorialAllows()
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY
     val isEditable = !commandState.isRunning
     val canSubmit = isEditable &&
@@ -76,7 +81,7 @@ fun QuickAddSheet(
             event.canSubmit
         }
     val submit: () -> Unit = {
-        if (canSubmit) {
+        if (canSubmit && formEditable) {
             if (isCollection) {
                 onSubmitCollectionEntry(entry)
             } else {
@@ -87,7 +92,10 @@ fun QuickAddSheet(
     QuickAddReferenceSheet(
         fieldSpacing = if (isCollection) 10.dp else 9.dp,
         canSubmit = canSubmit,
-        canDismiss = isEditable,
+        canDismiss =
+        isEditable &&
+            tutorial?.state?.isSaving != true &&
+            tutorial?.state?.hasSaveFailure != true,
         onDismiss = onDismiss,
         onSubmit = submit,
     ) {
@@ -144,9 +152,15 @@ fun QuickAddSheet(
                         CollectionEntryStatus.PLANNED_CLEANUP.localizedLabel(),
                     ),
                     statuses.indexOf(entry.status),
-                    { entry = entry.copy(status = statuses[it]) },
+                    {
+                        entry = entry.copy(status = statuses[it])
+                        if (entry.status == CollectionEntryStatus.RESERVED) {
+                            tutorial?.onActionCompleted?.invoke(TutorialStep.ChooseReserved)
+                        }
+                    },
                     outlined = true,
                     enabled = isEditable,
+                    reservedTutorialIndex = statuses.indexOf(CollectionEntryStatus.RESERVED),
                 )
             }
             QuickAddField(entry.seriesName, tr(Res.string.field_series), {

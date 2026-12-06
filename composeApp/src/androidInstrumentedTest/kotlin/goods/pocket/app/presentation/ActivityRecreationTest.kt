@@ -29,6 +29,7 @@ import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
+import goods.pocket.app.data.repository.SqlTutorialRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
@@ -72,6 +73,7 @@ class ActivityRecreationTest {
         entries = SqlCollectionRepository(store)
         events = SqlEventRepository(store)
         settings = SqlSettingsRepository(store)
+        SqlTutorialRepository(store).markIntroSeen()
         originalPreferences = settings.getAppPreferences()
         originalEntryIds = entries.getAllEntries().map { it.id }.toSet()
         originalEventIds = events.getEvents().map { it.id }.toSet()
