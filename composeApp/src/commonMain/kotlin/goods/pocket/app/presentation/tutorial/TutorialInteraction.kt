@@ -4,11 +4,19 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntSize
 
 class TutorialInteraction(
     val state: TutorialUiState,
@@ -38,8 +46,15 @@ fun Modifier.tutorialBringIntoView(target: TutorialTarget): Modifier = composed 
     val interaction = LocalTutorialInteraction.current
     val requester = remember { BringIntoViewRequester() }
     val active = interaction?.state?.step?.target == target
-    LaunchedEffect(active) {
-        if (active) requester.bringIntoView()
+    val windowSize = LocalWindowInfo.current.containerSize
+    val halo = with(LocalDensity.current) { TutorialHighlightPadding.toPx() }
+    var targetSize by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(active, windowSize, targetSize) {
+        if (active && targetSize != IntSize.Zero) {
+            requester.bringIntoView(
+                Rect(-halo, -halo, targetSize.width + halo, targetSize.height + halo),
+            )
+        }
     }
-    bringIntoViewRequester(requester)
+    bringIntoViewRequester(requester).onSizeChanged { targetSize = it }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +68,7 @@ import goodspocket.composeapp.generated.resources.tutorial_start
 import kotlin.math.roundToInt
 
 internal val TutorialScrim: Color = Color.Black.copy(alpha = 0.58f)
+internal val TutorialHighlightPadding: Dp = 3.dp
 
 private val TutorialSurface = Color(0xFFFFFCF8)
 private val TutorialInk = Color(0xFF202838)
@@ -103,7 +105,7 @@ fun TutorialOverlay(
         if (target != null && (bounds == null || bounds.isEmpty)) return@BoxWithConstraints
         val margin = with(density) { 22.dp.toPx() }
         val gap = with(density) { 26.dp.toPx() }
-        val haloPadding = with(density) { 3.dp.toPx() }
+        val haloPadding = with(density) { TutorialHighlightPadding.toPx() }
         val hole = bounds?.inflate(haloPadding)
         val desiredHeight = cardSize.height.takeIf { it > 0f } ?: with(density) { 136.dp.toPx() }
         val aboveSpace = hole?.let { (it.top - gap - margin).coerceAtLeast(0f) } ?: height
@@ -163,7 +165,7 @@ fun TutorialOverlay(
                     topLeft = ring.topLeft,
                     size = ring.size,
                     cornerRadius = CornerRadius(radius),
-                    style = Stroke(with(density) { 6.dp.toPx() }),
+                    style = Stroke(haloPadding * 2f),
                 )
             }
             if (hole != null && cardSize.height > 0f) {
