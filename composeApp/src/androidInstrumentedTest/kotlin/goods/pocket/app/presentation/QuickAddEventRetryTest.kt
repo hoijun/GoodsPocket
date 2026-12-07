@@ -2,6 +2,7 @@ package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
@@ -12,11 +13,14 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -37,6 +41,7 @@ import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +125,16 @@ class QuickAddEventRetryTest {
             date.performTextReplacement("2026-09-21")
             dateError.assertDoesNotExist()
             val delivery = compose.onNode(hasText("배송") and tabRole)
-            delivery.performScrollTo().performClick()
+            val body = compose.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
+            val range =
+                body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, range.maxValue()) }
+            val footer = compose.onNodeWithTag(
+                "sheet_form_footer",
+            ).fetchSemanticsNode().boundsInRoot
+            assertTrue(delivery.fetchSemanticsNode().boundsInRoot.bottom <= footer.top)
+            delivery.performClick().assertIsSelected()
+            assertEquals(0, attempts.size)
             save.assertIsEnabled().performClick()
             save.assertIsNotEnabled().performTouchInput { click() }
             if (!editBeforeRetry) {

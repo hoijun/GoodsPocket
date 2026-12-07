@@ -2,7 +2,11 @@ package goods.pocket.app.presentation
 
 import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -11,10 +15,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
@@ -36,6 +43,7 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.settings.AppPreference
+import goods.pocket.app.presentation.state.QuickAddTarget
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
@@ -207,10 +215,29 @@ class ActivityRecreationTest {
         compose.onNode(hasText("Events") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithContentDescription("Event name").performTextInput(EVENT_QUICK_NAME)
         compose.onNodeWithContentDescription("Target date").performTextInput("2030-04-05")
-        compose.onNodeWithText("Delivery").performClick()
+        val body = compose.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and hasAnyAncestor(isDialog()),
+        )
+        val scrollRange =
+            body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        body.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, scrollRange.maxValue()) }
+        val delivery = compose.onNodeWithText("Delivery")
+        val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode().boundsInRoot
+        assertTrue(delivery.fetchSemanticsNode().boundsInRoot.bottom <= footer.top)
+        delivery.performClick().assertIsSelected()
 
+        val owner = sessionOwner()
         checkNotNull(scenario).recreate()
 
+        assertSame(owner, sessionOwner())
+        assertTrue(owner.session.shell.state.value.isQuickAddOpen)
+        assertEquals(QuickAddTarget.EVENT, owner.session.shell.state.value.quickAddTarget)
+        assertEquals("en", owner.session.settings.state.value.preferences.languageCode)
+        // Activity resume does not imply that the separate modal window has registered its fields.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Event name")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Event name").assertTextEquals(EVENT_QUICK_NAME)
         compose.onNodeWithContentDescription("Target date").assertTextEquals("2030-04-05")
         compose.onNodeWithText("Save").performClick()
