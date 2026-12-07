@@ -4,22 +4,26 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.qa.AppFlowQaFixture
+import goods.pocket.app.presentation.state.CollectionSegment
 import goods.pocket.app.presentation.tutorial.TutorialStep
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -98,7 +102,74 @@ class TutorialAccessibilityTest {
     }
 
     @Test
-    fun largeTextKeepsTheActualQuickAddReservedAndCloseTargetsReachable() {
+    fun accessibilityActionsCompleteEveryStepWithoutExposingOtherControls() {
+        showApp()
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithContentDescription(
+            "Quick Add",
+        ).performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+        }
+        waitForStep(TutorialStep.ChooseReserved)
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Reserved").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        waitForStep(TutorialStep.CloseQuickAdd)
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithContentDescription(
+            "Close",
+        ).performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+        }
+        waitForStep(TutorialStep.OpenCollection)
+
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Events").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Quick Add").assertDoesNotExist()
+        compose.onNodeWithText("Collection").performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+        }
+        waitForStep(TutorialStep.ChooseReservedFilter)
+
+        assertOnlyGuideControlsAreActionable()
+        compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        compose.onNodeWithContentDescription("Search collection").assertDoesNotExist()
+        compose.onNodeWithText("Owned").assertDoesNotExist()
+        compose.onNodeWithText("Events").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(AppDestination.Collection, fixture.session.shell.state.value.destination)
+        }
+        compose.onNodeWithText("Reserved").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        waitForStep(TutorialStep.OpenEvents)
+
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Reserved").assertDoesNotExist()
+        compose.onNodeWithText("Collection").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(CollectionSegment.RESERVED, fixture.session.collection.state.value.segment)
+        }
+        compose.onNodeWithText("Events").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        waitForStep(TutorialStep.Finish)
+
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Events").assertDoesNotExist()
+        compose.onNodeWithText("Collection").assertDoesNotExist()
+        compose.onNodeWithText("My").assertDoesNotExist()
+        compose.onNodeWithContentDescription("GoodsPocket").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Quick Add").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(AppDestination.Events, fixture.session.shell.state.value.destination)
+        }
+        compose.onNodeWithTag(
+            "tutorial_finish",
+        ).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+        }
+        waitForGuideToFinish()
+        compose.onNodeWithContentDescription("GoodsPocket").assertIsDisplayed()
+    }
+
+    @Test
+    fun largeTextKeepsEveryActualTargetAndTheFinishButtonReachable() {
         showApp(fontScale = 1.5f)
 
         compose.onNodeWithContentDescription("Quick Add")
@@ -111,9 +182,38 @@ class TutorialAccessibilityTest {
             .assertIsDisplayed().performTouchInput { click(center) }
         waitForStep(TutorialStep.OpenCollection)
 
-        compose.onNodeWithText("Collection").assertIsDisplayed()
-        compose.onNodeWithTag("tutorial_skip").assertIsDisplayed()
         compose.runOnIdle { assertFalse(fixture.session.shell.state.value.isQuickAddOpen) }
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Collection")
+            .assertIsDisplayed().performTouchInput { click(center) }
+        waitForStep(TutorialStep.ChooseReservedFilter)
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Reserved")
+            .assertIsDisplayed().performTouchInput { click(center) }
+        waitForStep(TutorialStep.OpenEvents)
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithText("Events")
+            .assertIsDisplayed().performTouchInput { click(center) }
+        waitForStep(TutorialStep.Finish)
+        assertOnlyGuideControlsAreActionable()
+        compose.onNodeWithTag("tutorial_finish")
+            .assertIsDisplayed().performTouchInput { click(center) }
+        waitForGuideToFinish()
+        compose.onNodeWithContentDescription("GoodsPocket").assertIsDisplayed()
+    }
+
+    private fun assertOnlyGuideControlsAreActionable() {
+        compose.onNodeWithTag("tutorial_skip").assertIsDisplayed()
+        compose.onAllNodes(hasClickAction()).assertCountEquals(2)
+    }
+
+    private fun waitForGuideToFinish() {
+        compose.waitUntil(5_000) {
+            !fixture.session.tutorial.state.value.isActive &&
+                fixture.session.shell.state.value.destination == AppDestination.Home &&
+                compose.onAllNodesWithTag("tutorial_card").fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
     }
 
     private fun showApp(fontScale: Float = 1f) {

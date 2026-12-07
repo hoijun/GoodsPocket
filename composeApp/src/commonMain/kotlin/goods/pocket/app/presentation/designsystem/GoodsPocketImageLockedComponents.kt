@@ -119,10 +119,11 @@ fun GoodsPocketCenteredQuickAddButton(onClick: () -> Unit, modifier: Modifier = 
         onClick = onClick,
         enabled = tutorialAllows(TutorialTarget.QuickAdd),
         modifier = modifier
+            .tutorialSemantics(TutorialTarget.QuickAdd)
             .semantics { contentDescription = description }
             .offset(x = (-1).dp)
             .size(ImageLockedNavigationMetrics.QuickAddDiameter)
-            .tutorialTarget(TutorialTarget.QuickAdd).tutorialSemantics(TutorialTarget.QuickAdd),
+            .tutorialTarget(TutorialTarget.QuickAdd),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
