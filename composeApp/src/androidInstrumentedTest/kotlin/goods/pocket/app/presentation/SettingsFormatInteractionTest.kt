@@ -15,7 +15,7 @@ import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.settings.SettingsRoute
-import goods.pocket.app.presentation.settings.SettingsStateHolder
+import goods.pocket.app.presentation.settings.SettingsViewModel
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +39,7 @@ class SettingsFormatInteractionTest {
 
     @Test
     fun currencyAndDateSelectionsRequireSaveAndCancellationLeavesStoredValue() {
-        val holder = SettingsStateHolder(repository, scope)
+        val holder = SettingsViewModel(repository, scope)
         compose.setContent {
             GoodsPocketTheme {
                 ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {

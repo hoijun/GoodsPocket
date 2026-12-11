@@ -1,0 +1,11 @@
+package goods.pocket.app.presentation.my
+
+data class MyPageUiModel(
+    val displayName: String = "",
+    val syncStatusLabel: String = "",
+    val ownedItemCount: Int = 0,
+    val activePreorderCount: Int = 0,
+    val monthlySpend: Long? = 0,
+    val upcomingEventCount: Int = 0,
+    val currencyCode: String = "KRW",
+)

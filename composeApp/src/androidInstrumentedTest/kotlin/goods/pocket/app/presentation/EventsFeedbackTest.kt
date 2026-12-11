@@ -25,7 +25,7 @@ import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.events.EventsRoute
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.events.EventsViewModel
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
@@ -118,7 +118,7 @@ class EventsFeedbackTest {
             override fun currentDate() = "2026-04-01"
             override fun currentTimestamp() = "2026-04-01T00:00:00Z"
         }
-        val holder = EventsStateHolder(
+        val holder = EventsViewModel(
             repository,
             clock,
             object : IdGenerator {

@@ -31,7 +31,13 @@ import goodspocket.composeapp.generated.resources.my_utility_sync_backup_subtitl
 import goodspocket.composeapp.generated.resources.nav_my
 
 @Composable
-fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
+fun MyScreen(
+    state: MyUiState,
+    onRetry: () -> Unit,
+    notificationStatus: String? = null,
+    onOpenNotifications: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit,
+) {
     val myPage = state.profile
     val displayName = myPage.displayName.ifBlank { tr(Res.string.my_local_profile_label) }
     val syncStatus = myPage.syncStatusLabel.ifBlank { tr(Res.string.my_sync_not_connected) }
@@ -76,7 +82,7 @@ fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) 
             MyHubAction.NOTIFICATIONS -> MyManagementItem(
                 action = link.action,
                 title = tr(Res.string.my_utility_notifications),
-                subtitle = tr(Res.string.my_notifications_disabled),
+                subtitle = notificationStatus ?: tr(Res.string.my_notifications_disabled),
                 icon = MyReferenceIconKind.Bell,
             )
             MyHubAction.SETTINGS -> MyManagementItem(
@@ -135,6 +141,7 @@ fun MyScreen(state: MyUiState, onRetry: () -> Unit, onOpenSettings: () -> Unit) 
         item {
             MyManagementCard(
                 items = managementItems,
+                onOpenNotifications = onOpenNotifications,
                 onOpenSettings = onOpenSettings,
             )
         }

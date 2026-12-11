@@ -2,6 +2,7 @@ package goods.pocket.app.presentation.component
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import goods.pocket.app.presentation.collection.detail.CollectionDetailReferenceMetrics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

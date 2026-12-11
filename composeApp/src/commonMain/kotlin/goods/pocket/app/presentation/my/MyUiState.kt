@@ -1,6 +1,6 @@
 package goods.pocket.app.presentation.my
 
-import goods.pocket.app.presentation.state.MyPageUiModel
+import goods.pocket.app.presentation.my.MyPageUiModel
 
 data class MyUiState(
     val profile: MyPageUiModel = MyPageUiModel(),

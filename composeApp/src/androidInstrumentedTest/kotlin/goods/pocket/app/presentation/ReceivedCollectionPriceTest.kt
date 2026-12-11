@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performScrollTo
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
-import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
+import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import kotlin.math.abs

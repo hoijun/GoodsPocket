@@ -6,12 +6,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import goods.pocket.app.createPresentationSessionOwner
+import goods.pocket.app.AppGraphOwner
+import goods.pocket.app.createAppGraphOwner
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.LocalStorageFailure
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.di.GoodsPocketAppModule
-import goods.pocket.app.domain.repository.RepositoryFailure
-import goods.pocket.app.presentation.PresentationSessionViewModel
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.home.HomeViewModel
+import goods.pocket.app.presentation.settings.SettingsViewModel
+import goods.pocket.app.presentation.time.CurrentDateViewModel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -19,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +33,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.koin.core.KoinApplication
 import org.koin.core.error.ClosedScopeException
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.ksp.generated.module
@@ -46,7 +52,7 @@ class DriverLifecycleTest {
         store.close().join()
 
         assertEquals(0, created)
-        assertFailsWith<RepositoryFailure> { store.read { } }
+        assertFailsWith<LocalStorageFailure> { store.read { } }
         assertEquals(0, created)
     }
 
@@ -70,8 +76,8 @@ class DriverLifecycleTest {
         repeated.join()
 
         assertEquals(1, closes)
-        assertFailsWith<RepositoryFailure> { store.read { error("Read after close") } }
-        assertFailsWith<RepositoryFailure> { store.write { error("Write after close") } }
+        assertFailsWith<LocalStorageFailure> { store.read { error("Read after close") } }
+        assertFailsWith<LocalStorageFailure> { store.write { error("Write after close") } }
     }
 
     @Test
@@ -90,7 +96,7 @@ class DriverLifecycleTest {
             }
         }, StandardTestDispatcher(testScheduler))
 
-        assertFailsWith<RepositoryFailure> { store.read { } }
+        assertFailsWith<LocalStorageFailure> { store.read { } }
         assertEquals(1, closes.get())
         store.read { }
         store.close().join()
@@ -100,7 +106,7 @@ class DriverLifecycleTest {
     }
 
     @Test
-    fun `final session owner closes driver before dropping the generated graph`() = runTest {
+    fun `final graph owner closes driver before dropping the generated graph`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val native = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -119,19 +125,62 @@ class DriverLifecycleTest {
             }
         }, dispatcher)
         graph = koinApplication {
-            modules(GoodsPocketAppModule().module, module { single { store } })
+            modules(
+                GoodsPocketAppModule().module,
+                module {
+                    single { store }
+                    single<CoroutineDispatcher> { dispatcher }
+                    single<goods.pocket.app.domain.notification.NotificationGateway> {
+                        goods.pocket.app.testing.TestNotificationGateway()
+                    }
+                },
+            )
         }
         val owners = ViewModelStore()
         val factory = viewModelFactory {
-            initializer { createPresentationSessionOwner(graph) }
+            initializer { createAppGraphOwner(graph) }
         }
         try {
             val owner = ViewModelProvider.create(
                 owners,
                 factory,
-            )[PresentationSessionViewModel::class]
+            )[AppGraphOwner::class]
+            val settings = ViewModelProvider.create(
+                owner.viewModelStore,
+                viewModelFactory {
+                    initializer { owner.koin.get<SettingsViewModel>() }
+                },
+            )[SettingsViewModel::class]
+            val date = ViewModelProvider.create(
+                owner.viewModelStore,
+                viewModelFactory {
+                    initializer { owner.koin.get<CurrentDateViewModel>() }
+                },
+            )[CurrentDateViewModel::class]
+            val collection = ViewModelProvider.create(
+                owner.viewModelStore,
+                viewModelFactory {
+                    initializer {
+                        owner.koin.get<CollectionViewModel> { parametersOf(settings.currencyCode) }
+                    }
+                },
+            )[CollectionViewModel::class]
+            val home = ViewModelProvider.create(
+                owner.viewModelStore,
+                viewModelFactory {
+                    initializer {
+                        owner.koin.get<HomeViewModel> {
+                            parametersOf(date.date, settings.currencyCode)
+                        }
+                    }
+                },
+            )[HomeViewModel::class]
             runCurrent()
-            assertTrue(owner.session.collection.state.value.hasLoaded)
+            assertTrue(settings.state.value.hasLoaded)
+            assertTrue(collection.state.value.hasLoaded)
+            assertTrue(home.state.value.hasLoaded)
+            assertEquals(settings.currencyCode.value, home.state.value.summary.currencyCode)
+            assertEquals(date.date.value, home.state.value.currentDate)
             owners.clear()
             runCurrent()
             assertTrue(graphIsOpenAtDriverClose)

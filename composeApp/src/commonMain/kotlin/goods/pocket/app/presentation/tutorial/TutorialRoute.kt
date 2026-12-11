@@ -8,23 +8,40 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import goods.pocket.app.presentation.PresentationSession
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.home.HomeViewModel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.navigation.ShellViewModel
+import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
+import goods.pocket.app.presentation.tutorial.TutorialViewModel
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.tutorial_continue
 import goodspocket.composeapp.generated.resources.tutorial_load_failed
 import goodspocket.composeapp.generated.resources.tutorial_retry
 
 @Composable
-fun TutorialRoute(session: PresentationSession, content: @Composable () -> Unit) {
-    val state by session.tutorial.state.collectAsState()
-    val shell by session.shell.state.collectAsState()
-    val settings by session.settings.state.collectAsState()
-    val home by session.home.state.collectAsState()
+fun TutorialRoute(
+    tutorialViewModel: TutorialViewModel?,
+    shellViewModel: ShellViewModel,
+    preferencesViewModel: AppPreferencesViewModel,
+    homeViewModel: HomeViewModel,
+    collectionViewModel: CollectionViewModel,
+    eventsViewModel: EventsViewModel,
+    content: @Composable () -> Unit,
+) {
+    if (tutorialViewModel == null) {
+        content()
+        return
+    }
+    val state by tutorialViewModel.state.collectAsStateWithLifecycle()
+    val shell by shellViewModel.state.collectAsStateWithLifecycle()
+    val settings by preferencesViewModel.state.collectAsStateWithLifecycle()
+    val home by homeViewModel.state.collectAsStateWithLifecycle()
     val targets = rememberTutorialTargets()
     val plusReady = targets.bounds(TutorialTarget.QuickAdd) != null
     val ready = shell.destination == AppDestination.Home &&
@@ -36,31 +53,31 @@ fun TutorialRoute(session: PresentationSession, content: @Composable () -> Unit)
         home.hasLoaded &&
         plusReady
     LaunchedEffect(state.shouldAutoStart, ready) {
-        if (ready && state.shouldAutoStart) session.tutorial.startAutomatically()
+        if (ready && state.shouldAutoStart) tutorialViewModel.startAutomatically()
     }
     LaunchedEffect(state.shouldReturnHome) {
         if (state.shouldReturnHome) {
-            session.shell.closeQuickAdd()
-            session.collection.command.cancel()
-            session.events.command.cancel()
-            session.collection.resetFilters()
-            session.shell.navigate(AppDestination.Home)
-            session.tutorial.acknowledgeReturnHome()
+            shellViewModel.closeQuickAdd()
+            collectionViewModel.command.cancel()
+            eventsViewModel.command.cancel()
+            collectionViewModel.resetFilters()
+            shellViewModel.navigate(AppDestination.Home)
+            tutorialViewModel.acknowledgeReturnHome()
         }
     }
     val interaction = TutorialInteraction(
         state = state,
-        onActionCompleted = session.tutorial::onActionCompleted,
-        onSkip = session.tutorial::skip,
-        onFinish = session.tutorial::finish,
-        onRetrySave = session.tutorial::retrySave,
-        onContinue = session.tutorial::continueWithoutSaving,
+        onActionCompleted = tutorialViewModel::onActionCompleted,
+        onSkip = tutorialViewModel::skip,
+        onFinish = tutorialViewModel::finish,
+        onRetrySave = tutorialViewModel::retrySave,
+        onContinue = tutorialViewModel::continueWithoutSaving,
     )
     TutorialSystemBackHandler(state.isActive && !shell.isQuickAddOpen) {
         if (state.hasSaveFailure) {
-            session.tutorial.continueWithoutSaving()
+            tutorialViewModel.continueWithoutSaving()
         } else {
-            session.tutorial.skip()
+            tutorialViewModel.skip()
         }
     }
     CompositionLocalProvider(
@@ -73,15 +90,15 @@ fun TutorialRoute(session: PresentationSession, content: @Composable () -> Unit)
         }
         if (state.hasLoadFailure) {
             AlertDialog(
-                onDismissRequest = session.tutorial::continueWithoutSaving,
+                onDismissRequest = tutorialViewModel::continueWithoutSaving,
                 text = { Text(tr(Res.string.tutorial_load_failed)) },
                 confirmButton = {
-                    TextButton(onClick = session.tutorial::retryLoad) {
+                    TextButton(onClick = tutorialViewModel::retryLoad) {
                         Text(tr(Res.string.tutorial_retry))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = session.tutorial::continueWithoutSaving) {
+                    TextButton(onClick = tutorialViewModel::continueWithoutSaving) {
                         Text(tr(Res.string.tutorial_continue))
                     }
                 },

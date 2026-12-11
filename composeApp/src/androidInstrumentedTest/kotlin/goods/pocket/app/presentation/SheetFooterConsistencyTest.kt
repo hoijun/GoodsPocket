@@ -14,12 +14,12 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
-import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
-import goods.pocket.app.presentation.component.EventDetailSheet
-import goods.pocket.app.presentation.component.QuickAddSheet
+import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.detail.EventDetailSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.presentation.quickadd.QuickAddSheet
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule

@@ -2,7 +2,7 @@ package goods.pocket.app.presentation.events
 
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
-import goods.pocket.app.presentation.state.CommandState
+import goods.pocket.app.presentation.common.async.CommandState
 
 data class EventsUiState(
     val events: List<Event> = emptyList(),

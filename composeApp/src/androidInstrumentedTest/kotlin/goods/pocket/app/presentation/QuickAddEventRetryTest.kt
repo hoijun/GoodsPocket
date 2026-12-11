@@ -26,7 +26,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -70,8 +73,8 @@ class QuickAddEventRetryTest {
     private fun verifyRetry(editBeforeRetry: Boolean = false) {
         val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, compose.activity, name = null)
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-        val entries = SqlCollectionRepository(store)
-        val events = SqlEventRepository(store)
+        val entries = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+        val events = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
         val failFirstWrite = CompletableDeferred<Unit>()
         val attempts = mutableListOf<Event>()
         val repository = object : EventRepository by events {
@@ -93,16 +96,18 @@ class QuickAddEventRetryTest {
             override fun generate(prefix: String) = "$prefix-${++sequence}"
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        val session = PresentationSessionFactory(
+        val session = FeatureViewModelFixtureFactory(
             entries,
             repository,
-            SqlSettingsRepository(store),
+            SqlSettingsRepository(SettingsLocalDataSource(store)),
             clock,
             ids,
             MarkPreorderReceivedUseCase(entries, clock),
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
             tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
+            notificationPreferences = goods.pocket.app.testing.TestNotificationPreferences(),
+            notificationGateway = goods.pocket.app.testing.TestNotificationGateway(),
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }

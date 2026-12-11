@@ -14,10 +14,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import goods.pocket.app.presentation.component.QuickAddSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.presentation.quickadd.QuickAddSheet
 import kotlin.math.abs
 import kotlin.test.assertTrue
 import org.junit.Rule

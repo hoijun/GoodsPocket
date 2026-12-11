@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.Density
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.component.EditorField
-import goods.pocket.app.presentation.component.EventLinkedEntryPicker
-import goods.pocket.app.presentation.component.QuickAddField
-import goods.pocket.app.presentation.component.QuickAddSegments
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.editor.EventLinkedEntryPicker
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.quickadd.QuickAddField
+import goods.pocket.app.presentation.quickadd.QuickAddSegments
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -159,7 +159,7 @@ class HomeFeedbackTest {
                 error("Read-only fixture")
             override suspend fun deleteEvent(id: String): Unit = error("Read-only fixture")
         }
-        val holder = HomeStateHolder(
+        val holder = HomeViewModel(
             repository,
             events,
             clock,

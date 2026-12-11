@@ -12,10 +12,10 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.component.collectionEditorDraft
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -37,7 +37,7 @@ class PendingSavesTest {
         val repository = object : CollectionRepository by backing {
             override fun observeEntries(): Flow<List<CollectionEntry>> = reads.observe()
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -70,7 +70,7 @@ class PendingSavesTest {
         val first = event("first")
         val second = event("second")
         val repository = SaveEvents(listOf(first, second))
-        val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+        val holder = EventsViewModel(repository, clock, ids, backgroundScope)
         runCurrent()
         repository.reads.fail()
         runCurrent()
@@ -111,7 +111,7 @@ class PendingSavesTest {
                 return entry
             }
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -146,7 +146,7 @@ class PendingSavesTest {
         val repository = object : CollectionRepository by backing {
             override fun observeEntries(): Flow<List<CollectionEntry>> = reads.observe()
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -176,7 +176,7 @@ class PendingSavesTest {
         val first = event("first")
         val second = event("second")
         val repository = SaveEvents(listOf(first, second))
-        val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+        val holder = EventsViewModel(repository, clock, ids, backgroundScope)
         runCurrent()
         repository.reads.fail()
         runCurrent()
@@ -203,7 +203,7 @@ class PendingSavesTest {
         val repository = object : CollectionRepository by backing {
             override fun observeEntries(): Flow<List<CollectionEntry>> = reads.observe()
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -236,7 +236,7 @@ class PendingSavesTest {
         val first = event("first")
         val second = event("second")
         val repository = SaveEvents(listOf(first, second))
-        val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+        val holder = EventsViewModel(repository, clock, ids, backgroundScope)
         runCurrent()
         repository.reads.fail()
         runCurrent()

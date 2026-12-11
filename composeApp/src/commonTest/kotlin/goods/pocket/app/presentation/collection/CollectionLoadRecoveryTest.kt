@@ -9,7 +9,7 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.state.CollectionSegment
+import goods.pocket.app.presentation.collection.CollectionSegment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,7 +44,7 @@ class CollectionLoadRecoveryTest {
                 backing.saveEntry(entry)
             }
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -86,7 +86,7 @@ class CollectionLoadRecoveryTest {
             override fun observeEntries(): Flow<List<CollectionEntry>> =
                 updates.receiveAsFlow().map { it.getOrThrow() }
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,

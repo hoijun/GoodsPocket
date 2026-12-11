@@ -18,9 +18,9 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.qa.AppFlowQaFixture
-import goods.pocket.app.presentation.state.CollectionSegment
 import goods.pocket.app.presentation.tutorial.TutorialStep
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

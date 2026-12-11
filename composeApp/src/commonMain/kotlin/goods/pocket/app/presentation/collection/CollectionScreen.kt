@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.money.sumAmountsOrNull
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.component.MascotEmptyState
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.formatCurrency
@@ -32,7 +33,6 @@ import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedCategory
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
-import goods.pocket.app.presentation.state.CollectionSegment
 import goods.pocket.app.presentation.tutorial.tutorialSemantics
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.collection_empty

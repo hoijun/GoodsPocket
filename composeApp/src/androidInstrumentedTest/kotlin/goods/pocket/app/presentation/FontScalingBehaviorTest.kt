@@ -7,12 +7,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -24,17 +26,17 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
-import goods.pocket.app.presentation.component.CollectionDraft
-import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.component.EventEditorSheet
-import goods.pocket.app.presentation.component.QuickAddSheet
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.collection.editor.CollectionEntryEditorSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.editor.EventDraft
+import goods.pocket.app.presentation.events.editor.EventEditorSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.presentation.quickadd.QuickAddSheet
 import goods.pocket.app.presentation.settings.SettingsPageHeader
 import goods.pocket.app.presentation.settings.SettingsScreen
 import goods.pocket.app.presentation.settings.SettingsUiState
-import goods.pocket.app.presentation.state.QuickAddTarget
 import goods.pocket.app.testing.FontScaleTestActivity
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,8 +52,10 @@ class FontScalingBehaviorTest {
     @Test
     fun settingsRemainReadableAndInteractiveWithEnlargedFonts() {
         val scale = mutableStateOf(1f)
+        val headerTitle = mutableStateOf("Settings")
         val showCards = mutableStateOf(false)
         var headerHeight = 0
+        var defaultHeaderHeight = 0
         var density = 0f
         var backs = 0
         var requestedLanguage = ""
@@ -69,13 +73,19 @@ class FontScalingBehaviorTest {
                 )
             } else {
                 density = LocalDensity.current.density
-                Box(Modifier.onSizeChanged { headerHeight = it.height }) {
-                    SettingsPageHeader("Settings", "Back") { backs++ }
+                Box(
+                    Modifier.testTag("settings_header_host").onSizeChanged {
+                        headerHeight =
+                            it.height
+                    },
+                ) {
+                    SettingsPageHeader(headerTitle.value, "Back") { backs++ }
                 }
             }
         }
         compose.runOnIdle {
-            assertTrue(kotlin.math.abs(headerHeight - 22 * density) <= 1)
+            assertTrue(headerHeight >= 56 * density - 1, "Shared page header must be at least 56dp")
+            defaultHeaderHeight = headerHeight
             scale.value = 2f
         }
         compose.waitForIdle()
@@ -83,13 +93,36 @@ class FontScalingBehaviorTest {
         val enlargedTitleHeight = compose.onNodeWithText("Settings")
             .fetchSemanticsNode().layoutInfo.height
         compose.runOnIdle {
-            assertTrue(headerHeight > 22 * density, "Header must grow beyond its default height")
+            assertTrue(
+                headerHeight >= defaultHeaderHeight,
+                "Enlarged text must not shrink the shared header",
+            )
             assertTrue(
                 headerHeight >= enlargedTitleHeight,
                 "Header $headerHeight must contain measured title height $enlargedTitleHeight",
             )
         }
-        compose.onNodeWithContentDescription("Back").performClick()
+        val wrappingTitle = "Settings and collection preferences"
+        compose.runOnIdle { headerTitle.value = wrappingTitle }
+        compose.onNodeWithText(wrappingTitle).assertTextFits()
+        val header = compose.onNodeWithTag("settings_header_host").fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText(wrappingTitle).fetchSemanticsNode().boundsInRoot
+        val back = compose.onNodeWithContentDescription("Back")
+        val backTouch = back.fetchSemanticsNode().touchBoundsInRoot
+        compose.runOnIdle {
+            assertTrue(
+                headerHeight > defaultHeaderHeight,
+                "Header must grow when enlarged title wraps",
+            )
+            assertTrue(
+                title.top >= header.top && title.bottom <= header.bottom,
+                "Header must contain the full title",
+            )
+            assertTrue(backTouch.width >= 48 * density - 1 && backTouch.height >= 48 * density - 1)
+            assertTrue(backTouch.top >= header.top && backTouch.bottom <= header.bottom)
+            assertTrue(backTouch.left >= header.left && backTouch.right <= header.right)
+        }
+        back.assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(1, backs)
             showCards.value = true

@@ -8,7 +8,9 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.editor.EventDraft
+import goods.pocket.app.presentation.events.editor.EventDraftSaver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -55,7 +57,7 @@ class EventOptionalFieldsTest {
             var count = 0
             override fun generate(prefix: String): String = "$prefix-${++count}"
         }
-        val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+        val holder = EventsViewModel(repository, clock, ids, backgroundScope)
         runCurrent()
         val draft = EventDraft(
             "Visit",

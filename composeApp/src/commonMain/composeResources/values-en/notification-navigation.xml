@@ -1,0 +1,4 @@
+<resources>
+    <string name="notification_open_missing">This item has been deleted or canceled.</string>
+    <string name="notification_open_failed">Could not load this item. Please try again.</string>
+</resources>

@@ -1,6 +1,7 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.db.GoodsPocketDatabase
@@ -11,8 +12,8 @@ import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.collectionEditorDraft
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +42,11 @@ class ReceiptPurchaseStoreSqlTest {
                 GoodsPocketDatabase.Schema.create(driver)
                 val store = GoodsPocketStore({ driver }, dispatcher)
                 try {
-                    val repository = SqlCollectionRepository(store)
+                    val repository =
+                        SqlCollectionRepository(
+                            CollectionLocalDataSource(store),
+                            StandardTestDispatcher(testScheduler),
+                        )
                     val receive = MarkPreorderReceivedUseCase(repository, clock)
                     val purchaseStores = listOf(null, "Separate purchase shop", "")
                     purchaseStores.forEachIndexed { index, purchaseStore ->
@@ -72,7 +77,11 @@ class ReceiptPurchaseStoreSqlTest {
                 val reopened = JdbcSqliteDriver(url)
                 val reopenedStore = GoodsPocketStore({ reopened }, dispatcher)
                 try {
-                    val repository = SqlCollectionRepository(reopenedStore)
+                    val repository =
+                        SqlCollectionRepository(
+                            CollectionLocalDataSource(reopenedStore),
+                            StandardTestDispatcher(testScheduler),
+                        )
                     assertEquals(
                         expected.sortedBy {
                             it.id
@@ -99,7 +108,11 @@ class ReceiptPurchaseStoreSqlTest {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, dispatcher)
             try {
-                val repository = SqlCollectionRepository(store)
+                val repository =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 val original = reserved("edit-store")
                 repository.saveEntry(original)
                 val receive = MarkPreorderReceivedUseCase(repository, clock)
@@ -109,7 +122,7 @@ class ReceiptPurchaseStoreSqlTest {
                     original.reservationStore,
                     collectionEditorDraft(received).purchaseStore,
                 )
-                val holder = CollectionStateHolder(
+                val holder = CollectionViewModel(
                     repository,
                     receive,
                     clock,
@@ -152,7 +165,12 @@ class ReceiptPurchaseStoreSqlTest {
             val reopenedStore = GoodsPocketStore({ reopened }, dispatcher)
             try {
                 val restored =
-                    assertNotNull(SqlCollectionRepository(reopenedStore).getEntry("edit-store"))
+                    assertNotNull(
+                        SqlCollectionRepository(
+                            CollectionLocalDataSource(reopenedStore),
+                            StandardTestDispatcher(testScheduler),
+                        ).getEntry("edit-store"),
+                    )
                 assertEquals(expected, restored)
                 assertEquals("", collectionEditorDraft(restored).purchaseStore)
             } finally {
@@ -198,14 +216,18 @@ class ReceiptPurchaseStoreSqlTest {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, dispatcher)
             try {
-                val repository = SqlCollectionRepository(store)
+                val repository =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 originals.forEach { repository.saveEntry(it) }
                 // Version 1 has the same table layout; this upgrade changes received-row data only.
                 driver.execute(null, "PRAGMA user_version = 1", 0)
                 GoodsPocketDatabase.Schema.migrate(driver, 1, 2)
                 driver.execute(null, "PRAGMA user_version = 2", 0)
 
-                assertEquals(3L, GoodsPocketDatabase.Schema.version)
+                assertEquals(4L, GoodsPocketDatabase.Schema.version)
                 assertEquals(
                     expected.sortedBy {
                         it.id
@@ -222,7 +244,10 @@ class ReceiptPurchaseStoreSqlTest {
             val reopenedStore = GoodsPocketStore({ reopened }, dispatcher)
             try {
                 GoodsPocketDatabase.Schema.migrate(reopened, 2, 2)
-                val restored = SqlCollectionRepository(reopenedStore).getAllEntries()
+                val restored = SqlCollectionRepository(
+                    CollectionLocalDataSource(reopenedStore),
+                    StandardTestDispatcher(testScheduler),
+                ).getAllEntries()
                 val wanted = expected.map {
                     if (it.id ==
                         "received"
@@ -247,7 +272,11 @@ class ReceiptPurchaseStoreSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            val repository = SqlCollectionRepository(store)
+            val repository =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val original = reserved("legacy")
             repository.saveEntry(original)
             driver.execute(

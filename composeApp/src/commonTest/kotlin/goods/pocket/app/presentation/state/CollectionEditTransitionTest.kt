@@ -7,8 +7,8 @@ import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.CollectionDraft
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,7 +37,7 @@ class CollectionEditTransitionTest {
                 override fun currentDate() = "2026-11-29"
                 override fun currentTimestamp() = "2026-11-29T03:00:00Z"
             }
-            val holder = CollectionStateHolder(
+            val holder = CollectionViewModel(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,

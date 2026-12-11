@@ -18,7 +18,7 @@ class SettingsFormatTest {
     @Test
     fun selectingCurrencyDoesNotSaveUntilConfirmedAndPreservesOtherPreferences() = runTest {
         val repository = FormatSettingsRepository()
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         runCurrent()
         holder.openFormatEditor(SettingsFormat.CURRENCY)
         holder.selectFormat("USD")
@@ -32,7 +32,7 @@ class SettingsFormatTest {
     @Test
     fun dateFormatFailureRetainsDraftAndRetrySavesOnce() = runTest {
         val repository = FormatSettingsRepository().apply { failNextWrite = true }
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         runCurrent()
         holder.openFormatEditor(SettingsFormat.DATE)
         holder.selectFormat("dd/MM/yyyy")
@@ -55,7 +55,7 @@ class SettingsFormatTest {
     @Test
     fun dismissingFormatSelectionDoesNotWriteAndUnsupportedValuesAreIgnored() = runTest {
         val repository = FormatSettingsRepository()
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         runCurrent()
         holder.openFormatEditor(SettingsFormat.CURRENCY)
         holder.selectFormat("INVALID")

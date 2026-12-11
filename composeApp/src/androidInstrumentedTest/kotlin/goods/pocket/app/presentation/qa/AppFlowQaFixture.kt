@@ -2,7 +2,11 @@ package goods.pocket.app.presentation.qa
 
 import android.content.Context
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
+import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -12,12 +16,13 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
+import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.tutorial.TutorialRepository
-import goods.pocket.app.presentation.PresentationSession
-import goods.pocket.app.presentation.PresentationSessionFactory
+import goods.pocket.app.presentation.FeatureViewModelFixture
+import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,10 +34,12 @@ internal class AppFlowQaFixture(
     context: Context,
     hasSeenTutorial: Boolean = true,
     tutorialHistory: TutorialRepository? = null,
+    notificationGateway: NotificationGateway = goods.pocket.app.testing.TestNotificationGateway(),
 ) {
     private val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, context, name = null)
     private val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-    private val storedEntries = SqlCollectionRepository(store)
+    private val storedEntries =
+        SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
 
     @Volatile
     var shouldFailNextDelete = false
@@ -50,9 +57,9 @@ internal class AppFlowQaFixture(
             storedEntries.deleteEntry(id)
         }
     }
-    val events = SqlEventRepository(store)
-    val settings = SqlSettingsRepository(store)
-    val tutorial = SqlTutorialRepository(store)
+    val events = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
+    val settings = SqlSettingsRepository(SettingsLocalDataSource(store))
+    val tutorial = SqlTutorialRepository(TutorialLocalDataSource(store))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val clock = object : AppClock {
         override fun currentDate() = TODAY
@@ -62,14 +69,14 @@ internal class AppFlowQaFixture(
         private var sequence = 0
         override fun generate(prefix: String) = "qa-$prefix-${++sequence}"
     }
-    val session: PresentationSession
+    val session: FeatureViewModelFixture
 
     init {
         runBlocking {
             settings.updateAppPreferences(AppPreference(languageCode = "en"))
             if (hasSeenTutorial) tutorial.markIntroSeen()
         }
-        session = PresentationSessionFactory(
+        session = FeatureViewModelFixtureFactory(
             entries,
             events,
             settings,
@@ -79,6 +86,8 @@ internal class AppFlowQaFixture(
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
             tutorial = tutorialHistory ?: tutorial,
+            notificationPreferences = goods.pocket.app.testing.TestNotificationPreferences(),
+            notificationGateway = notificationGateway,
         ).create(scope)
     }
 

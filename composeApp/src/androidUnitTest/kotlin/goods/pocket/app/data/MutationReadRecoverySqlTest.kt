@@ -3,6 +3,8 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -18,8 +20,8 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.events.EventsViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,8 +43,16 @@ class MutationReadRecoverySqlTest {
         try {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-            val backing = SqlCollectionRepository(store)
-            val events = SqlEventRepository(store)
+            val backing =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
+            val events =
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = fixtureEntry().copy(status = CollectionEntryStatus.OWNED)
             backing.saveEntry(entry)
             events.saveEvent(fixtureEvent().copy(relatedEntryId = entry.id))
@@ -55,7 +65,7 @@ class MutationReadRecoverySqlTest {
                     backing.deleteEntry(id)
                 }
             }
-            val holder = CollectionStateHolder(
+            val holder = CollectionViewModel(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -95,9 +105,15 @@ class MutationReadRecoverySqlTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             GoodsPocketDatabase.Schema.create(driver)
-            val backing = SqlCollectionRepository(
-                GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)),
-            )
+            val backing =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = fixtureEntry()
             backing.saveEntry(entry)
             val outage = ReadOutage(backing::observeEntries)
@@ -112,7 +128,7 @@ class MutationReadRecoverySqlTest {
                     return backing.cancelReservation(id, canceledAt)
                 }
             }
-            val holder = CollectionStateHolder(
+            val holder = CollectionViewModel(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -151,9 +167,15 @@ class MutationReadRecoverySqlTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             GoodsPocketDatabase.Schema.create(driver)
-            val backing = SqlEventRepository(
-                GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)),
-            )
+            val backing =
+                SqlEventRepository(
+                    EventLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
+                )
             val event = fixtureEvent()
             backing.saveEvent(event)
             val outage = ReadOutage(backing::observeEvents)
@@ -165,7 +187,7 @@ class MutationReadRecoverySqlTest {
                     backing.deleteEvent(id)
                 }
             }
-            val holder = EventsStateHolder(repository, clock, readOnlyIds, backgroundScope)
+            val holder = EventsViewModel(repository, clock, readOnlyIds, backgroundScope)
             runCurrent()
             assertNotNull(holder.state.value.event(event.id))
 
@@ -194,16 +216,22 @@ class MutationReadRecoverySqlTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             GoodsPocketDatabase.Schema.create(driver)
-            val backing = SqlCollectionRepository(
-                GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)),
-            )
+            val backing =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = fixtureEntry()
             backing.saveEntry(entry)
             val outage = ReadOutage(backing::observeEntries)
             val repository = object : CollectionRepository by backing {
                 override fun observeEntries(): Flow<List<CollectionEntry>> = outage.observe()
             }
-            val holder = CollectionStateHolder(
+            val holder = CollectionViewModel(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,

@@ -3,6 +3,8 @@ package goods.pocket.app.presentation.component
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
+import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
+import goods.pocket.app.presentation.collection.editor.editableCollectionStatuses
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

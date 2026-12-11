@@ -1,12 +1,12 @@
 package goods.pocket.app.presentation.events
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun EventsRoute(holder: EventsStateHolder, onEventClick: (String) -> Unit) {
-    val state by holder.state.collectAsState()
+fun EventsRoute(viewModel: EventsViewModel, onEventClick: (String) -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     EventsScreen(
         events = state.events,
         selectedType = state.selectedType,
@@ -14,8 +14,8 @@ fun EventsRoute(holder: EventsStateHolder, onEventClick: (String) -> Unit) {
         isLoading = state.isLoading,
         hasLoadFailure = state.hasLoadFailure,
         hasLoaded = state.hasLoaded,
-        onRetry = holder::retryLoad,
-        onTypeChange = holder::updateType,
+        onRetry = viewModel::retryLoad,
+        onTypeChange = viewModel::updateType,
         onEventClick = onEventClick,
     )
 }

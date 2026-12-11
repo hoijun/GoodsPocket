@@ -9,8 +9,8 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.GOODS_COLLECTION_CATEGORY_CODE
 import goods.pocket.app.domain.collection.RESERVED_COLLECTION_CATEGORY_CODE
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.navigation.AppDestination
-import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.amount_out_of_range
 import goodspocket.composeapp.generated.resources.collection_category_goods

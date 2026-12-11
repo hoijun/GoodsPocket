@@ -3,11 +3,23 @@ import SwiftUI
 import ComposeApp
 
 struct ComposeView: UIViewControllerRepresentable {
+    func makeCoordinator() -> IosViewModelStoreOwner {
+        IosViewModelStoreOwner()
+    }
+
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        MainViewControllerKt.MainViewController(owner: context.coordinator)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+
+    static func dismantleUIViewController(
+        _ uiViewController: UIViewController,
+        coordinator: IosViewModelStoreOwner
+    ) {
+        // Disappearance can be temporary; dismantling ends this host's ownership.
+        coordinator.close()
+    }
 }
 
 struct ContentView: View {

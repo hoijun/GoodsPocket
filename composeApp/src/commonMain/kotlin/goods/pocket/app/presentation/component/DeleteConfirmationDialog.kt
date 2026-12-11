@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.i18n.tr
-import goods.pocket.app.presentation.state.CommandState
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_cancel
 

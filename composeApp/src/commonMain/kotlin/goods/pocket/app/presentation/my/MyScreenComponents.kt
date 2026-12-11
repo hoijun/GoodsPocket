@@ -238,7 +238,11 @@ private fun MySummaryCell(item: MySummaryItem, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun MyManagementCard(items: List<MyManagementItem>, onOpenSettings: () -> Unit) {
+internal fun MyManagementCard(
+    items: List<MyManagementItem>,
+    onOpenNotifications: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit,
+) {
     require(items.size == 3)
 
     MyReferenceSurface(
@@ -250,7 +254,11 @@ internal fun MyManagementCard(items: List<MyManagementItem>, onOpenSettings: () 
                 MyManagementRow(
                     item = item,
                     showDivider = index < items.lastIndex,
-                    onClick = if (item.action == MyHubAction.SETTINGS) onOpenSettings else null,
+                    onClick = when (item.action) {
+                        MyHubAction.SETTINGS -> onOpenSettings
+                        MyHubAction.NOTIFICATIONS -> onOpenNotifications
+                        MyHubAction.SYNC_BACKUP -> null
+                    },
                 )
             }
         }

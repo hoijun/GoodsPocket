@@ -19,10 +19,10 @@ import androidx.compose.ui.test.performTextReplacement
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.RESERVED_COLLECTION_CATEGORY_CODE
-import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
+import goods.pocket.app.presentation.collection.editor.CollectionEntryEditorSheet
+import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.CommandState
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test

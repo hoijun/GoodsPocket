@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -35,14 +37,14 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
-import goods.pocket.app.presentation.component.EventDetailSheet
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.component.EventEditorSheet
-import goods.pocket.app.presentation.component.collectionEditorDraft
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
+import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.detail.EventDetailSheet
+import goods.pocket.app.presentation.events.editor.EventDraft
+import goods.pocket.app.presentation.events.editor.EventEditorSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -264,8 +266,8 @@ private class PendingSnapshotGate<T> {
 private class PendingObservationFixture(context: Context) {
     private val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, context, name = null)
     private val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-    val storedEntries = SqlCollectionRepository(store)
-    val storedEvents = SqlEventRepository(store)
+    val storedEntries = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+    val storedEvents = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
     val collectionGate = PendingSnapshotGate<CollectionEntry>()
     val eventGate = PendingSnapshotGate<Event>()
     val collectionWrites = AtomicInteger()
@@ -288,8 +290,8 @@ private class PendingObservationFixture(context: Context) {
     val otherEntry = entry("other")
     val event = event("target", "Original event title").copy(memo = "Preserved event memo")
     val otherEvent = event("other", "Other event")
-    val collection: CollectionStateHolder
-    val events: EventsStateHolder
+    val collection: CollectionViewModel
+    val events: EventsViewModel
 
     init {
         runBlocking {
@@ -323,14 +325,14 @@ private class PendingObservationFixture(context: Context) {
                 return storedEvents.updateEventDetails(event)
             }
         }
-        collection = CollectionStateHolder(
+        collection = CollectionViewModel(
             entries,
             MarkPreorderReceivedUseCase(entries, clock),
             clock,
             ids,
             scope,
         )
-        events = EventsStateHolder(eventRepository, clock, ids, scope)
+        events = EventsViewModel(eventRepository, clock, ids, scope)
     }
 
     private fun entry(id: String) = CollectionEntry(

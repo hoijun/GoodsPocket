@@ -1,7 +1,7 @@
 package goods.pocket.app.presentation.settings
 
 import goods.pocket.app.domain.settings.AppPreference
-import goods.pocket.app.presentation.state.CommandState
+import goods.pocket.app.presentation.common.async.CommandState
 
 data class SettingsUiState(
     val preferences: AppPreference = AppPreference(),

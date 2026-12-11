@@ -4,6 +4,9 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.events.detail.EventDetailField
+import goods.pocket.app.presentation.events.detail.EventDetailFieldKind
+import goods.pocket.app.presentation.events.detail.eventDetailFields
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

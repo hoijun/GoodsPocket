@@ -9,11 +9,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.AppGraphOwner
 import goods.pocket.app.MainActivity
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlTutorialRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.navigation.ShellViewModel
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -43,7 +46,7 @@ class RootExitBackTest {
                 dispatcher = Dispatchers.IO,
             )
             try {
-                SqlTutorialRepository(store).markIntroSeen()
+                SqlTutorialRepository(TutorialLocalDataSource(store)).markIntroSeen()
             } finally {
                 store.close().await()
             }
@@ -95,7 +98,7 @@ class RootExitBackTest {
     @Test
     fun selectingAnotherRootTabClearsExitConfirmation() {
         pressBack()
-        changeSession { it.shell.navigate(AppDestination.Collection) }
+        changeShell { it.navigate(AppDestination.Collection) }
         pressBack()
 
         assertEquals(Lifecycle.State.RESUMED, scenario.state)
@@ -103,12 +106,12 @@ class RootExitBackTest {
 
     @Test
     fun settingsBackReturnsToMyBeforeExitConfirmation() {
-        changeSession {
-            it.shell.navigate(AppDestination.My)
-            it.shell.navigate(AppDestination.Settings)
+        changeShell {
+            it.navigate(AppDestination.My)
+            it.navigate(AppDestination.Settings)
         }
         pressBack()
-        changeSession { assertEquals(AppDestination.My, it.shell.state.value.destination) }
+        changeShell { assertEquals(AppDestination.My, it.state.value.destination) }
         pressBack()
 
         assertEquals(Lifecycle.State.RESUMED, scenario.state)
@@ -117,20 +120,21 @@ class RootExitBackTest {
     @Test
     fun sheetBackDismissesSheetAndClearsExitConfirmation() {
         pressBack()
-        changeSession { it.shell.openQuickAdd() }
+        changeShell { it.openQuickAdd() }
         pressBack()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("sheet_header").fetchSemanticsNodes().isEmpty()
         }
-        changeSession { assertEquals(false, it.shell.state.value.isQuickAddOpen) }
+        changeShell { assertEquals(false, it.state.value.isQuickAddOpen) }
         pressBack()
 
         assertEquals(Lifecycle.State.RESUMED, scenario.state)
     }
 
-    private fun changeSession(change: (PresentationSession) -> Unit) {
+    private fun changeShell(change: (ShellViewModel) -> Unit) {
         scenario.onActivity {
-            change(ViewModelProvider(it)[PresentationSessionViewModel::class.java].session)
+            val owner = ViewModelProvider(it)[AppGraphOwner::class.java]
+            change(ViewModelProvider(owner)[ShellViewModel::class.java])
         }
         compose.waitForIdle()
     }

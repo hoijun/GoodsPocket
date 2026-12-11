@@ -31,8 +31,13 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.AppGraphOwner
 import goods.pocket.app.MainActivity
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
+import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -43,7 +48,11 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.settings.AppPreference
-import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.presentation.navigation.ShellViewModel
+import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
@@ -78,10 +87,10 @@ class ActivityRecreationTest {
         check(context.packageName == "goods.pocket.app.qa")
         driver = createDriver(context)
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-        entries = SqlCollectionRepository(store)
-        events = SqlEventRepository(store)
-        settings = SqlSettingsRepository(store)
-        SqlTutorialRepository(store).markIntroSeen()
+        entries = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+        events = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
+        settings = SqlSettingsRepository(SettingsLocalDataSource(store))
+        SqlTutorialRepository(TutorialLocalDataSource(store)).markIntroSeen()
         originalPreferences = settings.getAppPreferences()
         originalEntryIds = entries.getAllEntries().map { it.id }.toSet()
         originalEventIds = events.getEvents().map { it.id }.toSet()
@@ -226,13 +235,21 @@ class ActivityRecreationTest {
         assertTrue(delivery.fetchSemanticsNode().boundsInRoot.bottom <= footer.top)
         delivery.performClick().assertIsSelected()
 
-        val owner = sessionOwner()
+        val owner = graphOwner()
         checkNotNull(scenario).recreate()
 
-        assertSame(owner, sessionOwner())
-        assertTrue(owner.session.shell.state.value.isQuickAddOpen)
-        assertEquals(QuickAddTarget.EVENT, owner.session.shell.state.value.quickAddTarget)
-        assertEquals("en", owner.session.settings.state.value.preferences.languageCode)
+        assertSame(owner, graphOwner())
+        assertTrue(ViewModelProvider(owner)[ShellViewModel::class.java].state.value.isQuickAddOpen)
+        assertEquals(
+            QuickAddTarget.EVENT,
+            ViewModelProvider(owner)[ShellViewModel::class.java].state.value.quickAddTarget,
+        )
+        assertEquals(
+            "en",
+            ViewModelProvider(
+                owner,
+            )[AppPreferencesViewModel::class.java].state.value.preferences.languageCode,
+        )
         // Activity resume does not imply that the separate modal window has registered its fields.
         compose.waitUntil(10_000) {
             compose.onAllNodesWithContentDescription("Event name")
@@ -306,25 +323,28 @@ class ActivityRecreationTest {
     }
 
     @Test
-    fun sessionOwnerSurvivesRecreationAndCancelsOnlyAfterFinalClose() {
+    fun featureViewModelsSurviveRecreationAndCancelOnlyAfterFinalClose() {
         launch()
-        val original = sessionOwner()
-        val job = assertNotNull(original.viewModelScope.coroutineContext[Job])
+        val original = graphOwner()
+        val collection = collectionViewModel(original)
+        val job = assertNotNull(collection.viewModelScope.coroutineContext[Job])
 
         checkNotNull(scenario).recreate()
         compose.waitForIdle()
 
-        assertSame(original, sessionOwner())
+        assertSame(original, graphOwner())
+        assertSame(collection, collectionViewModel(graphOwner()))
         assertTrue(job.isActive)
         checkNotNull(scenario).close()
         scenario = null
         assertTrue(job.isCancelled)
         launch()
-        assertNotSame(original, sessionOwner())
+        assertNotSame(original, graphOwner())
+        assertNotSame(collection, collectionViewModel(graphOwner()))
     }
 
     @Test
-    fun finishingActivityDiscardsUnsavedOverlayForANewSession() {
+    fun finishingActivityDiscardsUnsavedOverlayForANewOwner() {
         launch()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").performTextInput(QUICK_NAME)
@@ -363,10 +383,17 @@ class ActivityRecreationTest {
     private suspend fun createdEvents(): List<Event> =
         events.getEvents().filter { it.id !in originalEventIds }
 
-    private fun sessionOwner(): PresentationSessionViewModel {
-        var owner: PresentationSessionViewModel? = null
+    private fun collectionViewModel(owner: AppGraphOwner): CollectionViewModel {
+        val shell = ViewModelProvider(owner)[ShellViewModel::class.java]
+        return ViewModelProvider(
+            shell.screenEntry(AppDestination.Collection),
+        )[CollectionViewModel::class.java]
+    }
+
+    private fun graphOwner(): AppGraphOwner {
+        var owner: AppGraphOwner? = null
         checkNotNull(scenario).onActivity { activity ->
-            owner = ViewModelProvider(activity)[PresentationSessionViewModel::class.java]
+            owner = ViewModelProvider(activity)[AppGraphOwner::class.java]
         }
         return checkNotNull(owner)
     }

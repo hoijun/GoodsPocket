@@ -19,7 +19,7 @@ class SettingsRecoveryTest {
     @Test
     fun successfulLanguageWriteReflectsSavedPreferencesWhileFailedReadRestarts() = runTest {
         val repository = RecoverySettingsRepository(storedPreferences)
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         repository.reads.send(Result.success(storedPreferences))
         runCurrent()
         repository.reads.send(Result.failure(IllegalStateException("Fixture read failure")))
@@ -46,7 +46,7 @@ class SettingsRecoveryTest {
     @Test
     fun repeatedLanguageChangesUseLatestSavedPreferencesWhileReadIsDelayed() = runTest {
         val repository = RecoverySettingsRepository(storedPreferences)
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         repository.reads.send(Result.success(storedPreferences))
         runCurrent()
         repository.reads.send(Result.failure(IllegalStateException("Fixture read failure")))
@@ -74,7 +74,7 @@ class SettingsRecoveryTest {
     @Test
     fun failedLanguageWriteRetainsPreferencesAndRetriesOnlyLatestSelectedChoice() = runTest {
         val repository = RecoverySettingsRepository(storedPreferences)
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         repository.reads.send(Result.success(storedPreferences))
         runCurrent()
         repository.reads.send(Result.failure(IllegalStateException("Fixture read failure")))
@@ -112,7 +112,7 @@ class SettingsRecoveryTest {
     @Test
     fun readFailureAfterSuccessfulWriteKeepsSavedLanguageAndNeverReplaysWrite() = runTest {
         val repository = RecoverySettingsRepository(storedPreferences)
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         repository.reads.send(Result.success(storedPreferences))
         runCurrent()
 
@@ -142,7 +142,7 @@ class SettingsRecoveryTest {
     @Test
     fun initialReadFailureBlocksLanguageWritesUntilPreferencesAreLoaded() = runTest {
         val repository = RecoverySettingsRepository(storedPreferences)
-        val holder = SettingsStateHolder(repository, backgroundScope)
+        val holder = SettingsViewModel(repository, backgroundScope)
         repository.reads.send(Result.failure(IllegalStateException("Fixture initial read failure")))
         runCurrent()
 

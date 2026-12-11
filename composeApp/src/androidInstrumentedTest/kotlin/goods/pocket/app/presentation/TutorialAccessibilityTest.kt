@@ -20,10 +20,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.qa.AppFlowQaFixture
-import goods.pocket.app.presentation.state.CollectionSegment
 import goods.pocket.app.presentation.tutorial.TutorialStep
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

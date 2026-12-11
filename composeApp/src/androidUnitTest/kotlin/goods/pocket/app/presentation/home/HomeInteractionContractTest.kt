@@ -15,7 +15,7 @@ class HomeInteractionContractTest {
             .resolve("src/commonMain/kotlin/goods/pocket/app/presentation/home/HomeScreen.kt")
             .readText()
         val appSource = moduleDirectory
-            .resolve("src/commonMain/kotlin/goods/pocket/app/presentation/GoodsPocketApp.kt")
+            .resolve("src/commonMain/kotlin/goods/pocket/app/presentation/home/HomeNavigation.kt")
             .readText()
 
         assertTrue(actionSource.isFile)

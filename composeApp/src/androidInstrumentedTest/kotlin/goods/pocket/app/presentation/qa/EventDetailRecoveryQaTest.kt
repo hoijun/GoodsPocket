@@ -12,7 +12,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -26,12 +29,12 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
+import goods.pocket.app.presentation.FeatureViewModelFixture
+import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
 import goods.pocket.app.presentation.GoodsPocketApp
-import goods.pocket.app.presentation.PresentationSession
-import goods.pocket.app.presentation.PresentationSessionFactory
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.navigation.ActiveDetail
 import goods.pocket.app.presentation.navigation.AppDestination
-import goods.pocket.app.presentation.state.ActiveDetail
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
@@ -151,9 +154,9 @@ private class EventReadRecoveryFixture(
 ) {
     private val driver = AndroidSqliteDriver(GoodsPocketDatabase.Schema, context, name = null)
     private val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-    private val entries = SqlCollectionRepository(store)
-    private val storedEvents = SqlEventRepository(store)
-    private val settings = SqlSettingsRepository(store)
+    private val entries = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+    private val storedEvents = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
+    private val settings = SqlSettingsRepository(SettingsLocalDataSource(store))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val readGate = CompletableDeferred<Unit>()
 
@@ -201,14 +204,14 @@ private class EventReadRecoveryFixture(
         createdAt = clock.currentTimestamp(),
         updatedAt = clock.currentTimestamp(),
     )
-    val session: PresentationSession
+    val session: FeatureViewModelFixture
 
     init {
         runBlocking {
             storedEvents.saveEvent(event)
             settings.updateAppPreferences(AppPreference(languageCode = "en"))
         }
-        session = PresentationSessionFactory(
+        session = FeatureViewModelFixtureFactory(
             entries,
             events,
             settings,
@@ -218,6 +221,8 @@ private class EventReadRecoveryFixture(
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
             tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
+            notificationPreferences = goods.pocket.app.testing.TestNotificationPreferences(),
+            notificationGateway = goods.pocket.app.testing.TestNotificationGateway(),
         ).create(scope)
     }
 

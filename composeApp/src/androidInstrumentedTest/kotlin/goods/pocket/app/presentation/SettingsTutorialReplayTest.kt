@@ -8,11 +8,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.settings.SettingsScreen
 import goods.pocket.app.presentation.settings.SettingsUiState
-import goods.pocket.app.presentation.state.CommandState
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test

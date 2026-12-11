@@ -5,6 +5,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -18,8 +20,8 @@ import goods.pocket.app.domain.repository.RepositoryFailure
 import goods.pocket.app.domain.repository.RepositoryOperation
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.CollectionDraft
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -47,7 +49,7 @@ class AndroidStorageRecoveryTest {
         val clock = FixedClock()
         val ids = CountingIds()
         val repository = fixture.collections
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -164,16 +166,16 @@ private class DeviceDatabase(private val name: String) {
         context.deleteDatabase(name)
         driver = createDriver()
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-        collections = SqlCollectionRepository(store)
-        events = SqlEventRepository(store)
+        collections = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+        events = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
     }
 
     fun reopen() {
         driver.close()
         driver = createDriver()
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
-        collections = SqlCollectionRepository(store)
-        events = SqlEventRepository(store)
+        collections = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
+        events = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
     }
 
     fun close() {

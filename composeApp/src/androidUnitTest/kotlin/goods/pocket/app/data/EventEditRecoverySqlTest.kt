@@ -3,6 +3,8 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -14,8 +16,8 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -132,8 +134,13 @@ private suspend fun TestScope.withFailedEventObservation(
     val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     GoodsPocketDatabase.Schema.create(driver)
     val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-    val collections = SqlCollectionRepository(store)
-    val events = SqlEventRepository(store)
+    val collections =
+        SqlCollectionRepository(
+            CollectionLocalDataSource(store),
+            StandardTestDispatcher(testScheduler),
+        )
+    val events =
+        SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
     val failObservation = Channel<Unit>(Channel.CONFLATED)
     val attempts = mutableListOf<Event>()
     val entry = CollectionEntry(
@@ -165,7 +172,7 @@ private suspend fun TestScope.withFailedEventObservation(
                 return events.updateEventDetails(event)
             }
         }
-        val holder = EventsStateHolder(observedEvents, clock, ids, backgroundScope)
+        val holder = EventsViewModel(observedEvents, clock, ids, backgroundScope)
         runCurrent()
         assertEquals(event, holder.state.value.event(event.id))
         failObservation.send(Unit)
@@ -181,7 +188,7 @@ private suspend fun TestScope.withFailedEventObservation(
 private data class EventFixture(
     val collections: SqlCollectionRepository,
     val events: SqlEventRepository,
-    val holder: EventsStateHolder,
+    val holder: EventsViewModel,
     val entry: CollectionEntry,
     val event: Event,
     val driver: JdbcSqliteDriver,

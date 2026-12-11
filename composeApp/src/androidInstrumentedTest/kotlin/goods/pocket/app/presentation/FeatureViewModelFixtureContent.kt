@@ -1,0 +1,154 @@
+package goods.pocket.app.presentation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import goods.pocket.app.presentation.GoodsPocketApp
+import goods.pocket.app.presentation.collection.CollectionOverlays
+import goods.pocket.app.presentation.collection.CollectionRoute
+import goods.pocket.app.presentation.collection.showSavedCollectionEntry
+import goods.pocket.app.presentation.component.rememberOverlayCompletionState
+import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.EventOverlays
+import goods.pocket.app.presentation.events.EventsRoute
+import goods.pocket.app.presentation.events.showSavedEvent
+import goods.pocket.app.presentation.home.HomeRoute
+import goods.pocket.app.presentation.home.handleHomeAction
+import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.my.MyRoute
+import goods.pocket.app.presentation.navigation.ActiveDetail
+import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.notifications.NotificationRoute
+import goods.pocket.app.presentation.notifications.notificationSettingsStatus
+import goods.pocket.app.presentation.quickadd.QuickAddRoute
+import goods.pocket.app.presentation.settings.SettingsRoute
+import goods.pocket.app.presentation.tutorial.TutorialRoute
+import goods.pocket.app.presentation.tutorial.TutorialStep
+
+@Composable
+fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
+    val shell = fixture.shell
+    val date = fixture.date
+    val collection = fixture.collection
+    val events = fixture.events
+    val settings = fixture.settings
+    val tutorial = fixture.tutorial
+    val notifications = fixture.notifications
+    val home = fixture.home
+    val my = fixture.my
+    val preferences = fixture.preferences
+    val navigation by shell.state.collectAsStateWithLifecycle()
+    val notificationSettings = fixture.notificationSettings()
+    LaunchedEffect(navigation.tutorialEntryId, navigation.tutorialReplay) {
+        if (navigation.tutorialReplay) tutorial.startAgain()
+    }
+    val preferenceState by preferences.state.collectAsStateWithLifecycle()
+    val notificationState by notifications.state.collectAsStateWithLifecycle()
+    val collectionState by collection.state.collectAsStateWithLifecycle()
+    val completion = rememberOverlayCompletionState(navigation, shell)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, date, notifications) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                date.refresh()
+                notifications.refresh()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    GoodsPocketTheme {
+        ProvideLocalizedResources(
+            preferenceState.preferences.languageCode,
+            preferenceState.preferences.currencyCode,
+            preferenceState.preferences.dateFormat,
+        ) {
+            TutorialRoute(tutorial, shell, preferences, home, collection, events) {
+                GoodsPocketApp(
+                    navigation = navigation,
+                    onSelectDestination = { destination ->
+                        date.refresh()
+                        collection.command.cancel()
+                        events.command.cancel()
+                        shell.navigate(destination)
+                        when (destination) {
+                            AppDestination.Collection -> tutorial?.onActionCompleted(
+                                TutorialStep.OpenCollection,
+                            )
+                            AppDestination.Events -> tutorial?.onActionCompleted(
+                                TutorialStep.OpenEvents,
+                            )
+                            else -> Unit
+                        }
+                    },
+                    onQuickAdd = {
+                        collection.beginCreate()
+                        events.beginCreate()
+                        shell.openQuickAdd()
+                        if (shell.state.value.isQuickAddOpen) {
+                            tutorial?.onActionCompleted(TutorialStep.OpenQuickAdd)
+                        }
+                    },
+                    screen = { destination ->
+                        when (destination) {
+                            AppDestination.Home -> HomeRoute(home) {
+                                handleHomeAction(
+                                    it,
+                                    shell,
+                                    collection,
+                                    events,
+                                )
+                            }
+                            AppDestination.Collection -> CollectionRoute(collection) {
+                                shell.showDetail(ActiveDetail.CollectionEntryDetail(it))
+                            }
+                            AppDestination.Events -> EventsRoute(events) {
+                                shell.showDetail(ActiveDetail.EventDetail(it))
+                            }
+                            AppDestination.My -> MyRoute(
+                                viewModel = my,
+                                notificationStatus = notificationSettingsStatus(notificationState),
+                                onOpenNotifications = shell::openNotificationSettings,
+                                onOpenSettings = { shell.navigate(AppDestination.Settings) },
+                            )
+                            AppDestination.Settings -> SettingsRoute(
+                                checkNotNull(settings),
+                                shell::back,
+                                onReplayTutorial = {
+                                    shell.openTutorial(replay = true)
+                                    shell.navigate(AppDestination.Home)
+                                },
+                            )
+                        }
+                    },
+                    overlays = {
+                        CollectionOverlays(shell, collection, completion)
+                        EventOverlays(shell, events, collectionState.entries, completion)
+                        QuickAddRoute(
+                            shell,
+                            date,
+                            collection,
+                            events,
+                            preferences,
+                            tutorial,
+                            onCollectionSaved = { showSavedCollectionEntry(shell, completion, it) },
+                            onEventSaved = { showSavedEvent(shell, completion, it) },
+                        )
+                        NotificationRoute(
+                            notifications,
+                            notificationSettings,
+                            shell,
+                            collection,
+                            events,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}

@@ -1,8 +1,8 @@
 package goods.pocket.app.presentation.collection
 
 import goods.pocket.app.domain.collection.CollectionEntry
-import goods.pocket.app.presentation.state.CollectionSegment
-import goods.pocket.app.presentation.state.CommandState
+import goods.pocket.app.presentation.collection.CollectionSegment
+import goods.pocket.app.presentation.common.async.CommandState
 
 data class CollectionUiState(
     val entries: List<CollectionEntry> = emptyList(),

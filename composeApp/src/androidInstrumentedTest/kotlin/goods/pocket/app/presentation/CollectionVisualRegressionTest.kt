@@ -44,10 +44,10 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.presentation.collection.CollectionGoodsCard
 import goods.pocket.app.presentation.collection.CollectionScreen
-import goods.pocket.app.presentation.component.CollectionEntryDetailSheet
+import goods.pocket.app.presentation.collection.CollectionSegment
+import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.CollectionSegment
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.test.assertEquals
@@ -79,12 +79,33 @@ class CollectionVisualRegressionTest {
     }
 
     @Test
-    fun mediaBottomCornerExposesCardSurfaceInsteadOfSquareGrayFill() {
+    fun mediaHasRoundedTopCornersAndASquareGrayJoinToTheCardBody() {
         showCollection(listOf(reserved))
         val pixels = compose.onNode(hasText(reserved.name) and hasClickAction())
             .captureToImage().toPixelMap()
-        val corner = pixels[(2 * density).roundToInt(), (133 * density).roundToInt()]
-        assertTrue(corner.red > 0.95f, "Thumbnail bottom corner must be rounded: $corner")
+        val placeholder = Color(0xFFD7D2CC)
+        fun isPlaceholder(color: Color): Boolean =
+            kotlin.math.abs(color.red - placeholder.red) <= 2f / 255f &&
+                kotlin.math.abs(color.green - placeholder.green) <= 2f / 255f &&
+                kotlin.math.abs(color.blue - placeholder.blue) <= 2f / 255f
+
+        val centerX = pixels.width / 2
+        val mediaTop = (0 until pixels.height).first { isPlaceholder(pixels[centerX, it]) }
+        val mediaBottom = (mediaTop + 1 until pixels.height).first {
+            !isPlaceholder(pixels[centerX, it])
+        }
+        val inset = (2 * density).roundToInt().coerceAtLeast(1)
+        listOf(inset, pixels.width - 1 - inset).forEach { x ->
+            val topCorner = pixels[x, inset]
+            val lowerCorner = pixels[x, mediaBottom - inset]
+            assertTrue(topCorner.red > 0.95f, "Upper media corner must remain rounded: $topCorner")
+            assertTrue(
+                isPlaceholder(lowerCorner),
+                "Lower media corner must stay square and gray through the join: $lowerCorner",
+            )
+        }
+        val body = pixels[centerX, mediaBottom + inset]
+        assertTrue(body.red > 0.95f, "Card surface must begin immediately below the media: $body")
     }
 
     @Test

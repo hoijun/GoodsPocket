@@ -11,7 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -25,13 +28,13 @@ import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
+import goods.pocket.app.presentation.FeatureViewModelFixture
+import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
 import goods.pocket.app.presentation.GoodsPocketApp
-import goods.pocket.app.presentation.PresentationSession
-import goods.pocket.app.presentation.PresentationSessionFactory
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.navigation.ActiveDetail
+import goods.pocket.app.presentation.navigation.ActiveEditor
 import goods.pocket.app.presentation.navigation.AppDestination
-import goods.pocket.app.presentation.state.ActiveDetail
-import goods.pocket.app.presentation.state.ActiveEditor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -144,7 +147,7 @@ class HomeDetailRecoveryTest {
         val store = GoodsPocketStore({ driver }, Dispatchers.IO)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val fixture = Fixture(failRead, holdRead)
-        val backing = SqlCollectionRepository(store)
+        val backing = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
         val repository = object : CollectionRepository by backing {
             override fun observeEntries() = flow {
                 if (fixture.holdRead) fixture.readGate.await()
@@ -156,7 +159,7 @@ class HomeDetailRecoveryTest {
                 backing.saveEntry(entry)
             }
         }
-        val settings = SqlSettingsRepository(store)
+        val settings = SqlSettingsRepository(SettingsLocalDataSource(store))
         runBlocking {
             backing.saveEntry(
                 CollectionEntry(
@@ -170,9 +173,9 @@ class HomeDetailRecoveryTest {
             )
             settings.updateAppPreferences(AppPreference(languageCode = "en"))
         }
-        fixture.session = PresentationSessionFactory(
+        fixture.session = FeatureViewModelFixtureFactory(
             repository,
-            SqlEventRepository(store),
+            SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO),
             settings,
             clock,
             ids,
@@ -180,6 +183,8 @@ class HomeDetailRecoveryTest {
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
             tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
+            notificationPreferences = goods.pocket.app.testing.TestNotificationPreferences(),
+            notificationGateway = goods.pocket.app.testing.TestNotificationGateway(),
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }
@@ -197,7 +202,7 @@ class HomeDetailRecoveryTest {
     }
 
     private class Fixture(var failRead: Boolean, val holdRead: Boolean) {
-        lateinit var session: PresentationSession
+        lateinit var session: FeatureViewModelFixture
         val readGate = CompletableDeferred<Unit>()
         var writes = 0
     }

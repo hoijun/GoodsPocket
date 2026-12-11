@@ -1,6 +1,6 @@
 package goods.pocket.app.presentation.home
 
-import goods.pocket.app.presentation.state.CollectionSegment
+import goods.pocket.app.presentation.collection.CollectionSegment
 
 sealed interface HomeAction {
     data object OpenScheduleOverview : HomeAction

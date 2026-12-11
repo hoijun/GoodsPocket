@@ -13,10 +13,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.CommandState
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.junit.Rule

@@ -3,7 +3,7 @@ package goods.pocket.app.presentation.collection
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.ReservationDetails
-import goods.pocket.app.presentation.state.CollectionSegment
+import goods.pocket.app.presentation.collection.CollectionSegment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

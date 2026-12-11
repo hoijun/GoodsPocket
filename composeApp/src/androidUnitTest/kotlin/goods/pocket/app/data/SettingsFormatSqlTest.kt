@@ -1,7 +1,9 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
 import goods.pocket.app.db.GoodsPocketDatabase
@@ -9,7 +11,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.presentation.settings.SettingsFormat
-import goods.pocket.app.presentation.settings.SettingsStateHolder
+import goods.pocket.app.presentation.settings.SettingsViewModel
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,8 +43,15 @@ class SettingsFormatSqlTest {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, dispatcher)
             try {
-                SqlCollectionRepository(store).saveEntry(entry)
-                val holder = SettingsStateHolder(SqlSettingsRepository(store), backgroundScope)
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                ).saveEntry(entry)
+                val holder =
+                    SettingsViewModel(
+                        SqlSettingsRepository(SettingsLocalDataSource(store)),
+                        backgroundScope,
+                    )
                 runCurrent()
                 holder.openFormatEditor(SettingsFormat.CURRENCY)
                 holder.selectFormat("USD")
@@ -64,9 +73,17 @@ class SettingsFormatSqlTest {
             try {
                 assertEquals(
                     AppPreference(currencyCode = "USD", dateFormat = "dd/MM/yyyy"),
-                    SqlSettingsRepository(reopenedStore).getAppPreferences(),
+                    SqlSettingsRepository(
+                        SettingsLocalDataSource(reopenedStore),
+                    ).getAppPreferences(),
                 )
-                assertEquals(entry, SqlCollectionRepository(reopenedStore).getEntry(entry.id))
+                assertEquals(
+                    entry,
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(reopenedStore),
+                        StandardTestDispatcher(testScheduler),
+                    ).getEntry(entry.id),
+                )
             } finally {
                 reopenedStore.close().await()
             }

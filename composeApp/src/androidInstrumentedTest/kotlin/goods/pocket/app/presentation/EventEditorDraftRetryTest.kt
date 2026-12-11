@@ -15,11 +15,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.component.EventEditorSheet
+import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.editor.EventDraft
+import goods.pocket.app.presentation.events.editor.EventEditorSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.CommandState
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test

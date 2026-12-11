@@ -1,23 +1,23 @@
 package goods.pocket.app.presentation.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun SettingsRoute(
-    holder: SettingsStateHolder,
+    viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onReplayTutorial: () -> Unit = {},
 ) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    val state by holder.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     SettingsSystemBackHandler {
         when {
-            state.formatEditor != null -> holder.dismissFormatEditor()
+            state.formatEditor != null -> viewModel.dismissFormatEditor()
             showLicenses -> showLicenses = false
             else -> onBack()
         }
@@ -26,23 +26,23 @@ fun SettingsRoute(
         state = state,
         appVersion = installedAppVersion(),
         onOpenLicenses = { showLicenses = true },
-        onLanguageChange = holder::updateLanguage,
-        onEditFormat = holder::openFormatEditor,
-        onRetryLoad = holder::retryLoad,
-        onRetrySave = holder.command::retry,
+        onLanguageChange = viewModel::updateLanguage,
+        onEditFormat = viewModel::openFormatEditor,
+        onRetryLoad = viewModel::retryLoad,
+        onRetrySave = viewModel.command::retry,
         onBack = onBack,
         onReplayTutorial = {
-            if (!holder.state.value.command.isRunning) onReplayTutorial()
+            if (!viewModel.state.value.command.isRunning) onReplayTutorial()
         },
     )
     state.formatEditor?.let { editor ->
         SettingsFormatSheet(
             editor = editor,
             command = state.command,
-            onSelect = holder::selectFormat,
-            onSave = holder::saveFormat,
-            onRetry = holder.command::retry,
-            onDismiss = holder::dismissFormatEditor,
+            onSelect = viewModel::selectFormat,
+            onSave = viewModel::saveFormat,
+            onRetry = viewModel.command::retry,
+            onDismiss = viewModel::dismissFormatEditor,
         )
     }
     if (showLicenses) {

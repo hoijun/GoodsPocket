@@ -3,6 +3,8 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -17,11 +19,11 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionStateHolder
-import goods.pocket.app.presentation.component.CollectionDraft
-import goods.pocket.app.presentation.component.EventDraft
-import goods.pocket.app.presentation.component.collectionEditorDraft
-import goods.pocket.app.presentation.events.EventsStateHolder
+import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
+import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -111,7 +113,7 @@ class PendingObservationSqlTest {
             events.saveEvent(other)
             val delivery = PendingSnapshotDelivery<Event>()
             val repository = observingEvents(events, delivery)
-            val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+            val holder = EventsViewModel(repository, clock, ids, backgroundScope)
             runCurrent()
 
             delivery.arm()
@@ -249,7 +251,7 @@ class PendingObservationSqlTest {
                     return events.updateEventDetails(event)
                 }
             }
-            val holder = EventsStateHolder(repository, clock, ids, backgroundScope)
+            val holder = EventsViewModel(repository, clock, ids, backgroundScope)
             runCurrent()
             delivery.arm()
             holder.save(EventDraft("Other saved", other.targetDate), other.id) {}
@@ -358,8 +360,8 @@ private fun observingEvents(
     override fun observeEvents(): Flow<List<Event>> = delivery.observe(events.observeEvents())
 }
 
-private fun TestScope.collectionHolder(repository: CollectionRepository): CollectionStateHolder =
-    CollectionStateHolder(
+private fun TestScope.collectionHolder(repository: CollectionRepository): CollectionViewModel =
+    CollectionViewModel(
         repository,
         MarkPreorderReceivedUseCase(repository, clock),
         clock,
@@ -374,7 +376,13 @@ private suspend fun TestScope.withDatabase(
     GoodsPocketDatabase.Schema.create(driver)
     val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
     try {
-        block(SqlCollectionRepository(store), SqlEventRepository(store))
+        block(
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            ),
+            SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler)),
+        )
     } finally {
         store.close().await()
     }

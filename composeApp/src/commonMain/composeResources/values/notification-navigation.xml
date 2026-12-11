@@ -1,0 +1,4 @@
+<resources>
+    <string name="notification_open_missing">삭제되었거나 취소된 항목이에요.</string>
+    <string name="notification_open_failed">항목을 불러오지 못했어요. 다시 시도해 주세요.</string>
+</resources>

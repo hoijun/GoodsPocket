@@ -12,8 +12,11 @@ class FontScalingContractTest {
 
     @Test
     fun editorSheetsReserveNavigationPaddingOnlyWhenKeyboardIsClosed() {
-        listOf("CollectionEntryEditorSheet.kt", "EventEditorSheet.kt").forEach { file ->
-            val source = source("component/$file")
+        listOf(
+            "collection/editor/CollectionEntryEditorSheet.kt",
+            "events/editor/EventEditorSheet.kt",
+        ).forEach { file ->
+            val source = source(file)
             assertTrue(
                 source.contains("if (keyboardHeight == 0) Modifier.navigationBarsPadding()"),
                 file,
@@ -24,10 +27,10 @@ class FontScalingContractTest {
     @Test
     fun editorActionPaintKeepsReferenceSpacingWithoutDisablingMinimumTouchTargets() {
         listOf(
-            "CollectionEntryEditorSheet.kt" to 11,
-            "EventEditorSheet.kt" to 21,
+            "collection/editor/CollectionEntryEditorSheet.kt" to 11,
+            "events/editor/EventEditorSheet.kt" to 21,
         ).forEach { (file, bottomPadding) ->
-            val source = source("component/$file")
+            val source = source(file)
             assertTrue(source.contains("bottom = $bottomPadding.dp"), file)
             assertFalse(source.contains("LocalMinimumInteractiveComponentSize"), file)
         }

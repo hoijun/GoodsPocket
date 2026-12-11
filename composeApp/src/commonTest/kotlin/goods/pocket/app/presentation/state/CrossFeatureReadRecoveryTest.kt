@@ -16,10 +16,10 @@ import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.settings.SettingsRepository
-import goods.pocket.app.presentation.PresentationSession
-import goods.pocket.app.presentation.PresentationSessionFactory
-import goods.pocket.app.presentation.component.CollectionDraft
-import goods.pocket.app.presentation.component.EventDraft
+import goods.pocket.app.presentation.FeatureViewModelFixture
+import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -159,7 +159,7 @@ class CrossFeatureReadRecoveryTest {
     }
 
     private fun assertSummary(
-        session: PresentationSession,
+        session: FeatureViewModelFixture,
         owned: Int,
         upcoming: Int,
         includeMy: Boolean = true,
@@ -202,7 +202,7 @@ private class CrossFeatureFixture {
         }
     }
 
-    fun create(scope: CoroutineScope): PresentationSession {
+    fun create(scope: CoroutineScope): FeatureViewModelFixture {
         var nextId = 0
         val ids = object : IdGenerator {
             override fun generate(prefix: String): String = "$prefix-${nextId++}"
@@ -215,7 +215,7 @@ private class CrossFeatureFixture {
             override suspend fun updateAppPreferences(preferences: AppPreference): Unit =
                 error("Settings write not expected")
         }
-        return PresentationSessionFactory(
+        return FeatureViewModelFixtureFactory(
             collections,
             events,
             settings,
@@ -225,6 +225,8 @@ private class CrossFeatureFixture {
             GetDashboardSummaryUseCase(),
             GetRecentActivitiesUseCase(),
             tutorial = goods.pocket.app.testing.CompletedTutorialRepository,
+            notificationPreferences = goods.pocket.app.testing.TestNotificationPreferences(),
+            notificationGateway = goods.pocket.app.testing.TestNotificationGateway(),
         ).create(scope)
     }
 }

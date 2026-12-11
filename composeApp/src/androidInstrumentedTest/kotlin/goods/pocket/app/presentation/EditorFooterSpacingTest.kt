@@ -8,9 +8,9 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
-import goods.pocket.app.presentation.component.CollectionEntryEditorSheet
-import goods.pocket.app.presentation.component.EventEditorSheet
+import goods.pocket.app.presentation.collection.editor.CollectionEntryEditorSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.events.editor.EventEditorSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

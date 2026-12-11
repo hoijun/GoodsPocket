@@ -8,9 +8,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
+import goods.pocket.app.presentation.my.MyPageUiModel
 import goods.pocket.app.presentation.my.MyScreen
 import goods.pocket.app.presentation.my.MyUiState
-import goods.pocket.app.presentation.state.MyPageUiModel
 import org.junit.Rule
 import org.junit.Test
 

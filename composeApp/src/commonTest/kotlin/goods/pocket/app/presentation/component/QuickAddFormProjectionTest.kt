@@ -2,6 +2,8 @@ package goods.pocket.app.presentation.component
 
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

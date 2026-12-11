@@ -8,10 +8,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import goods.pocket.app.presentation.component.QuickAddSheet
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
-import goods.pocket.app.presentation.state.QuickAddTarget
+import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.presentation.quickadd.QuickAddSheet
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test

@@ -2,6 +2,7 @@
 
 package goods.pocket.app.presentation.state
 
+import goods.pocket.app.presentation.common.async.FeatureCommand
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

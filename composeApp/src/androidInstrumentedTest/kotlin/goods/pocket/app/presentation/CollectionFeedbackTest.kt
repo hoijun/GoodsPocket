@@ -27,7 +27,7 @@ import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.collection.CollectionRoute
-import goods.pocket.app.presentation.collection.CollectionStateHolder
+import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import java.util.Locale
@@ -125,7 +125,7 @@ class CollectionFeedbackTest {
             override fun currentDate(): String = "2026-10-04"
             override fun currentTimestamp(): String = "2026-10-04T03:00:00Z"
         }
-        val holder = CollectionStateHolder(
+        val holder = CollectionViewModel(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,

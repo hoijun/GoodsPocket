@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.domain.dashboard.ActivityKind
 import goods.pocket.app.domain.dashboard.HomeSummary
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.designsystem.goodsPocketScreenModifier
 import goods.pocket.app.presentation.i18n.tr
-import goods.pocket.app.presentation.state.CollectionSegment
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.home_hero_body
 import goodspocket.composeapp.generated.resources.home_hero_title
