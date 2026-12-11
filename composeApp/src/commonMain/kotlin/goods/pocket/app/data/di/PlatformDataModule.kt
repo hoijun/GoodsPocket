@@ -1,6 +1,8 @@
 package goods.pocket.app.data.di
 
 import goods.pocket.app.data.DatabaseDriverFactory
+import goods.pocket.app.domain.notification.NotificationGateway
+import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 
@@ -8,4 +10,6 @@ import org.koin.core.annotation.Single
 expect class PlatformDataModule() {
     @Single
     fun databaseDriverFactory(): DatabaseDriverFactory
+
+    fun notificationGateway(dispatcher: CoroutineDispatcher): NotificationGateway
 }

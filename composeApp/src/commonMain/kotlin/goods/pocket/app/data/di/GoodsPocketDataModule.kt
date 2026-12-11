@@ -16,6 +16,7 @@ import goods.pocket.app.data.runtime.RandomIdGenerator
 import goods.pocket.app.data.runtime.SystemAppClock
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.notification.NotificationPreferencesRepository
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
@@ -89,4 +90,10 @@ class GoodsPocketDataModule {
     fun notificationPreferencesRepository(
         local: NotificationPreferencesLocalDataSource,
     ): SqlNotificationPreferencesRepository = SqlNotificationPreferencesRepository(local)
+
+    // KSP cannot match an interface-returning expect module method during platform validation.
+    // Register the shared binding here; native construction stays in the platform provider.
+    @Single
+    fun notificationGateway(dispatcher: CoroutineDispatcher): NotificationGateway =
+        PlatformDataModule().notificationGateway(dispatcher)
 }

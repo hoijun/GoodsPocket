@@ -28,3 +28,12 @@ for source in sorted((root / "design/icons").glob("*.svg")):
         ET.SubElement(vector, "path", attributes(**props))
     ET.indent(vector)
     (drawable / f"ic_{source.stem}.xml").write_text(ET.tostring(vector, encoding="unicode") + "\n")
+    if source.stem == "bell":
+        # Android small notifications use a monochrome copy of the approved app bell.
+        notification = ET.fromstring(ET.tostring(vector, encoding="unicode"))
+        for path in notification:
+            for color in ("fillColor", "strokeColor"):
+                if path.get(f"{{{namespace}}}{color}"):
+                    path.set(f"{{{namespace}}}{color}", "#FFFFFFFF")
+        native = root / "composeApp/src/androidMain/res/drawable/ic_notification.xml"
+        native.write_text(ET.tostring(notification, encoding="unicode") + "\n")

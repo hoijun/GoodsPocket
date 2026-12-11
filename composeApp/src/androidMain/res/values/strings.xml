@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">GoodsPocket</string>
+    <string name="notification_channel_name">Reminders</string>
+    <string name="notification_channel_description">Reservation releases and event reminders</string>
+    <string name="notification_permission_title">Allow reminders</string>
+    <string name="notification_permission_rationale">Allow notifications to receive reservation release and event reminders at your chosen time. You can keep using GoodsPocket without them.</string>
+    <string name="notification_permission_continue">Continue</string>
+    <string name="notification_permission_cancel">Not now</string>
 </resources>

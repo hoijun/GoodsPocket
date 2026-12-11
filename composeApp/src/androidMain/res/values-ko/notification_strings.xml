@@ -1,0 +1,8 @@
+<resources>
+    <string name="notification_channel_name">리마인더</string>
+    <string name="notification_channel_description">예약 발매일과 이벤트 일정 알림</string>
+    <string name="notification_permission_title">알림 허용</string>
+    <string name="notification_permission_rationale">선택한 시간에 예약 발매일과 이벤트 알림을 받으려면 알림 권한이 필요해요. 허용하지 않아도 굿즈포켓을 계속 사용할 수 있어요.</string>
+    <string name="notification_permission_continue">계속</string>
+    <string name="notification_permission_cancel">나중에</string>
+</resources>
