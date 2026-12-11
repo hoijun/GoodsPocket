@@ -4,16 +4,19 @@ import goods.pocket.app.data.DatabaseDriverFactory
 import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.NotificationPreferencesLocalDataSource
 import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
+import goods.pocket.app.data.repository.SqlNotificationPreferencesRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
 import goods.pocket.app.data.repository.SqlTutorialRepository
 import goods.pocket.app.data.runtime.RandomIdGenerator
 import goods.pocket.app.data.runtime.SystemAppClock
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.notification.NotificationPreferencesRepository
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.SettingsRepository
@@ -57,6 +60,11 @@ class GoodsPocketDataModule {
     fun tutorialLocalDataSource(store: GoodsPocketStore): TutorialLocalDataSource =
         TutorialLocalDataSource(store)
 
+    @Single
+    fun notificationPreferencesLocalDataSource(
+        store: GoodsPocketStore,
+    ): NotificationPreferencesLocalDataSource = NotificationPreferencesLocalDataSource(store)
+
     @Single(binds = [CollectionRepository::class])
     fun collectionRepository(
         local: CollectionLocalDataSource,
@@ -76,4 +84,9 @@ class GoodsPocketDataModule {
     @Single(binds = [TutorialRepository::class])
     fun tutorialRepository(local: TutorialLocalDataSource): SqlTutorialRepository =
         SqlTutorialRepository(local)
+
+    @Single(binds = [NotificationPreferencesRepository::class])
+    fun notificationPreferencesRepository(
+        local: NotificationPreferencesLocalDataSource,
+    ): SqlNotificationPreferencesRepository = SqlNotificationPreferencesRepository(local)
 }
