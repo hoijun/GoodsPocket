@@ -1,8 +1,6 @@
 package goods.pocket.app.data.repository
 
-import goods.pocket.app.data.local.GoodsPocketStore
-import goods.pocket.app.data.local.save
-import goods.pocket.app.data.local.toDomain
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
@@ -10,40 +8,43 @@ import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.collection.allowedEditStatuses
 import goods.pocket.app.domain.collection.collectionRecencyOrder
 import goods.pocket.app.domain.service.isIsoCalendarDate
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
-class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionRepository {
-    override fun observeEntries(): Flow<List<CollectionEntry>> = store.observe(
-        query = { it.goodsPocketDatabaseQueries.selectEntries() },
-        mapper = { it.toDomain() },
-        order = collectionRecencyOrder,
-    )
+class SqlCollectionRepository(
+    private val local: CollectionLocalDataSource,
+    private val dispatcher: CoroutineDispatcher,
+) : CollectionRepository {
+    override fun observeEntries(): Flow<List<CollectionEntry>> = local.observeEntries()
+        .map { rows -> rows.map { it.toDomain() }.sortedWith(collectionRecencyOrder) }
+        .repositoryReads().flowOn(dispatcher)
 
-    override fun observeAllEntries(): Flow<List<CollectionEntry>> = store.observe(
-        query = { it.goodsPocketDatabaseQueries.selectAllEntries() },
-        mapper = { it.toDomain() },
-        order = collectionRecencyOrder,
-    )
+    override fun observeAllEntries(): Flow<List<CollectionEntry>> = local.observeAllEntries()
+        .map { rows -> rows.map { it.toDomain() }.sortedWith(collectionRecencyOrder) }
+        .repositoryReads().flowOn(dispatcher)
 
-    override suspend fun getEntries(): List<CollectionEntry> = store.read {
-        it.goodsPocketDatabaseQueries.selectEntries().executeAsList().map { row -> row.toDomain() }
-            .sortedWith(collectionRecencyOrder)
+    override suspend fun getEntries(): List<CollectionEntry> = repositoryRead {
+        withContext(dispatcher) {
+            local.getEntries().map { it.toDomain() }.sortedWith(collectionRecencyOrder)
+        }
     }
 
-    override suspend fun getAllEntries(): List<CollectionEntry> = store.read {
-        it.goodsPocketDatabaseQueries.selectAllEntries().executeAsList().map { row ->
-            row.toDomain()
-        }.sortedWith(collectionRecencyOrder)
+    override suspend fun getAllEntries(): List<CollectionEntry> = repositoryRead {
+        withContext(dispatcher) {
+            local.getAllEntries().map { it.toDomain() }.sortedWith(collectionRecencyOrder)
+        }
     }
 
-    override suspend fun getEntry(id: String): CollectionEntry? = store.read {
-        it.goodsPocketDatabaseQueries.selectEntry(id).executeAsOneOrNull()?.toDomain()
+    override suspend fun getEntry(id: String): CollectionEntry? = repositoryRead {
+        withContext(dispatcher) { local.getEntry(id)?.toDomain() }
     }
 
-    override suspend fun saveEntry(entry: CollectionEntry): Unit = store.write {
-        val queries = it.goodsPocketDatabaseQueries
-        it.transaction {
-            val stored = queries.selectEntry(entry.id).executeAsOneOrNull()
+    override suspend fun saveEntry(entry: CollectionEntry): Unit = repositoryWrite {
+        local.transaction {
+            val stored = getEntry(entry.id)
             require(
                 stored == null ||
                     entry.status in
@@ -61,27 +62,27 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
                         stored?.release_date == releaseDate,
                 ) { "Invalid reservation release date" }
             }
-            queries.save(entry, existing = stored)
+            val row = entry.toRow(stored)
+            if (stored == null) insert(row) else update(row)
         }
     }
 
-    override suspend fun deleteEntry(id: String): Unit = store.write { database ->
-        database.transaction {
-            database.goodsPocketDatabaseQueries.clearEventLinks(id)
-            database.goodsPocketDatabaseQueries.deleteEntry(id)
+    override suspend fun deleteEntry(id: String): Unit = repositoryWrite {
+        local.transaction {
+            clearEventLinks(id)
+            deleteEntry(id)
         }
     }
 
     override suspend fun cancelReservation(id: String, canceledAt: String): ReservationResult =
-        store.write { database ->
-            database.transactionWithResult {
-                val queries = database.goodsPocketDatabaseQueries
-                val row = queries.selectEntry(id).executeAsOneOrNull()
-                    ?: return@transactionWithResult ReservationResult.NOT_FOUND
+        repositoryWrite {
+            local.transaction {
+                val row = getEntry(id)
+                    ?: return@transaction ReservationResult.NOT_FOUND
                 if (row.status != "RESERVED" || row.canceled_at != null) {
-                    return@transactionWithResult ReservationResult.NOT_RESERVED
+                    return@transaction ReservationResult.NOT_RESERVED
                 }
-                queries.cancelEntry(canceledAt, id)
+                cancelReservation(id, canceledAt)
                 ReservationResult.UPDATED
             }
         }
@@ -90,20 +91,19 @@ class SqlCollectionRepository(private val store: GoodsPocketStore) : CollectionR
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult = store.write { database ->
-        database.transactionWithResult {
-            val queries = database.goodsPocketDatabaseQueries
-            val row = queries.selectEntry(id).executeAsOneOrNull()
-                ?: return@transactionWithResult ReservationResult.NOT_FOUND
+    ): ReservationResult = repositoryWrite {
+        local.transaction {
+            val row = getEntry(id)
+                ?: return@transaction ReservationResult.NOT_FOUND
             if (row.received_at !=
                 null
             ) {
-                return@transactionWithResult ReservationResult.ALREADY_RECEIVED
+                return@transaction ReservationResult.ALREADY_RECEIVED
             }
             if (row.status != "RESERVED" || row.canceled_at != null) {
-                return@transactionWithResult ReservationResult.NOT_RESERVED
+                return@transaction ReservationResult.NOT_RESERVED
             }
-            queries.receiveEntry(receivedAt = receivedAt, receivedDate = receivedDate, id = id)
+            receiveReservation(id, receivedAt, receivedDate)
             ReservationResult.UPDATED
         }
     }

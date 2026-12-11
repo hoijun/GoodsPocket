@@ -4,9 +4,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -35,6 +39,14 @@ class ReceiptStoreMigrationDeviceTest {
         val legacySchema =
             object : SqlSchema<QueryResult.Value<Unit>> by GoodsPocketDatabase.Schema {
                 override val version: Long = 1L
+
+                override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
+                    val created = GoodsPocketDatabase.Schema.create(driver)
+                    // Version 1 predates these tables; their migrations must create them.
+                    driver.execute(null, "DROP TABLE app_tutorial", 0)
+                    driver.execute(null, "DROP TABLE app_notification_preference", 0)
+                    return created
+                }
             }
         fun open(schema: SqlSchema<QueryResult.Value<Unit>>): GoodsPocketStore {
             val driver = AndroidSqliteDriver(
@@ -80,19 +92,31 @@ class ReceiptStoreMigrationDeviceTest {
         try {
             val before = open(legacySchema)
             try {
-                SqlCollectionRepository(before).saveEntry(original)
-                SqlEventRepository(before).saveEvent(event)
-                SqlSettingsRepository(before).updateAppPreferences(preferences)
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(before),
+                    Dispatchers.IO,
+                ).saveEntry(original)
+                SqlEventRepository(EventLocalDataSource(before), Dispatchers.IO).saveEvent(event)
+                SqlSettingsRepository(
+                    SettingsLocalDataSource(before),
+                ).updateAppPreferences(preferences)
             } finally {
                 before.close().await()
             }
             val upgraded = open(GoodsPocketDatabase.Schema)
             try {
-                val collections = SqlCollectionRepository(upgraded)
+                val collections =
+                    SqlCollectionRepository(CollectionLocalDataSource(upgraded), Dispatchers.IO)
                 val received = assertNotNull(collections.getEntry(original.id))
                 assertEquals(original.copy(purchaseStore = original.reservationStore), received)
-                assertEquals(listOf(event), SqlEventRepository(upgraded).getEvents())
-                assertEquals(preferences, SqlSettingsRepository(upgraded).getAppPreferences())
+                assertEquals(
+                    listOf(event),
+                    SqlEventRepository(EventLocalDataSource(upgraded), Dispatchers.IO).getEvents(),
+                )
+                assertEquals(
+                    preferences,
+                    SqlSettingsRepository(SettingsLocalDataSource(upgraded)).getAppPreferences(),
+                )
                 collections.saveEntry(received.copy(purchaseStore = null))
             } finally {
                 upgraded.close().await()
@@ -100,11 +124,22 @@ class ReceiptStoreMigrationDeviceTest {
             val reopened = open(GoodsPocketDatabase.Schema)
             try {
                 val received =
-                    assertNotNull(SqlCollectionRepository(reopened).getEntry(original.id))
+                    assertNotNull(
+                        SqlCollectionRepository(
+                            CollectionLocalDataSource(reopened),
+                            Dispatchers.IO,
+                        ).getEntry(original.id),
+                    )
                 assertNull(received.purchaseStore)
                 assertEquals(original, received)
-                assertEquals(listOf(event), SqlEventRepository(reopened).getEvents())
-                assertEquals(preferences, SqlSettingsRepository(reopened).getAppPreferences())
+                assertEquals(
+                    listOf(event),
+                    SqlEventRepository(EventLocalDataSource(reopened), Dispatchers.IO).getEvents(),
+                )
+                assertEquals(
+                    preferences,
+                    SqlSettingsRepository(SettingsLocalDataSource(reopened)).getAppPreferences(),
+                )
             } finally {
                 reopened.close().await()
             }

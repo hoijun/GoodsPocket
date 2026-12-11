@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.db.GoodsPocketDatabase
@@ -36,7 +37,11 @@ class CollectionSaveQueryTest {
             }
         }
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-        val repository = SqlCollectionRepository(store)
+        val repository =
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            )
         val original = CollectionEntry(
             id = "query-count",
             name = "Figure",

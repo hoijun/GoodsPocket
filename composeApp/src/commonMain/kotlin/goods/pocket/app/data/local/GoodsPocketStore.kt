@@ -4,8 +4,6 @@ import app.cash.sqldelight.Query
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.db.SqlDriver
 import goods.pocket.app.db.GoodsPocketDatabase
-import goods.pocket.app.domain.repository.RepositoryFailure
-import goods.pocket.app.domain.repository.RepositoryOperation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -67,43 +65,34 @@ class GoodsPocketStore(
         }
     }
 
-    suspend fun <T> read(block: (GoodsPocketDatabase) -> T): T =
-        execute(RepositoryOperation.READ, block)
+    suspend fun <T> read(block: (GoodsPocketDatabase) -> T): T = execute(block)
 
-    suspend fun <T> write(block: (GoodsPocketDatabase) -> T): T =
-        execute(RepositoryOperation.WRITE, block)
+    suspend fun <T> write(block: (GoodsPocketDatabase) -> T): T = execute(block)
 
-    fun <Row : Any, Model> observe(
-        query: (GoodsPocketDatabase) -> Query<Row>,
-        mapper: (Row) -> Model,
-        order: Comparator<Model>? = null,
-    ): Flow<List<Model>> = flow {
+    fun <Row : Any> observe(query: (GoodsPocketDatabase) -> Query<Row>): Flow<List<Row>> = flow {
         val observable = read(query)
         emitAll(
             observable.asFlow().map { currentQuery ->
                 read {
-                    val models = currentQuery.executeAsList().map(mapper)
-                    if (order == null) models else models.sortedWith(order)
+                    currentQuery.executeAsList()
                 }
             },
         )
-    }.flowOn(dispatcher).catch { error -> throw translated(RepositoryOperation.READ, error) }
+    }.catch { error -> throw storageFailure(error) }.flowOn(dispatcher)
 
-    private suspend fun <T> execute(
-        operation: RepositoryOperation,
-        block: (GoodsPocketDatabase) -> T,
-    ): T = withContext(dispatcher) {
-        mutex.withLock {
-            try {
-                block(database())
-            } catch (error: Exception) {
-                throw translated(operation, error)
+    private suspend fun <T> execute(block: (GoodsPocketDatabase) -> T): T =
+        withContext(dispatcher) {
+            mutex.withLock {
+                try {
+                    block(database())
+                } catch (error: Exception) {
+                    throw storageFailure(error)
+                }
             }
         }
-    }
 }
 
-private fun translated(operation: RepositoryOperation, error: Throwable): Throwable = when (error) {
-    is CancellationException, is RepositoryFailure -> error
-    else -> RepositoryFailure(operation, error)
+private fun storageFailure(error: Throwable): Throwable = when (error) {
+    is CancellationException, is LocalStorageFailure -> error
+    else -> LocalStorageFailure(error)
 }

@@ -3,6 +3,8 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
@@ -24,8 +26,16 @@ class EventOptionalFieldsSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            val entries = SqlCollectionRepository(store)
-            val events = SqlEventRepository(store)
+            val entries =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
+            val events =
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = CollectionEntry(
                 "goods",
                 "Figure",
@@ -65,8 +75,16 @@ class EventOptionalFieldsSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            val entries = SqlCollectionRepository(store)
-            val events = SqlEventRepository(store)
+            val entries =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
+            val events =
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = CollectionEntry(
                 "goods",
                 "Figure",

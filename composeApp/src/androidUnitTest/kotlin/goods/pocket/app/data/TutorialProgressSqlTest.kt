@@ -1,7 +1,11 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
+import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -33,10 +37,23 @@ class TutorialProgressSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            assertFalse(SqlTutorialRepository(store).hasSeenIntro())
-            assertTrue(SqlCollectionRepository(store).getAllEntries().isEmpty())
-            assertTrue(SqlEventRepository(store).getEvents().isEmpty())
-            assertEquals(AppPreference(), SqlSettingsRepository(store).getAppPreferences())
+            assertFalse(SqlTutorialRepository(TutorialLocalDataSource(store)).hasSeenIntro())
+            assertTrue(
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                ).getAllEntries().isEmpty(),
+            )
+            assertTrue(
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                ).getEvents().isEmpty(),
+            )
+            assertEquals(
+                AppPreference(),
+                SqlSettingsRepository(SettingsLocalDataSource(store)).getAppPreferences(),
+            )
         } finally {
             store.close().await()
         }
@@ -53,19 +70,24 @@ class TutorialProgressSqlTest {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, dispatcher)
             try {
-                val tutorial = SqlTutorialRepository(store)
+                val tutorial = SqlTutorialRepository(TutorialLocalDataSource(store))
                 assertFalse(tutorial.hasSeenIntro())
                 tutorial.markIntroSeen()
                 tutorial.markIntroSeen()
-                SqlSettingsRepository(store).updateAppPreferences(preferences)
+                SqlSettingsRepository(
+                    SettingsLocalDataSource(store),
+                ).updateAppPreferences(preferences)
                 assertTrue(tutorial.hasSeenIntro())
             } finally {
                 store.close().await()
             }
             val reopened = GoodsPocketStore({ JdbcSqliteDriver(url) }, dispatcher)
             try {
-                assertTrue(SqlTutorialRepository(reopened).hasSeenIntro())
-                assertEquals(preferences, SqlSettingsRepository(reopened).getAppPreferences())
+                assertTrue(SqlTutorialRepository(TutorialLocalDataSource(reopened)).hasSeenIntro())
+                assertEquals(
+                    preferences,
+                    SqlSettingsRepository(SettingsLocalDataSource(reopened)).getAppPreferences(),
+                )
             } finally {
                 reopened.close().await()
             }
@@ -104,9 +126,19 @@ class TutorialProgressSqlTest {
             createVersionTwoSchema(oldDriver)
             val oldStore = GoodsPocketStore({ oldDriver }, dispatcher)
             try {
-                entries.forEach { SqlCollectionRepository(oldStore).saveEntry(it) }
-                SqlEventRepository(oldStore).saveEvent(event)
-                SqlSettingsRepository(oldStore).updateAppPreferences(preferences)
+                entries.forEach {
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(oldStore),
+                        StandardTestDispatcher(testScheduler),
+                    ).saveEntry(it)
+                }
+                SqlEventRepository(
+                    EventLocalDataSource(oldStore),
+                    StandardTestDispatcher(testScheduler),
+                ).saveEvent(event)
+                SqlSettingsRepository(
+                    SettingsLocalDataSource(oldStore),
+                ).updateAppPreferences(preferences)
                 oldDriver.execute(
                     null,
                     "UPDATE collection_entry SET deposit_price = 7000, remaining_price = 18000 " +
@@ -118,41 +150,69 @@ class TutorialProgressSqlTest {
             }
             val driver = JdbcSqliteDriver(url)
             GoodsPocketDatabase.Schema.migrate(driver, 2, GoodsPocketDatabase.Schema.version)
-            driver.execute(null, "PRAGMA user_version = 3", 0)
+            driver.execute(null, "PRAGMA user_version = 4", 0)
             val store = GoodsPocketStore({ driver }, dispatcher)
             try {
-                assertEquals(3L, GoodsPocketDatabase.Schema.version)
-                assertFalse(SqlTutorialRepository(store).hasSeenIntro())
+                assertEquals(4L, GoodsPocketDatabase.Schema.version)
+                assertFalse(SqlTutorialRepository(TutorialLocalDataSource(store)).hasSeenIntro())
                 assertEquals(
                     entries.sortedBy { it.id },
-                    SqlCollectionRepository(store).getAllEntries().sortedBy { it.id },
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    ).getAllEntries().sortedBy {
+                        it.id
+                    },
                 )
-                assertEquals(listOf(event), SqlEventRepository(store).getEvents())
-                assertEquals(preferences, SqlSettingsRepository(store).getAppPreferences())
+                assertEquals(
+                    listOf(event),
+                    SqlEventRepository(
+                        EventLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    ).getEvents(),
+                )
+                assertEquals(
+                    preferences,
+                    SqlSettingsRepository(SettingsLocalDataSource(store)).getAppPreferences(),
+                )
                 val legacy = store.read {
                     it.goodsPocketDatabaseQueries.selectEntry("reserved").executeAsOne()
                 }
                 assertEquals(7000L, legacy.deposit_price)
                 assertEquals(18000L, legacy.remaining_price)
-                SqlTutorialRepository(store).markIntroSeen()
+                SqlTutorialRepository(TutorialLocalDataSource(store)).markIntroSeen()
             } finally {
                 store.close().await()
             }
             val reopenedDriver = JdbcSqliteDriver(url)
             GoodsPocketDatabase.Schema.migrate(
                 reopenedDriver,
-                3,
+                4,
                 GoodsPocketDatabase.Schema.version,
             )
             val reopened = GoodsPocketStore({ reopenedDriver }, dispatcher)
             try {
-                assertTrue(SqlTutorialRepository(reopened).hasSeenIntro())
+                assertTrue(SqlTutorialRepository(TutorialLocalDataSource(reopened)).hasSeenIntro())
                 assertEquals(
                     entries.sortedBy { it.id },
-                    SqlCollectionRepository(reopened).getAllEntries().sortedBy { it.id },
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(reopened),
+                        StandardTestDispatcher(testScheduler),
+                    ).getAllEntries().sortedBy {
+                        it.id
+                    },
                 )
-                assertEquals(listOf(event), SqlEventRepository(reopened).getEvents())
-                assertEquals(preferences, SqlSettingsRepository(reopened).getAppPreferences())
+                assertEquals(
+                    listOf(event),
+                    SqlEventRepository(
+                        EventLocalDataSource(reopened),
+                        StandardTestDispatcher(testScheduler),
+                    ).getEvents(),
+                )
+                assertEquals(
+                    preferences,
+                    SqlSettingsRepository(SettingsLocalDataSource(reopened)).getAppPreferences(),
+                )
             } finally {
                 reopened.close().await()
             }
@@ -167,7 +227,7 @@ class TutorialProgressSqlTest {
         val cause = IllegalStateException("Unavailable test database")
         val store = GoodsPocketStore({ throw cause }, dispatcher)
         try {
-            val repository = SqlTutorialRepository(store)
+            val repository = SqlTutorialRepository(TutorialLocalDataSource(store))
             val readFailure = assertFailsWith<RepositoryFailure> { repository.hasSeenIntro() }
             assertEquals(RepositoryOperation.READ, readFailure.operation)
             assertSame(cause, readFailure.cause)
@@ -184,7 +244,7 @@ class TutorialProgressSqlTest {
         val cancellation = CancellationException("Canceled test read")
         val store = GoodsPocketStore({ throw cancellation }, StandardTestDispatcher(testScheduler))
         try {
-            val repository = SqlTutorialRepository(store)
+            val repository = SqlTutorialRepository(TutorialLocalDataSource(store))
             val read = assertFailsWith<CancellationException> { repository.hasSeenIntro() }
             val write = assertFailsWith<CancellationException> { repository.markIntroSeen() }
             assertEquals(cancellation.message, read.message)

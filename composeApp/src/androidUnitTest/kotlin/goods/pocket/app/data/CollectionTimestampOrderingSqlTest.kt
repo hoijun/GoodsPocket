@@ -1,6 +1,7 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.db.GoodsPocketDatabase
@@ -27,7 +28,11 @@ class CollectionTimestampOrderingSqlTest {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
             try {
-                val repository = SqlCollectionRepository(store)
+                val repository =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 orderingEntries().reversed().forEach { repository.saveEntry(it) }
 
                 assertEquals(activeOrder, repository.getEntries().map { it.id })
@@ -47,7 +52,11 @@ class CollectionTimestampOrderingSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            val repository = SqlCollectionRepository(store)
+            val repository =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val activeEmissions = mutableListOf<List<String>>()
             val allEmissions = mutableListOf<List<String>>()
             val activeJob = backgroundScope.launch {
@@ -99,7 +108,11 @@ class CollectionTimestampOrderingSqlTest {
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
-            val repository = SqlCollectionRepository(store)
+            val repository =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             repository.saveEntry(entry("valid", "2026-11-29T03:00:00Z"))
             repository.saveEntry(entry("invalid", "not-an-instant"))
 

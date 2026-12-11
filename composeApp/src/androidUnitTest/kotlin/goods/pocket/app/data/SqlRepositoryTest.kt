@@ -1,7 +1,10 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -37,8 +40,16 @@ class SqlRepositoryTest {
         try {
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-            val entries = SqlCollectionRepository(store)
-            val events = SqlEventRepository(store)
+            val entries =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
+            val events =
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val entry = reservedEntry()
             val event = linkedEvent()
 
@@ -76,8 +87,16 @@ class SqlRepositoryTest {
             try {
                 GoodsPocketDatabase.Schema.create(driver)
                 val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-                val entries = SqlCollectionRepository(store)
-                val events = SqlEventRepository(store)
+                val entries =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
+                val events =
+                    SqlEventRepository(
+                        EventLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 val entry = reservedEntry()
                 val event = linkedEvent()
                 entries.saveEntry(entry)
@@ -113,7 +132,14 @@ class SqlRepositoryTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         GoodsPocketDatabase.Schema.create(driver)
         val events =
-            SqlEventRepository(GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)))
+            SqlEventRepository(
+                EventLocalDataSource(
+                    GoodsPocketStore({
+                        driver
+                    }, StandardTestDispatcher(testScheduler)),
+                ),
+                StandardTestDispatcher(testScheduler),
+            )
         val failure = assertFailsWith<RepositoryFailure> { events.saveEvent(linkedEvent()) }
         assertEquals(RepositoryOperation.WRITE, failure.operation)
         assertNotNull(failure.cause)
@@ -127,9 +153,12 @@ class SqlRepositoryTest {
         GoodsPocketDatabase.Schema.create(driver)
         val repository =
             SqlCollectionRepository(
-                GoodsPocketStore({
-                    driver
-                }, StandardTestDispatcher(testScheduler)),
+                CollectionLocalDataSource(
+                    GoodsPocketStore({
+                        driver
+                    }, StandardTestDispatcher(testScheduler)),
+                ),
+                StandardTestDispatcher(testScheduler),
             )
         val failure =
             assertFailsWith<RepositoryFailure> {
@@ -146,8 +175,13 @@ class SqlRepositoryTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-        val collections = SqlCollectionRepository(store)
-        val events = SqlEventRepository(store)
+        val collections =
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            )
+        val events =
+            SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
         collections.saveEntry(reservedEntry())
         events.saveEvent(linkedEvent())
         driver.execute(
@@ -166,8 +200,13 @@ class SqlRepositoryTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-        val collections = SqlCollectionRepository(store)
-        val events = SqlEventRepository(store)
+        val collections =
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            )
+        val events =
+            SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
         val entry = reservedEntry().copy(relatedLink = "https://example.com/goods", note = "memo")
         collections.saveEntry(entry)
         events.saveEvent(linkedEvent())
@@ -183,9 +222,12 @@ class SqlRepositoryTest {
         GoodsPocketDatabase.Schema.create(driver)
         val collections =
             SqlCollectionRepository(
-                GoodsPocketStore({
-                    driver
-                }, StandardTestDispatcher(testScheduler)),
+                CollectionLocalDataSource(
+                    GoodsPocketStore({
+                        driver
+                    }, StandardTestDispatcher(testScheduler)),
+                ),
+                StandardTestDispatcher(testScheduler),
             )
         collections.saveEntry(reservedEntry())
         collections.receiveReservation("entry-1", "2026-10-03T15:05:00Z", "2026-10-04")
@@ -202,9 +244,12 @@ class SqlRepositoryTest {
         GoodsPocketDatabase.Schema.create(driver)
         val collections =
             SqlCollectionRepository(
-                GoodsPocketStore({
-                    driver
-                }, StandardTestDispatcher(testScheduler)),
+                CollectionLocalDataSource(
+                    GoodsPocketStore({
+                        driver
+                    }, StandardTestDispatcher(testScheduler)),
+                ),
+                StandardTestDispatcher(testScheduler),
             )
         collections.saveEntry(reservedEntry())
         assertEquals(
@@ -230,8 +275,16 @@ class SqlRepositoryTest {
             val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
             GoodsPocketDatabase.Schema.create(driver)
             val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-            val collections = SqlCollectionRepository(store)
-            val events = SqlEventRepository(store)
+            val collections =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
+            val events =
+                SqlEventRepository(
+                    EventLocalDataSource(store),
+                    StandardTestDispatcher(testScheduler),
+                )
             val emissions = mutableListOf<List<CollectionEntry>>()
             var eventEmissions = 0
             val collectionJob = backgroundScope.launch {
@@ -263,7 +316,11 @@ class SqlRepositoryTest {
                 created = true
                 throw CancellationException("stop")
             }, dispatcher)
-        val collections = SqlCollectionRepository(store)
+        val collections =
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            )
         assertEquals(false, created)
         assertFailsWith<CancellationException> { collections.getEntries() }
         assertTrue(created)
@@ -292,14 +349,18 @@ class SqlRepositoryTest {
             try {
                 GoodsPocketDatabase.Schema.create(firstDriver)
                 val store = GoodsPocketStore({ firstDriver }, dispatcher)
-                val collections = SqlCollectionRepository(store)
+                val collections =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 collections.saveEntry(original)
                 receipts.forEach { entry ->
                     collections.saveEntry(entry)
                     collections.receiveReservation(entry.id, "2026-10-04T10:00:00Z", "2026-10-04")
                 }
                 SqlSettingsRepository(
-                    store,
+                    SettingsLocalDataSource(store),
                 ).updateAppPreferences(AppPreference(languageCode = "en"))
             } finally {
                 firstDriver.close()
@@ -307,7 +368,11 @@ class SqlRepositoryTest {
             val reopened = JdbcSqliteDriver(url)
             try {
                 val store = GoodsPocketStore({ reopened }, dispatcher)
-                val collections = SqlCollectionRepository(store)
+                val collections =
+                    SqlCollectionRepository(
+                        CollectionLocalDataSource(store),
+                        StandardTestDispatcher(testScheduler),
+                    )
                 assertEquals(original, collections.getEntry(original.id))
                 receipts.forEach { entry ->
                     val received = assertNotNull(collections.getEntry(entry.id))
@@ -333,7 +398,12 @@ class SqlRepositoryTest {
                 )
                 assertNull(summary.previousMonthSpend)
                 assertEquals(0L, summary.monthlySpend)
-                assertEquals("en", SqlSettingsRepository(store).getAppPreferences().languageCode)
+                assertEquals(
+                    "en",
+                    SqlSettingsRepository(
+                        SettingsLocalDataSource(store),
+                    ).getAppPreferences().languageCode,
+                )
             } finally {
                 reopened.close()
             }
@@ -349,9 +419,12 @@ class SqlRepositoryTest {
             GoodsPocketDatabase.Schema.create(driver)
             val repository =
                 SqlCollectionRepository(
-                    GoodsPocketStore({
-                        driver
-                    }, StandardTestDispatcher(testScheduler)),
+                    CollectionLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
                 )
             assertTrue(repository.getEntries().isEmpty())
             val entry = reservedEntry()
@@ -376,8 +449,13 @@ class SqlRepositoryTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         GoodsPocketDatabase.Schema.create(driver)
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
-        val collections = SqlCollectionRepository(store)
-        val events = SqlEventRepository(store)
+        val collections =
+            SqlCollectionRepository(
+                CollectionLocalDataSource(store),
+                StandardTestDispatcher(testScheduler),
+            )
+        val events =
+            SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
         collections.saveEntry(reservedEntry())
         events.saveEvent(
             Event(

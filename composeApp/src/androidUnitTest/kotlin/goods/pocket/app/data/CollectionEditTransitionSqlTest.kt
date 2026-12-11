@@ -1,6 +1,7 @@
 package goods.pocket.app.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.db.GoodsPocketDatabase
@@ -24,9 +25,15 @@ class CollectionEditTransitionSqlTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             GoodsPocketDatabase.Schema.create(driver)
-            val repository = SqlCollectionRepository(
-                GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)),
-            )
+            val repository =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
+                )
             for (original in CollectionEntryStatus.entries) {
                 val entry = entry(original)
                 repository.saveEntry(entry)
@@ -54,9 +61,15 @@ class CollectionEditTransitionSqlTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             GoodsPocketDatabase.Schema.create(driver)
-            val repository = SqlCollectionRepository(
-                GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler)),
-            )
+            val repository =
+                SqlCollectionRepository(
+                    CollectionLocalDataSource(
+                        GoodsPocketStore({
+                            driver
+                        }, StandardTestDispatcher(testScheduler)),
+                    ),
+                    StandardTestDispatcher(testScheduler),
+                )
             val original = entry(CollectionEntryStatus.RESERVED)
             repository.saveEntry(original)
             assertEquals(

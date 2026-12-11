@@ -1,7 +1,11 @@
 package goods.pocket.app.data.di
 
 import goods.pocket.app.data.DatabaseDriverFactory
+import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.data.local.EventLocalDataSource
 import goods.pocket.app.data.local.GoodsPocketStore
+import goods.pocket.app.data.local.SettingsLocalDataSource
+import goods.pocket.app.data.local.TutorialLocalDataSource
 import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.data.repository.SqlSettingsRepository
@@ -37,18 +41,39 @@ class GoodsPocketDataModule {
         dispatcher: CoroutineDispatcher,
     ): GoodsPocketStore = GoodsPocketStore(driverFactory::createDriver, dispatcher)
 
+    @Single
+    fun collectionLocalDataSource(store: GoodsPocketStore): CollectionLocalDataSource =
+        CollectionLocalDataSource(store)
+
+    @Single
+    fun eventLocalDataSource(store: GoodsPocketStore): EventLocalDataSource =
+        EventLocalDataSource(store)
+
+    @Single
+    fun settingsLocalDataSource(store: GoodsPocketStore): SettingsLocalDataSource =
+        SettingsLocalDataSource(store)
+
+    @Single
+    fun tutorialLocalDataSource(store: GoodsPocketStore): TutorialLocalDataSource =
+        TutorialLocalDataSource(store)
+
     @Single(binds = [CollectionRepository::class])
-    fun collectionRepository(store: GoodsPocketStore): SqlCollectionRepository =
-        SqlCollectionRepository(store)
+    fun collectionRepository(
+        local: CollectionLocalDataSource,
+        dispatcher: CoroutineDispatcher,
+    ): SqlCollectionRepository = SqlCollectionRepository(local, dispatcher)
 
     @Single(binds = [EventRepository::class])
-    fun eventRepository(store: GoodsPocketStore): SqlEventRepository = SqlEventRepository(store)
+    fun eventRepository(
+        local: EventLocalDataSource,
+        dispatcher: CoroutineDispatcher,
+    ): SqlEventRepository = SqlEventRepository(local, dispatcher)
 
     @Single(binds = [SettingsRepository::class])
-    fun settingsRepository(store: GoodsPocketStore): SqlSettingsRepository =
-        SqlSettingsRepository(store)
+    fun settingsRepository(local: SettingsLocalDataSource): SqlSettingsRepository =
+        SqlSettingsRepository(local)
 
     @Single(binds = [TutorialRepository::class])
-    fun tutorialRepository(store: GoodsPocketStore): SqlTutorialRepository =
-        SqlTutorialRepository(store)
+    fun tutorialRepository(local: TutorialLocalDataSource): SqlTutorialRepository =
+        SqlTutorialRepository(local)
 }
