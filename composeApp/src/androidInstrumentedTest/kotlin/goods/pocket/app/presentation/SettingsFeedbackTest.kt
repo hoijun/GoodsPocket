@@ -22,6 +22,7 @@ import goods.pocket.app.presentation.settings.SettingsRoute
 import goods.pocket.app.presentation.settings.SettingsViewModel
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -76,7 +77,34 @@ class SettingsFeedbackTest {
     }
 
     @Test
+    fun headerAndSystemBackStayOnSettingsUntilLanguageWriteFinishes() {
+        val writeGate = CompletableDeferred<Unit>()
+        repository.firstWrite = { writeGate.await() }
+        repository.reads.trySend(Result.success(stored))
+        var backCount = 0
+        showSettings { backCount++ }
+        waitForText("통화: USD")
+        compose.onNodeWithContentDescription("영어").performClick()
+        waitForText("설정을 저장하는 중이에요")
+
+        compose.onNodeWithContentDescription("뒤로").performClick()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.runOnIdle {
+            assertEquals(0, backCount)
+            writeGate.complete(Unit)
+        }
+
+        compose.onNodeWithContentDescription("영어").assertIsSelected()
+        compose.onNodeWithContentDescription("뒤로").performClick()
+        compose.runOnIdle {
+            assertEquals(1, backCount)
+            assertEquals(listOf(stored.copy(languageCode = "en")), repository.attempts)
+        }
+    }
+
+    @Test
     fun failedLanguageWriteRetainsSelectionAndRetriesOnlyTheRequestedWrite() {
+        repository.firstWrite = { error("Fixture write failure") }
         repository.reads.trySend(Result.success(stored))
         showSettings()
         waitForText("통화: USD")
@@ -144,6 +172,7 @@ class SettingsFeedbackTest {
 private class SettingsFeedbackRepository : SettingsRepository {
     val reads = Channel<Result<AppPreference>>(Channel.UNLIMITED)
     val attempts = mutableListOf<AppPreference>()
+    var firstWrite: suspend () -> Unit = {}
 
     override fun observePreferences(): Flow<AppPreference> = reads.receiveAsFlow().map {
         it.getOrThrow()
@@ -153,7 +182,7 @@ private class SettingsFeedbackRepository : SettingsRepository {
 
     override suspend fun updateAppPreferences(preferences: AppPreference) {
         attempts.add(preferences)
-        if (attempts.size == 1) error("Fixture write failure")
+        if (attempts.size == 1) firstWrite()
         reads.send(Result.success(preferences))
     }
 }

@@ -16,13 +16,16 @@ fun SettingsRoute(
 ) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsSystemBackHandler {
+
+    fun handleBack() {
         when {
             state.formatEditor != null -> viewModel.dismissFormatEditor()
             showLicenses -> showLicenses = false
-            else -> onBack()
+            !viewModel.command.state.value.isRunning -> onBack()
         }
     }
+
+    SettingsSystemBackHandler(::handleBack)
     SettingsScreen(
         state = state,
         appVersion = installedAppVersion(),
@@ -31,9 +34,9 @@ fun SettingsRoute(
         onEditFormat = viewModel::openFormatEditor,
         onRetryLoad = viewModel::retryLoad,
         onRetrySave = viewModel.command::retry,
-        onBack = onBack,
+        onBack = ::handleBack,
         onReplayTutorial = {
-            if (!viewModel.state.value.command.isRunning) onReplayTutorial()
+            if (!viewModel.command.state.value.isRunning) onReplayTutorial()
         },
     )
     state.formatEditor?.let { editor ->
