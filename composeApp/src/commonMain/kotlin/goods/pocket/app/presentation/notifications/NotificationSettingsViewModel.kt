@@ -28,6 +28,7 @@ class NotificationSettingsViewModel(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) : ViewModel(scope) {
     private val editor = MutableStateFlow(EditorState())
+    private var draftRevision = 0L
     private var pendingSave: PendingSave? = null
     val state: StateFlow<NotificationSettingsUiState> = combine(runtime.state, editor) {
             runtime,
@@ -74,7 +75,16 @@ class NotificationSettingsViewModel(
         if (!runtime.state.value.hasLoaded || editor.value.isSaving) return
         pendingSave = null
         editor.update { it.copy(isSaving = true, hasSaveFailure = false) }
-        viewModelScope.launch { persist(preferences) }
+        val submittedRevision = draftRevision
+        viewModelScope.launch { persist(preferences, submittedRevision) }
+    }
+
+    fun onDraftChanged() {
+        // A queued edit can arrive while the write is still waiting for the runtime lock.
+        draftRevision++
+        if (pendingSave?.hasWritten != true) return
+        pendingSave = null
+        editor.update { it.copy(isSaving = false) }
     }
 
     fun retrySave() {
@@ -83,8 +93,7 @@ class NotificationSettingsViewModel(
         if (pending.hasWritten) {
             retrySync()
         } else {
-            editor.update { it.copy(isSaving = true, hasSaveFailure = false) }
-            viewModelScope.launch { persist(pending.preferences) }
+            savePreferences(pending.preferences)
         }
     }
 
@@ -100,7 +109,7 @@ class NotificationSettingsViewModel(
 
     fun openSystemSettings() = gateway.openSystemSettings()
 
-    private suspend fun persist(preferences: NotificationPreferences) {
+    private suspend fun persist(preferences: NotificationPreferences, submittedRevision: Long) {
         try {
             runtime.operations.withLock {
                 val pending = PendingSave(
@@ -131,7 +140,12 @@ class NotificationSettingsViewModel(
                     }
                 }
                 repository.update(preferences)
-                pendingSave = pending.copy(hasWritten = true)
+                if (submittedRevision == draftRevision) {
+                    pendingSave = pending.copy(hasWritten = true)
+                } else {
+                    pendingSave = null
+                    editor.update { it.copy(isSaving = false) }
+                }
                 runtime.committedPreferences = preferences
                 runtime.mutableState.update { it.copy(preferences = preferences) }
                 if (runtime.state.value.hasLoadFailure) runtime.retryLoad()

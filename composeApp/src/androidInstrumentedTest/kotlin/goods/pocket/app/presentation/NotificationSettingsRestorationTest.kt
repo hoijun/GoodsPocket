@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOn
@@ -30,15 +31,15 @@ class NotificationSettingsRestorationTest {
 
     @Test
     fun recreationRetainsUnsavedNotificationChoicesAndTimeUntilSave() {
-        val original = NotificationPreferences()
-        val state = NotificationSettingsUiState(preferences = original, hasLoaded = true)
+        val original = NotificationPreferences(hour = 10)
+        val state = mutableStateOf(NotificationSettingsUiState(original, hasLoaded = true))
         var saved: NotificationPreferences? = null
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             GoodsPocketTheme {
                 ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                     NotificationSettingsSheet(
-                        state = state,
+                        state = state.value,
                         onSave = { saved = it },
                         onRetryLoad = {},
                         onRetrySave = {},
@@ -51,24 +52,26 @@ class NotificationSettingsRestorationTest {
         }
         scrollAboveFooter(compose.onNodeWithText("이벤트 알림")).performClick()
         scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
-            .performClick().performTextReplacement("18")
+            .performClick().performTextReplacement("018")
         scrollAboveFooter(compose.onNodeWithContentDescription("분 (0–59)"))
-            .performClick().performTextReplacement("30")
+            .performClick().performTextReplacement("030")
         compose.runOnIdle {
             assertNull(saved)
-            assertEquals(NotificationPreferences(), state.preferences)
+            assertEquals(original, state.value.preferences)
         }
 
+        compose.runOnIdle { state.value = NotificationSettingsUiState() }
         restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { state.value = NotificationSettingsUiState(original, hasLoaded = true) }
 
         scrollAboveFooter(compose.onNodeWithText("이벤트 알림")).assertIsOn()
         scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
-            .assertTextEquals("18")
+            .assertTextEquals("018")
         scrollAboveFooter(compose.onNodeWithContentDescription("분 (0–59)"))
-            .assertTextEquals("30")
+            .assertTextEquals("030")
         compose.runOnIdle {
             assertNull(saved)
-            assertEquals(original, state.preferences)
+            assertEquals(original, state.value.preferences)
         }
         compose.onNodeWithText("저장").performClick()
         compose.runOnIdle {

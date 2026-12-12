@@ -24,8 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,19 +93,21 @@ fun NotificationSettingsSheet(
     onRetrySync: () -> Unit,
     onOpenSystemSettings: () -> Unit,
     onDismiss: () -> Unit,
+    onDraftChanged: () -> Unit = {},
 ) {
-    var draft by rememberSaveable(state.preferences, stateSaver = NotificationDraftSaver) {
-        mutableStateOf(state.preferences)
+    var edited by rememberSaveable(saver = NotificationDraftSaver) {
+        mutableStateOf<NotificationDraft?>(null)
     }
-    var hourText by rememberSaveable(state.preferences) {
-        mutableStateOf(state.preferences.hour.toString())
-    }
-    var minuteText by rememberSaveable(state.preferences) {
-        mutableStateOf(state.preferences.minute.toString())
-    }
+    val draft = edited ?: NotificationDraft(state.preferences)
     var submitted by remember { mutableStateOf<NotificationPreferences?>(null) }
-    val hour = hourText.toIntOrNull()?.takeIf { it in 0..23 }
-    val minute = minuteText.toIntOrNull()?.takeIf { it in 0..59 }
+    fun edit(next: NotificationDraft) {
+        if (next == draft) return
+        edited = next
+        onDraftChanged()
+    }
+
+    val hour = draft.hour
+    val minute = draft.minute
     val hasTimeError = hour == null || minute == null
     val hasDayError =
         (draft.reservationsEnabled || draft.eventsEnabled) && !draft.dayBefore && !draft.dayOf
@@ -115,7 +115,14 @@ fun NotificationSettingsSheet(
     val canSave = isEditable && !hasTimeError && !hasDayError
     val submit: () -> Unit = {
         if (canSave) {
-            val preferences = draft.copy(hour = hour, minute = minute)
+            val preferences = NotificationPreferences(
+                reservationsEnabled = draft.reservationsEnabled,
+                eventsEnabled = draft.eventsEnabled,
+                dayBefore = draft.dayBefore,
+                dayOf = draft.dayOf,
+                hour = hour,
+                minute = minute,
+            )
             if (state.hasSaveFailure && submitted == preferences) {
                 onRetrySave()
             } else {
@@ -222,27 +229,27 @@ fun NotificationSettingsSheet(
                         checked = draft.reservationsEnabled,
                         enabled = isEditable,
                         help = tr(Res.string.notification_reservations_help),
-                        onChange = { draft = draft.copy(reservationsEnabled = it) },
+                        onChange = { edit(draft.copy(reservationsEnabled = it)) },
                     )
                     NotificationToggle(
                         label = tr(Res.string.notification_events_label),
                         checked = draft.eventsEnabled,
                         enabled = isEditable,
                         help = tr(Res.string.notification_events_help),
-                        onChange = { draft = draft.copy(eventsEnabled = it) },
+                        onChange = { edit(draft.copy(eventsEnabled = it)) },
                     )
                     NotificationSectionTitle(tr(Res.string.notification_days_title))
                     NotificationToggle(
                         label = tr(Res.string.notification_day_before),
                         checked = draft.dayBefore,
                         enabled = isEditable,
-                        onChange = { draft = draft.copy(dayBefore = it) },
+                        onChange = { edit(draft.copy(dayBefore = it)) },
                     )
                     NotificationToggle(
                         label = tr(Res.string.notification_day_of),
                         checked = draft.dayOf,
                         enabled = isEditable,
-                        onChange = { draft = draft.copy(dayOf = it) },
+                        onChange = { edit(draft.copy(dayOf = it)) },
                     )
                     NotificationHelp(tr(Res.string.notification_days_help))
                     if (hasDayError) NotificationFeedback(tr(Res.string.notification_days_error))
@@ -250,18 +257,18 @@ fun NotificationSettingsSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
                             EditorField(
-                                value = hourText,
+                                value = draft.hourText,
                                 label = tr(Res.string.notification_hour_label),
-                                onValueChange = { hourText = it },
+                                onValueChange = { edit(draft.copy(hourText = it)) },
                                 enabled = isEditable,
                                 keyboardType = KeyboardType.Number,
                             )
                         }
                         Column(Modifier.weight(1f)) {
                             EditorField(
-                                value = minuteText,
+                                value = draft.minuteText,
                                 label = tr(Res.string.notification_minute_label),
-                                onValueChange = { minuteText = it },
+                                onValueChange = { edit(draft.copy(minuteText = it)) },
                                 enabled = isEditable,
                                 keyboardType = KeyboardType.Number,
                             )
@@ -288,29 +295,6 @@ fun NotificationSettingsSheet(
         }
     }
 }
-
-private val NotificationDraftSaver: Saver<NotificationPreferences, Any> = listSaver(
-    save = { preferences ->
-        listOf(
-            preferences.reservationsEnabled,
-            preferences.eventsEnabled,
-            preferences.dayBefore,
-            preferences.dayOf,
-            preferences.hour,
-            preferences.minute,
-        )
-    },
-    restore = { values ->
-        NotificationPreferences(
-            reservationsEnabled = values[0] as Boolean,
-            eventsEnabled = values[1] as Boolean,
-            dayBefore = values[2] as Boolean,
-            dayOf = values[3] as Boolean,
-            hour = values[4] as Int,
-            minute = values[5] as Int,
-        )
-    },
-)
 
 @Composable
 fun notificationSettingsStatus(state: NotificationRuntimeState): String {

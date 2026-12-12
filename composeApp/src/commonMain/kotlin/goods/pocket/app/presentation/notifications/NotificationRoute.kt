@@ -6,7 +6,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import goods.pocket.app.domain.notification.ReminderMessages
 import goods.pocket.app.presentation.i18n.LocalAppLanguageCode
@@ -110,13 +109,15 @@ private fun NotificationSettingsRoute(
     onClose: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val openedRevision = remember(viewModel) { state.saveRevision }
-    LaunchedEffect(viewModel, state.saveRevision) {
-        if (state.saveRevision > openedRevision) onClose()
+    // Each sheet owns a fresh ViewModel, including when the previous save finished off-screen.
+    if (state.saveRevision > 0) {
+        LaunchedEffect(viewModel) { onClose() }
+        return
     }
     NotificationSettingsSheet(
         state = state,
         onSave = viewModel::savePreferences,
+        onDraftChanged = viewModel::onDraftChanged,
         onRetryLoad = viewModel::retryLoad,
         onRetrySave = viewModel::retrySave,
         onRetrySync = viewModel::retrySync,
