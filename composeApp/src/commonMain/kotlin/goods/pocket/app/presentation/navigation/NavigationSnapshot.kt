@@ -56,11 +56,9 @@ internal fun List<String>.toShellUiState(): ShellUiState? {
         destination = destination,
         primaryDestination = if (destination == AppDestination.Settings) primary else destination,
         isQuickAddOpen = overlay == "quick-add",
-        quickAddSaveKey = this[7].quickAddKey().takeIf { overlay == "quick-add" },
-        editorSaveKey = this[7].takeIf { key ->
-            key.startsWith("editor-") &&
-                key.length in 8..128 &&
-                targetId != null &&
+        quickAddSaveKey = this[7].saveKey("quick-add-").takeIf { overlay == "quick-add" },
+        editorSaveKey = this[7].saveKey("editor-").takeIf {
+            targetId != null &&
                 (overlay == "collection-editor" || overlay == "event-editor")
         },
         quickAddTarget = if (this[5] ==
@@ -90,9 +88,6 @@ internal fun List<String>.toShellUiState(): ShellUiState? {
     )
 }
 
-private fun String.quickAddKey(): String? {
-    val prefix = "quick-add-"
-    if (!startsWith(prefix)) return null
-    val number = removePrefix(prefix).toLongOrNull() ?: return null
-    return takeIf { number in 0..1_000_000_000_000L && it == "$prefix$number" }
+private fun String.saveKey(prefix: String): String? = takeIf {
+    startsWith(prefix) && length in (prefix.length + 1)..128
 }

@@ -122,8 +122,7 @@ class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String
     }
 
     fun openQuickAdd() {
-        val saveKey = state.value.quickAddSaveKey.takeIf { state.value.isQuickAddOpen }
-            ?: "quick-add-${nextEntryId++}"
+        val saveKey = state.value.quickAddSaveKey ?: ids.generate("quick-add")
         updateNavigation { it.closed().copy(isQuickAddOpen = true, quickAddSaveKey = saveKey) }
     }
 
@@ -234,12 +233,9 @@ class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String
     }
 
     private fun restoredState(snapshot: List<String>?): ShellUiState {
-        val restored = snapshot?.toShellUiState() ?: ShellUiState(tutorialEntryId = 0L)
-        restored.quickAddSaveKey?.removePrefix("quick-add-")?.toLongOrNull()?.let {
-            nextEntryId = maxOf(nextEntryId, it + 1)
-        }
+        val restored = snapshot?.toShellUiState() ?: ShellUiState()
         val quickAddKey = if (restored.isQuickAddOpen) {
-            restored.quickAddSaveKey ?: "quick-add-${nextEntryId++}"
+            restored.quickAddSaveKey ?: ids.generate("quick-add")
         } else {
             null
         }
@@ -248,9 +244,9 @@ class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String
             editorSaveKey = restored.editor?.let {
                 restored.editorSaveKey ?: ids.generate("editor")
             },
-            // Closing the guide for one session does not prove its history was persisted.
             tutorialEntryId = nextEntryId++,
-            checkingTutorialHistory = restored.tutorialEntryId == null,
+            // Only an explicit replay starts before the history check completes.
+            checkingTutorialHistory = !restored.tutorialReplay,
         )
     }
 

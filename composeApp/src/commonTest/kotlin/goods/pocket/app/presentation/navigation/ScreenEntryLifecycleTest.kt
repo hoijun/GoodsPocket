@@ -167,6 +167,23 @@ class ScreenEntryLifecycleTest {
         assertFalse(shell.state.value.isQuickAddOpen)
         assertEquals(AppDestination.Home, shell.state.value.destination)
         checkNotNull(shell.tutorialEntry)
+
+        // A new draft opened before the guide restarts belongs to the user.
+        shell.openQuickAdd()
+        val key = checkNotNull(shell.state.value.quickAddSaveKey)
+        shell.restore(shell.snapshot())
+        assertTrue(shell.state.value.isQuickAddOpen)
+        assertEquals(key, shell.state.value.quickAddSaveKey)
+    }
+
+    @Test
+    fun unfinishedHistoryCheckKeepsQuickAddOnTheNextHost() = withShell { shell, _ ->
+        shell.openQuickAdd()
+        val key = checkNotNull(shell.state.value.quickAddSaveKey)
+        val restored = ShellViewModel(VisitIds(), shell.snapshot())
+        assertTrue(restored.state.value.isQuickAddOpen)
+        assertEquals(key, restored.state.value.quickAddSaveKey)
+        assertTrue(restored.state.value.checkingTutorialHistory)
     }
 
     @Test
