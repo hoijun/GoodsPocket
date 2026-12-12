@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -16,11 +17,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -139,6 +142,33 @@ class ActivityRecreationTest {
 
         compose.onNode(hasText("My") and hasClickAction()).assertExists()
         compose.onNodeWithContentDescription("Quick Add").assertExists()
+    }
+
+    @Test
+    fun licenseDetailAndListPositionSurviveActivityRecreation() {
+        fun waitForLicenseContent() {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("licenses_content").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        val library = "Guava ListenableFuture"
+        launch()
+        compose.onNode(hasText("My") and hasClickAction()).performClick()
+        compose.onNode(hasText("Settings") and hasClickAction()).performClick()
+        compose.onNodeWithText("Open-source licenses").performScrollTo().performClick()
+        waitForLicenseContent()
+        compose.onNodeWithTag("licenses_content").performScrollToNode(hasText(library))
+        compose.onNodeWithText(library).performClick()
+        compose.onNodeWithText("Back to list").assertIsDisplayed()
+
+        checkNotNull(scenario).recreate()
+        waitForLicenseContent()
+
+        compose.onNodeWithText("Back to list").assertIsDisplayed()
+        compose.onNodeWithText(library).assertIsDisplayed()
+        compose.onNodeWithText("Back to list").performClick()
+        compose.onNode(hasText(library) and hasClickAction()).assertIsDisplayed()
     }
 
     @Test

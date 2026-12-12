@@ -4,7 +4,9 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -131,18 +133,18 @@ class SettingsFeedbackTest {
         compose.onNodeWithText("오픈소스 라이선스").performScrollTo().performClick()
         waitForText("Kotlin")
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        waitForText("앱 버전")
-        compose.onNodeWithText("Kotlin").assertDoesNotExist()
+        compose.waitUntil(5_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("앱 버전").assertIsDisplayed()
         compose.onNodeWithText("오픈소스 라이선스").performClick()
         waitForText("Kotlin")
         compose.onNodeWithText("Kotlin").performClick()
         waitForText("Apache License", substring = true)
         compose.onNodeWithText("목록으로").performClick()
-        compose.onNodeWithTag("licenses_content")
-            .performScrollToNode(hasText("Guava ListenableFuture"))
-        compose.onNodeWithText("Guava ListenableFuture").performClick()
+        val libraryRow = hasText("Guava ListenableFuture") and hasClickAction()
+        compose.onNodeWithTag("licenses_content").performScrollToNode(libraryRow)
+        compose.onNode(libraryRow).performClick()
         compose.onNodeWithText("목록으로").performClick()
-        compose.onNodeWithText("Guava ListenableFuture").assertIsDisplayed()
+        compose.onNode(libraryRow).assertIsDisplayed()
         compose.onNodeWithText("닫기").assertDoesNotExist()
         compose.onNodeWithContentDescription("닫기").assertIsDisplayed().performClick()
         compose.onNodeWithText("앱 버전").assertIsDisplayed()

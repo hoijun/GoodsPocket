@@ -44,27 +44,27 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
-    var content by remember { mutableStateOf<LicenseContent>(LicenseContent.Loading) }
-    var attempt by remember { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val libraryListState = rememberLazyListState()
-    LaunchedEffect(attempt) {
-        content = LicenseContent.Loading
-        content = try {
-            LicenseContent.Loaded(loadBundledLicenses())
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            // Resource loading is an I/O boundary; keep the cause alongside retryable UI state.
-            LicenseContent.Failed(failure)
-        }
-    }
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { SheetDismissHeader(title = tr(Res.string.settings_licenses)) },
         containerColor = Color.White,
         contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
+        var content by remember { mutableStateOf<LicenseContent>(LicenseContent.Loading) }
+        var attempt by remember { mutableIntStateOf(0) }
+        LaunchedEffect(attempt) {
+            content = LicenseContent.Loading
+            content = try {
+                LicenseContent.Loaded(loadBundledLicenses())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // Resource loading is an I/O boundary; keep the cause alongside retryable UI state.
+                LicenseContent.Failed(failure)
+            }
+        }
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
             when (val current = content) {
                 LicenseContent.Loading -> Text(
