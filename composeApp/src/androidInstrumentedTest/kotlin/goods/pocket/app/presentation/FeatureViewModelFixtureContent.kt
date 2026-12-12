@@ -54,10 +54,11 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
     val collectionState by collection.state.collectAsStateWithLifecycle()
     val completion = rememberOverlayCompletionState(navigation, shell)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, date, notifications) {
+    DisposableEffect(lifecycle, date, notifications, preferences) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 date.refresh()
+                preferences.retryLoad()
                 notifications.refresh()
             }
         }
@@ -122,6 +123,7 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                             AppDestination.Settings -> SettingsRoute(
                                 checkNotNull(settings),
                                 shell::back,
+                                onPreferencesSaved = preferences::retryLoad,
                                 onReplayTutorial = {
                                     shell.openTutorial(replay = true)
                                     shell.navigate(AppDestination.Home)

@@ -34,5 +34,7 @@ class AppPreferencesViewModel(
         preferences.preferences.currencyCode.takeIf { preferences.hasLoaded }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun retryLoad() = content.retry()
+    fun retryLoad() {
+        if (content.state.value.hasFailure) content.retry()
+    }
 }
