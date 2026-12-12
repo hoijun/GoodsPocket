@@ -71,9 +71,8 @@ fun EventsScreen(
                 EventsLoadFeedback(isLoading = isLoading, onRetry = onRetry)
             }
         }
-        if (!hasLoaded) return@LazyColumn
-
         val featuredEvent = overview.featuredEvent
+        if (!hasLoaded && featuredEvent == null) return@LazyColumn
         if (featuredEvent == null) {
             item {
                 EventsEmptyCard(message = tr(Res.string.events_empty_filter))

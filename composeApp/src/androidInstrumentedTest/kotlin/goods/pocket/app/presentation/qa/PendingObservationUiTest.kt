@@ -8,7 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
@@ -142,7 +145,7 @@ class PendingObservationUiTest {
             compose.onNodeWithContentDescription("Title")
                 .performTextReplacement("Saved event title")
 
-            compose.onNodeWithText("Save Changes").performClick()
+            saveEventChanges()
 
             compose.waitUntil(10_000) {
                 fixture.events.state.value.event(fixture.event.id)?.title == "Saved event title" &&
@@ -157,7 +160,7 @@ class PendingObservationUiTest {
             compose.onNodeWithContentDescription("Title").assertTextEquals("Saved event title")
             compose.onNodeWithContentDescription("Scheduled Date")
                 .performTextReplacement("2028-03-01")
-            compose.onNodeWithText("Save Changes").performClick()
+            saveEventChanges()
             compose.waitUntil(10_000) {
                 fixture.events.state.value.event(fixture.event.id)?.targetDate == "2028-03-01" &&
                     !fixture.eventEditor.command.state.value.isRunning
@@ -170,6 +173,14 @@ class PendingObservationUiTest {
             assertEquals("Preserved event memo", stored.memo)
             assertEquals(3, fixture.eventWrites.get())
         }
+    }
+
+    private fun saveEventChanges() {
+        // The IME can move the footer between pointer down and up during this read-failure test.
+        compose.onNodeWithText("Save Changes")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun withFixture(verify: (PendingObservationFixture) -> Unit) {

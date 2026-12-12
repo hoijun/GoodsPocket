@@ -160,17 +160,24 @@ class PendingObservationSqlTest {
             holder.save(collectionEditorDraft(other).copy(note = "Queued"), other.id) {}
             runCurrent()
             assertTrue(delivery.captured.isCompleted)
+            delivery.failNewSubscriptions = true
             holder.markReceived(reserved.id) {}
             runCurrent()
             val persisted = assertNotNull(collections.getEntry(reserved.id))
             assertEquals(CollectionEntryStatus.OWNED, persisted.status)
             assertEquals(clock.currentTimestamp(), persisted.reservation?.receivedAt)
             assertEquals(persisted, holder.state.value.entry(reserved.id))
+            assertTrue(holder.state.value.hasLoadFailure)
+            assertEquals(persisted, holder.state.value.entries.single { it.id == reserved.id })
+            assertEquals("Queued", holder.state.value.entries.single { it.id == other.id }.note)
 
             delivery.release.complete(Unit)
+            delivery.failNewSubscriptions = false
+            holder.retryLoad()
             runCurrent()
 
             assertEquals(persisted, holder.state.value.entry(reserved.id))
+            assertEquals(collections.getEntries(), holder.state.value.entries)
             assertEquals(reserved.reservation?.totalPrice, persisted.reservation?.totalPrice)
             delivery.assertFreshSnapshot()
         }
@@ -213,7 +220,7 @@ class PendingObservationSqlTest {
             delivery.release.complete(Unit)
             runCurrent()
             assertEquals(persisted, holder.state.value.entry(id))
-            assertEquals(persisted, holder.state.value.savedEntries[id])
+            assertEquals(persisted, holder.state.value.entries.single { it.id == id })
             assertTrue(holder.state.value.hasLoadFailure)
             assertFalse(holder.command.state.value.hasFailure)
             delivery.assertFreshSubscription()
@@ -225,7 +232,7 @@ class PendingObservationSqlTest {
             assertEquals(2, saves)
             assertEquals(persisted, collections.getEntry(id))
             assertEquals(persisted, holder.state.value.entry(id))
-            assertEquals(persisted, holder.state.value.savedEntries[id])
+            assertEquals(persisted, holder.state.value.entries.single { it.id == id })
             assertTrue(holder.state.value.hasLoadFailure)
 
             delivery.failNewSubscriptions = false
@@ -233,7 +240,7 @@ class PendingObservationSqlTest {
             runCurrent()
             assertEquals(2, saves)
             assertEquals(persisted, holder.state.value.entry(id))
-            assertTrue(holder.state.value.savedEntries.isEmpty())
+            assertEquals(collections.getEntries(), holder.state.value.entries)
             assertFalse(holder.state.value.hasLoadFailure)
         }
     }
@@ -271,7 +278,7 @@ class PendingObservationSqlTest {
             delivery.release.complete(Unit)
             runCurrent()
             assertEquals(persisted, holder.state.value.event(first.id))
-            assertEquals(persisted, holder.state.value.savedEvents[first.id])
+            assertEquals(persisted, holder.state.value.events.single { it.id == first.id })
             assertTrue(holder.state.value.hasLoadFailure)
             assertFalse(holder.command.state.value.hasFailure)
             delivery.assertFreshSubscription()
@@ -283,7 +290,7 @@ class PendingObservationSqlTest {
             assertEquals(2, edits)
             assertEquals(persisted, events.getEvents().first { it.id == first.id })
             assertEquals(persisted, holder.state.value.event(first.id))
-            assertEquals(persisted, holder.state.value.savedEvents[first.id])
+            assertEquals(persisted, holder.state.value.events.single { it.id == first.id })
             assertTrue(holder.state.value.hasLoadFailure)
 
             delivery.failNewSubscriptions = false
@@ -291,7 +298,7 @@ class PendingObservationSqlTest {
             runCurrent()
             assertEquals(2, edits)
             assertEquals(persisted, holder.state.value.event(first.id))
-            assertTrue(holder.state.value.savedEvents.isEmpty())
+            assertEquals(events.getEvents(), holder.state.value.events)
             assertFalse(holder.state.value.hasLoadFailure)
         }
     }

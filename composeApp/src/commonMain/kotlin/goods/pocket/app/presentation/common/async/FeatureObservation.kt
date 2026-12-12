@@ -14,7 +14,6 @@ data class ObservedContent<T>(
     val isLoading: Boolean = true,
     val hasFailure: Boolean = false,
     val hasLoaded: Boolean = false,
-    val version: Long = 0,
 )
 
 /** Restarts reads after failure or a write, discarding the old stream while preserving content. */
@@ -37,14 +36,7 @@ class FeatureObservation<T>(
         job = scope.launch {
             try {
                 source().collect { value ->
-                    _state.value =
-                        ObservedContent(
-                            value,
-                            isLoading = false,
-                            hasLoaded = true,
-                            version =
-                            _state.value.version + 1,
-                        )
+                    _state.value = ObservedContent(value, isLoading = false, hasLoaded = true)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -54,4 +46,16 @@ class FeatureObservation<T>(
             }
         }
     }
+}
+
+/** Show the latest write immediately. The next successful read restores repository ordering. */
+internal fun <T> FeatureObservation<List<T>>.refreshAfterSave(saved: T, id: (T) -> String) {
+    val current = state.value.value
+    if (saved in current) return retry()
+    val savedId = id(saved)
+    val updated = buildList {
+        add(saved)
+        current.filterNotTo(this) { id(it) == savedId }
+    }
+    retry(updated)
 }

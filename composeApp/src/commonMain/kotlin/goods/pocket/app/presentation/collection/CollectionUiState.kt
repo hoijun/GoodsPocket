@@ -11,7 +11,6 @@ data class CollectionUiState(
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
-    val savedEntries: Map<String, CollectionEntry> = emptyMap(),
     val receiptRefresh: CommandState = CommandState(),
     val receiptPendingId: String? = null,
     val hasLoaded: Boolean = false,
@@ -19,6 +18,5 @@ data class CollectionUiState(
 ) {
     fun canEdit(id: String): Boolean = receiptPendingId != id && !command.isRunning
 
-    fun entry(id: String): CollectionEntry? =
-        savedEntries[id] ?: entries.firstOrNull { it.id == id }
+    fun entry(id: String): CollectionEntry? = entries.firstOrNull { it.id == id }
 }

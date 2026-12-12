@@ -510,7 +510,7 @@ class FeatureViewModelsTest {
     }
 
     @Test
-    fun eventSaveRetainsSuccessfulDetailWhileObservationIsDelayed() = runTest {
+    fun delayedObservationKeepsTheCommittedEventInBothListAndDetail() = runTest {
         val backing = FakeEvents()
         var subscriptions = 0
         val events = object : EventRepository by backing {
@@ -524,8 +524,9 @@ class FeatureViewModelsTest {
         var id = ""
         holder.save(EventDraft("Release", "2026-10-08")) { id = it }
         runCurrent()
-        assertNotNull(holder.state.value.event(id))
-        assertTrue(holder.state.value.events.isEmpty())
+        val saved = backing.getEvents().single()
+        assertEquals(saved, holder.state.value.event(id))
+        assertEquals(listOf(saved), holder.state.value.events)
     }
 
     private fun entry() = CollectionEntry(

@@ -8,7 +8,7 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.common.async.FeatureCommand
 import goods.pocket.app.presentation.common.async.FeatureObservation
-import goods.pocket.app.presentation.common.async.PendingSavedContent
+import goods.pocket.app.presentation.common.async.refreshAfterSave
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,20 +26,17 @@ class EventsViewModel(
     private val content =
         FeatureObservation(viewModelScope, emptyList<Event>(), repository::observeEvents)
     private val filter = MutableStateFlow<EventType?>(null)
-    private val savedEvents = PendingSavedContent(viewModelScope, content)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
     val state: kotlinx.coroutines.flow.StateFlow<EventsUiState> = combine(
         content.state,
         filter,
         command.state,
         date,
-        savedEvents.values,
     ) {
             data,
             type,
             command,
             today,
-            saved,
         ->
         EventsUiState(
             data.value,
@@ -48,7 +45,6 @@ class EventsViewModel(
             data.isLoading,
             data.hasFailure,
             command,
-            saved,
             hasLoaded = data.hasLoaded,
         )
     }.stateIn(
@@ -65,7 +61,7 @@ class EventsViewModel(
 
     fun acceptSaved(id: String, event: Event?, isNew: Boolean = false) {
         if (event != null) {
-            savedEvents.accept(id, event)
+            content.refreshAfterSave(event, Event::id)
         } else {
             removeFromList(id)
         }
@@ -80,7 +76,6 @@ class EventsViewModel(
     }
 
     private fun removeFromList(id: String) {
-        savedEvents.discard(id)
         content.retry(content.state.value.value.filterNot { it.id == id })
     }
 }

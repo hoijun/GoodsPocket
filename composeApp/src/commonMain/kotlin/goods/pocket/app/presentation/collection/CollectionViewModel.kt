@@ -12,7 +12,7 @@ import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.common.async.FeatureCommand
 import goods.pocket.app.presentation.common.async.FeatureObservation
-import goods.pocket.app.presentation.common.async.PendingSavedContent
+import goods.pocket.app.presentation.common.async.refreshAfterSave
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,7 +33,6 @@ class CollectionViewModel(
         FeatureObservation(viewModelScope, emptyList<CollectionEntry>(), repository::observeEntries)
     private val query = MutableStateFlow("")
     private val segment = MutableStateFlow(CollectionSegment.OWNED)
-    private val savedEntries = PendingSavedContent(viewModelScope, content)
     private val receiptPendingId = MutableStateFlow<String?>(null)
     private val receiptRefresh = FeatureCommand(viewModelScope)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
@@ -46,18 +45,16 @@ class CollectionViewModel(
             ->
             CollectionOperations(write, read, id, currency ?: "KRW")
         }
-    val state: kotlinx.coroutines.flow.StateFlow<CollectionUiState> = combine(
+    val state: StateFlow<CollectionUiState> = combine(
         content.state,
         query,
         segment,
         operations,
-        savedEntries.values,
     ) {
             data,
             query,
             segment,
             operations,
-            saved,
         ->
         CollectionUiState(
             data.value,
@@ -66,7 +63,6 @@ class CollectionViewModel(
             data.isLoading,
             data.hasFailure,
             operations.write,
-            saved,
             operations.receiptRead,
             operations.receiptId,
             hasLoaded = data.hasLoaded,
@@ -92,7 +88,7 @@ class CollectionViewModel(
     fun retryReceiptRefresh() = receiptRefresh.retry()
 
     fun acceptSaved(entry: CollectionEntry, isNew: Boolean = false) {
-        savedEntries.accept(entry.id, entry)
+        content.refreshAfterSave(entry, CollectionEntry::id)
         if (isNew) {
             resetFilters(
                 if (entry.status == CollectionEntryStatus.RESERVED) {
@@ -127,7 +123,7 @@ class CollectionViewModel(
             segment.value = CollectionSegment.OWNED
         }) {
             val refreshed = checkNotNull(repository.getEntry(id))
-            savedEntries.accept(id, refreshed)
+            acceptSaved(refreshed)
         }
     }
 
@@ -150,7 +146,6 @@ class CollectionViewModel(
                 removeFromList(id)
             } else {
                 // A reservation received in the meantime still belongs in the collection.
-                savedEntries.discard(id)
                 content.retry()
             }
             onSuccess()
@@ -163,7 +158,6 @@ class CollectionViewModel(
     }
 
     private fun removeFromList(id: String) {
-        savedEntries.discard(id)
         content.retry(content.state.value.value.filterNot { it.id == id })
     }
 }
