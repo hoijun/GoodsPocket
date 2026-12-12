@@ -39,12 +39,15 @@ import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
+import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
 import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.events.EventsViewModel
 import goods.pocket.app.presentation.events.detail.EventDetailSheet
 import goods.pocket.app.presentation.events.editor.EventDraft
 import goods.pocket.app.presentation.events.editor.EventEditorSheet
+import goods.pocket.app.presentation.events.editor.EventEditorViewModel
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -56,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -77,7 +81,7 @@ class PendingObservationUiTest {
             compose.onNodeWithText("Mark as Received").assertIsDisplayed()
             compose.runOnIdle {
                 fixture.collectionGate.arm()
-                fixture.collection.save(
+                fixture.saveCollection(
                     collectionEditorDraft(fixture.otherEntry).copy(note = "Queue older snapshot"),
                     fixture.otherEntry.id,
                 ) {}
@@ -122,7 +126,7 @@ class PendingObservationUiTest {
             compose.onNodeWithText("Edit").assertIsDisplayed()
             compose.runOnIdle {
                 fixture.eventGate.arm()
-                fixture.events.save(
+                fixture.saveEvent(
                     EventDraft("Other event changed", fixture.otherEvent.targetDate),
                     fixture.otherEvent.id,
                 ) {}
@@ -142,7 +146,7 @@ class PendingObservationUiTest {
 
             compose.waitUntil(10_000) {
                 fixture.events.state.value.event(fixture.event.id)?.title == "Saved event title" &&
-                    !fixture.events.command.state.value.isRunning
+                    !fixture.eventEditor.command.state.value.isRunning
             }
             compose.onNode(
                 hasText("Saved event title") and hasAnyAncestor(isDialog()),
@@ -156,7 +160,7 @@ class PendingObservationUiTest {
             compose.onNodeWithText("Save Changes").performClick()
             compose.waitUntil(10_000) {
                 fixture.events.state.value.event(fixture.event.id)?.targetDate == "2028-03-01" &&
-                    !fixture.events.command.state.value.isRunning
+                    !fixture.eventEditor.command.state.value.isRunning
             }
             val stored = runBlocking {
                 fixture.storedEvents.getEvents().single { it.id == fixture.event.id }
@@ -214,15 +218,16 @@ private fun ReceivedDetail(fixture: PendingObservationFixture) {
 @Composable
 private fun EditableEventDetail(fixture: PendingObservationFixture) {
     val state by fixture.events.state.collectAsState()
+    val editorState by fixture.eventEditor.state.collectAsState()
     var isEditing by remember { mutableStateOf(false) }
     state.event(fixture.event.id)?.let { event ->
         if (isEditing) {
             EventEditorSheet(
                 event = event,
-                commandState = state.command,
+                commandState = editorState,
                 onDismiss = { isEditing = false },
                 onSave = { draft ->
-                    fixture.events.save(draft, event.id) { isEditing = false }
+                    fixture.saveEvent(draft, event.id) { isEditing = false }
                 },
             )
         } else {
@@ -292,6 +297,8 @@ private class PendingObservationFixture(context: Context) {
     val otherEvent = event("other", "Other event")
     val collection: CollectionViewModel
     val events: EventsViewModel
+    val collectionEditor: CollectionEditorViewModel
+    val eventEditor: EventEditorViewModel
 
     init {
         runBlocking {
@@ -329,10 +336,26 @@ private class PendingObservationFixture(context: Context) {
             entries,
             MarkPreorderReceivedUseCase(entries, clock),
             clock,
-            ids,
             scope,
         )
-        events = EventsViewModel(eventRepository, clock, ids, scope)
+        events = EventsViewModel(eventRepository, clock, scope)
+        collectionEditor =
+            CollectionEditorViewModel(entries, clock, ids, MutableStateFlow("KRW"), scope)
+        eventEditor = EventEditorViewModel(eventRepository, clock, ids, scope)
+    }
+
+    fun saveCollection(draft: CollectionDraft, entryId: String, onSuccess: (String) -> Unit) {
+        collectionEditor.save(draft, checkNotNull(collection.state.value.entry(entryId))) { saved ->
+            collection.acceptSaved(saved)
+            onSuccess(saved.id)
+        }
+    }
+
+    fun saveEvent(draft: EventDraft, eventId: String, onSuccess: (String) -> Unit) {
+        eventEditor.save(draft, checkNotNull(events.state.value.event(eventId))) { id, saved ->
+            events.acceptSaved(id, saved)
+            onSuccess(id)
+        }
     }
 
     private fun entry(id: String) = CollectionEntry(

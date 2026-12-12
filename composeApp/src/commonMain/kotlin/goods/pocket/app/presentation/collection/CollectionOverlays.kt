@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.presentation.collection.detail.CollectionEntryDetailSheet
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
 import goods.pocket.app.presentation.collection.editor.CollectionEntryEditorSheet
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
 import goods.pocket.app.presentation.component.DetailLoadFeedbackSheet
@@ -32,8 +33,10 @@ internal fun CollectionOverlays(
     shellViewModel: ShellViewModel,
     collectionViewModel: CollectionViewModel,
     completion: OverlayCompletionState,
+    editorViewModel: CollectionEditorViewModel?,
 ) {
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
+    val editorEntryId = shell.editorEntryId
     val collection by collectionViewModel.state.collectAsStateWithLifecycle()
     val completionFeedback: @Composable () -> Unit = {
         OverlayCompletionFeedback(completion, shell.detail)
@@ -111,32 +114,43 @@ internal fun CollectionOverlays(
         else -> Unit
     }
     when (val editor = shell.editor) {
-        is ActiveEditor.CollectionEntryEditor -> collection.entry(editor.entryId)?.let { entry ->
-            CollectionEntryEditorSheet(
-                entry = entry,
-                commandState = collection.command,
+        is ActiveEditor.CollectionEntryEditor -> if (editorViewModel != null) {
+            val editorState by editorViewModel.state.collectAsStateWithLifecycle()
+            collection.entry(editor.entryId)?.let { entry ->
+                CollectionEntryEditorSheet(
+                    visitKey = checkNotNull(shell.editorSaveKey),
+                    entry = entry,
+                    commandState = editorState,
+                    onDismiss = {
+                        if (!editorState.isRunning &&
+                            shellViewModel.state.value.editorEntryId == editorEntryId
+                        ) {
+                            editorViewModel.command.cancel()
+                            shellViewModel.closeEditor(editorEntryId)
+                        }
+                    },
+                    onSave = { draft ->
+                        editorViewModel.save(draft, entry) { saved ->
+                            collectionViewModel.acceptSaved(saved)
+                            showEntry(saved.id)
+                        }
+                    },
+                )
+            } ?: DetailLoadFeedbackSheet(
+                isLoading = collection.isLoading,
+                hasFailure = collection.hasLoadFailure,
+                onRetry = collectionViewModel::retryLoad,
                 onDismiss = {
-                    if (!collection.command.isRunning) {
-                        collectionViewModel.command.cancel()
-                        shellViewModel.closeEditor()
+                    if (!editorState.isRunning &&
+                        shellViewModel.state.value.editorEntryId == editorEntryId
+                    ) {
+                        editorViewModel.command.cancel()
+                        shellViewModel.closeEditor(editorEntryId)
+                        shellViewModel.closeDetail()
                     }
                 },
-                onSave = { draft ->
-                    collectionViewModel.save(draft, entry.id) { showEntry(it) }
-                },
             )
-        } ?: DetailLoadFeedbackSheet(
-            isLoading = collection.isLoading,
-            hasFailure = collection.hasLoadFailure,
-            onRetry = collectionViewModel::retryLoad,
-            onDismiss = {
-                if (!collection.command.isRunning) {
-                    collectionViewModel.command.cancel()
-                    shellViewModel.closeEditor()
-                    shellViewModel.closeDetail()
-                }
-            },
-        )
+        }
         else -> Unit
     }
     val pending = shell.pendingDelete

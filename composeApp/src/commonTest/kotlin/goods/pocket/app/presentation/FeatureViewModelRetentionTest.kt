@@ -47,7 +47,7 @@ class FeatureViewModelRetentionTest {
         val gate = CompletableDeferred<Unit>()
         val backing = InMemoryCollectionRepository()
         var writes = 0
-        var generatedIds = 0
+        val generatedIds = mutableListOf<String>()
         var closes = 0
         val repository = object : CollectionRepository by backing {
             override suspend fun saveEntry(entry: CollectionEntry) {
@@ -56,7 +56,10 @@ class FeatureViewModelRetentionTest {
                 backing.saveEntry(entry)
             }
         }
-        val fixtures = fixtureFactory(repository) { "id-${++generatedIds}" }
+        val fixtures = fixtureFactory(repository) { prefix ->
+            generatedIds.add(prefix)
+            "$prefix-${generatedIds.size}"
+        }
         val factory = viewModelFactory {
             initializer {
                 val graph = koinApplication { }
@@ -77,8 +80,8 @@ class FeatureViewModelRetentionTest {
             features.collection.selectSegment(CollectionSegment.RESERVED)
             features.events.updateType(EventType.DELIVERY)
             features.shell.showEditor(ActiveEditor.CollectionEntryEditor("existing"))
-            features.collection.beginCreate()
-            features.collection.save(CollectionDraft("Figure", "Goods")) {}
+            checkNotNull(features.collectionEditor())
+            features.saveCollection(CollectionDraft("Figure", "Goods")) {}
             runCurrent()
 
             val recreated =
@@ -100,12 +103,12 @@ class FeatureViewModelRetentionTest {
                 retained.collection.state.value.segment,
             )
             assertEquals(EventType.DELIVERY, retained.events.state.value.selectedType)
-            assertTrue(retained.collection.command.state.value.isRunning)
-            retained.collection.save(CollectionDraft("Duplicate", "Goods")) {}
+            assertTrue(checkNotNull(retained.collectionEditor()).command.state.value.isRunning)
+            retained.saveCollection(CollectionDraft("Duplicate", "Goods")) {}
             gate.complete(Unit)
             runCurrent()
             assertEquals(1, writes)
-            assertEquals(1, generatedIds)
+            assertEquals(listOf("editor", "entry"), generatedIds)
             assertEquals(1, backing.getEntries().size)
             assertEquals(0, closes)
         } finally {
@@ -149,13 +152,14 @@ class FeatureViewModelRetentionTest {
             val features = fixtures.create(backgroundScope, owner.viewModelStore)
             runCurrent()
             assertTrue(features.settings.state.value.hasLoaded)
-            features.collection.save(CollectionDraft("Figure", "Goods")) {}
+            features.saveCollection(CollectionDraft("Figure", "Goods")) {}
             runCurrent()
-            assertTrue(features.collection.command.state.value.isRunning)
+            assertTrue(checkNotNull(features.collectionEditor()).command.state.value.isRunning)
+            val editor = checkNotNull(features.collectionEditor())
             store.clear()
             runCurrent()
             assertTrue(canceled)
-            assertFalse(features.collection.command.state.value.isRunning)
+            assertFalse(editor.command.state.value.isRunning)
             assertTrue(backing.getEntries().isEmpty())
             assertEquals(1, closes)
             val fresh =
@@ -172,7 +176,7 @@ class FeatureViewModelRetentionTest {
 
 private fun fixtureFactory(
     repository: CollectionRepository,
-    ids: () -> String,
+    ids: (String) -> String,
 ): FeatureViewModelFixtureFactory {
     val clock = object : AppClock {
         override fun currentDate(): String = "2026-10-08"
@@ -214,7 +218,7 @@ private fun fixtureFactory(
         settings,
         clock,
         object : IdGenerator {
-            override fun generate(prefix: String): String = ids()
+            override fun generate(prefix: String): String = ids(prefix)
         },
         MarkPreorderReceivedUseCase(repository, clock),
         GetDashboardSummaryUseCase(),

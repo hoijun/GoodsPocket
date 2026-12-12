@@ -6,11 +6,9 @@ import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
-import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.common.async.FeatureCommand
 import goods.pocket.app.presentation.common.async.FeatureObservation
 import goods.pocket.app.presentation.common.async.PendingSavedContent
-import goods.pocket.app.presentation.events.editor.EventDraft
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +22,6 @@ import kotlinx.coroutines.launch
 class EventsViewModel(
     private val repository: EventRepository,
     private val clock: AppClock,
-    private val ids: IdGenerator,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     date: kotlinx.coroutines.flow.StateFlow<String> = MutableStateFlow(clock.currentDate()),
 ) : ViewModel(scope) {
@@ -61,7 +58,6 @@ class EventsViewModel(
         SharingStarted.Eagerly,
         EventsUiState(currentDate = clock.currentDate()),
     )
-    private var newEventId: String? = null
 
     init {
         viewModelScope.launch {
@@ -84,60 +80,17 @@ class EventsViewModel(
 
     fun retryLoad() = content.retry()
 
-    fun beginCreate() {
-        newEventId = ids.generate("event")
-        command.cancel()
-    }
-
-    fun save(draft: EventDraft, eventId: String? = null, onSuccess: (String) -> Unit) {
-        if (!draft.canSubmit || command.state.value.isRunning) return
-        val existing = eventId?.let { id -> state.value.event(id) }
-        if (eventId != null && existing == null) return
-        val id = eventId ?: newEventId ?: ids.generate("event").also { newEventId = it }
-        val now = clock.currentTimestamp()
-        val event = (
-            existing ?: Event(
-                id = id,
-                title = draft.title.trim(),
-                targetDate = draft.targetDate.trim(),
-                eventType = draft.eventType,
-                createdAt = now,
-                updatedAt = now,
-            )
-            ).copy(
-            title = draft.title.trim(),
-            targetDate = draft.targetDate.trim(),
-            eventType = draft.eventType,
-            locationOrStore = draft.locationOrStore.trim().ifBlank { null },
-            memo = draft.memo.trim().ifBlank { null },
-            relatedEntryId = draft.relatedEntryId,
-            updatedAt = now,
-        )
-        var saved: Event? = null
-        command.run(onSuccess = {
-            val persisted = saved
-            if (persisted != null) {
-                savedEvents.update {
-                    it + (id to PendingSavedContent(persisted, content.state.value.version))
-                }
-                content.retry()
-            } else {
-                savedEvents.update { it - id }
-                content.retry(content.state.value.value.filterNot { it.id == id })
+    fun acceptSaved(id: String, event: Event?, isNew: Boolean = false) {
+        if (event != null) {
+            savedEvents.update {
+                it + (id to PendingSavedContent(event, content.state.value.version))
             }
-            if (eventId == null) {
-                newEventId = null
-                filter.value = null
-            }
-            onSuccess(id)
-        }) {
-            saved = if (eventId == null) {
-                repository.saveEvent(event)
-                event
-            } else {
-                repository.updateEventDetails(event)
-            }
+            content.retry()
+        } else {
+            savedEvents.update { it - id }
+            content.retry(content.state.value.value.filterNot { it.id == id })
         }
+        if (isNew) filter.value = null
     }
 
     fun delete(id: String, onSuccess: () -> Unit) {

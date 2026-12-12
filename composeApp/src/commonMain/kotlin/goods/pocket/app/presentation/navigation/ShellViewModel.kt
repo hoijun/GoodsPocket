@@ -1,13 +1,10 @@
 package goods.pocket.app.presentation.navigation
 
 import androidx.lifecycle.ViewModel
-import goods.pocket.app.presentation.navigation.ActiveDetail
-import goods.pocket.app.presentation.navigation.ActiveEditor
-import goods.pocket.app.presentation.navigation.PendingDelete
-import goods.pocket.app.presentation.navigation.QuickAddTarget
+import goods.pocket.app.domain.service.IdGenerator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 data class ShellUiState(
     val destination: AppDestination = AppDestination.Home,
@@ -20,45 +17,65 @@ data class ShellUiState(
     val isNotificationSettingsOpen: Boolean = false,
     val settingsEntryId: Long? = null,
     val notificationSettingsEntryId: Long? = null,
+    val editorSaveKey: String? = null,
+    val editorEntryId: Long? = null,
+    val quickAddEntryId: Long? = null,
+    val quickAddSaveKey: String? = null,
     val tutorialEntryId: Long? = null,
     val tutorialReplay: Boolean = false,
 )
 
-class ShellViewModel : ViewModel() {
+class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String>? = null) :
+    ViewModel() {
     private var nextEntryId = 0L
-    private val tabEntries = AppDestination.primaryDestinations.associateWith { newEntry() }
-    private var settingsEntry: ScreenEntry? = null
-    private var currentNotificationSettingsEntry: ScreenEntry? = null
-    private var currentTutorialEntry: ScreenEntry? = newEntry()
-    private val _state = MutableStateFlow(
-        ShellUiState(tutorialEntryId = currentTutorialEntry?.id),
-    )
-    val state = _state.asStateFlow()
+    private val entries = mutableMapOf<EntryKey, ScreenEntry>()
+    private var isCleared = false
+    private val _state = MutableStateFlow(reconcile(restoredState(restoredSnapshot)))
+    val state: StateFlow<ShellUiState> = _state.asStateFlow()
 
-    val tutorialEntry: ScreenEntry? get() = currentTutorialEntry
-    val notificationSettingsEntry: ScreenEntry? get() = currentNotificationSettingsEntry
+    val tutorialEntry: ScreenEntry?
+        get() = state.value.tutorialEntryId?.let { entries[EntryKey.Tutorial(it)] }
+    val notificationSettingsEntry: ScreenEntry? get() = entries[EntryKey.NotificationSettings]
+    val editorEntry: ScreenEntry?
+        get() = state.value.editor?.let { entries[EntryKey.Editor(it)] }
+    val quickAddEntry: ScreenEntry? get() = entries[EntryKey.QuickAdd]
 
-    fun screenEntry(destination: AppDestination): ScreenEntry =
+    /** Creates only a requested tab; revisiting it reuses its store. */
+    fun screenEntry(destination: AppDestination): ScreenEntry {
+        check(!isCleared) { "The navigation host has already closed" }
         if (destination == AppDestination.Settings) {
-            checkNotNull(settingsEntry) { "Settings has no open navigation entry" }
-        } else {
-            checkNotNull(tabEntries[destination]) { "Unknown tab destination" }
+            return checkNotNull(entries[EntryKey.Settings]) {
+                "Settings has no open navigation entry"
+            }
         }
+        check(destination in AppDestination.primaryDestinations) { "Unknown tab destination" }
+        return entries.getOrPut(EntryKey.Tab(destination)) { newEntry() }
+    }
+
+    fun peekScreenEntry(destination: AppDestination): ScreenEntry? = entries[
+        if (destination ==
+            AppDestination.Settings
+        ) {
+            EntryKey.Settings
+        } else {
+            EntryKey.Tab(destination)
+        },
+    ]
+
+    fun snapshot(): List<String> = state.value.toNavigationSnapshot()
+
+    /** Restores identifiers only. Commands, completion callbacks and old stores are never replayed. */
+    fun restore(snapshot: List<String>) {
+        check(!isCleared) { "The navigation host has already closed" }
+        clearEntries()
+        _state.value = reconcile(restoredState(snapshot))
+    }
 
     fun navigate(destination: AppDestination) {
-        if (destination == AppDestination.Settings) {
-            if (settingsEntry == null) settingsEntry = newEntry()
-        } else {
-            settingsEntry?.close()
-            settingsEntry = null
-        }
         updateNavigation {
             it.closed().copy(
                 destination = destination,
-                settingsEntryId = settingsEntry?.id,
-                primaryDestination = if (destination ==
-                    AppDestination.Settings
-                ) {
+                primaryDestination = if (destination == AppDestination.Settings) {
                     it.primaryDestination
                 } else {
                     destination
@@ -68,23 +85,18 @@ class ShellViewModel : ViewModel() {
     }
 
     fun openTutorial(replay: Boolean = false): Long {
-        currentTutorialEntry?.close()
-        val entry = newEntry()
-        currentTutorialEntry = entry
-        updateNavigation { it.copy(tutorialEntryId = entry.id, tutorialReplay = replay) }
-        return entry.id
+        val requestId = nextEntryId++
+        updateNavigation { it.copy(tutorialEntryId = requestId, tutorialReplay = replay) }
+        return requestId
     }
 
     fun closeTutorial(entryId: Long) {
-        val entry = currentTutorialEntry ?: return
-        if (entry.id != entryId) return
-        entry.close()
-        currentTutorialEntry = null
+        if (tutorialEntry?.id != entryId) return
         updateNavigation { it.copy(tutorialEntryId = null, tutorialReplay = false) }
     }
 
     fun back() {
-        val current = _state.value
+        val current = state.value
         when {
             current.pendingDelete != null -> dismissDelete()
             current.editor != null -> closeEditor()
@@ -96,19 +108,26 @@ class ShellViewModel : ViewModel() {
     }
 
     fun openQuickAdd() {
-        updateNavigation { it.closed().copy(isQuickAddOpen = true) }
+        val saveKey = state.value.quickAddSaveKey.takeIf { state.value.isQuickAddOpen }
+            ?: "quick-add-${nextEntryId++}"
+        updateNavigation { it.closed().copy(isQuickAddOpen = true, quickAddSaveKey = saveKey) }
     }
 
-    fun closeQuickAdd() {
-        updateNavigation { it.copy(isQuickAddOpen = false) }
+    fun closeQuickAdd() = closeQuickAdd(quickAddEntry?.id)
+
+    fun closeQuickAdd(entryId: Long?) {
+        if (entryId == null || quickAddEntry?.id != entryId) return
+        updateNavigation { it.copy(isQuickAddOpen = false, quickAddSaveKey = null) }
     }
 
     fun openNotificationSettings() {
-        if (currentNotificationSettingsEntry == null) currentNotificationSettingsEntry = newEntry()
         updateNavigation { it.closed().copy(isNotificationSettingsOpen = true) }
     }
 
-    fun closeNotificationSettings() {
+    fun closeNotificationSettings() = closeNotificationSettings(notificationSettingsEntry?.id)
+
+    fun closeNotificationSettings(entryId: Long?) {
+        if (entryId == null || notificationSettingsEntry?.id != entryId) return
         updateNavigation { it.copy(isNotificationSettingsOpen = false) }
     }
 
@@ -125,10 +144,16 @@ class ShellViewModel : ViewModel() {
     }
 
     fun showEditor(editor: ActiveEditor) {
-        updateNavigation { it.closed().copy(editor = editor) }
+        if (state.value.editor == editor) return
+        updateNavigation {
+            it.closed().copy(editor = editor, editorSaveKey = ids.generate("editor"))
+        }
     }
 
-    fun closeEditor() {
+    fun closeEditor() = closeEditor(editorEntry?.id)
+
+    fun closeEditor(entryId: Long?) {
+        if (entryId == null || editorEntry?.id != entryId) return
         updateNavigation { current ->
             current.closed().copy(
                 detail = when (val editor = current.editor) {
@@ -164,21 +189,62 @@ class ShellViewModel : ViewModel() {
     }
 
     private fun updateNavigation(transform: (ShellUiState) -> ShellUiState) {
-        _state.update { current ->
-            val next = transform(current)
-            if (!next.isNotificationSettingsOpen) {
-                currentNotificationSettingsEntry?.close()
-                currentNotificationSettingsEntry = null
-            }
-            next.copy(notificationSettingsEntryId = currentNotificationSettingsEntry?.id)
-        }
+        if (isCleared) return
+        // Navigation runs on the UI thread. Reconciliation must run exactly once, outside a CAS loop.
+        _state.value = reconcile(transform(_state.value))
     }
 
-    private fun ShellUiState.closed() = copy(
+    /** Every transition declares the live transient entries; removed entries are always cleared here. */
+    private fun reconcile(next: ShellUiState): ShellUiState {
+        val desired = buildSet {
+            if (next.destination == AppDestination.Settings) add(EntryKey.Settings)
+            if (next.isNotificationSettingsOpen) add(EntryKey.NotificationSettings)
+            if (next.isQuickAddOpen) add(EntryKey.QuickAdd)
+            next.editor?.let { add(EntryKey.Editor(it)) }
+            next.tutorialEntryId?.let { add(EntryKey.Tutorial(it)) }
+        }
+        entries.keys.filter { it !is EntryKey.Tab && it !in desired }.forEach { key ->
+            entries.remove(key)?.close()
+        }
+        desired.forEach { key ->
+            entries.getOrPut(key) {
+                if (key is EntryKey.Tutorial) ScreenEntry(key.requestId) else newEntry()
+            }
+        }
+        return next.copy(
+            settingsEntryId = entries[EntryKey.Settings]?.id,
+            notificationSettingsEntryId = entries[EntryKey.NotificationSettings]?.id,
+            quickAddEntryId = entries[EntryKey.QuickAdd]?.id,
+            editorEntryId = next.editor?.let { entries[EntryKey.Editor(it)]?.id },
+        )
+    }
+
+    private fun restoredState(snapshot: List<String>?): ShellUiState {
+        val restored = snapshot?.toShellUiState() ?: ShellUiState(tutorialEntryId = 0L)
+        restored.quickAddSaveKey?.removePrefix("quick-add-")?.toLongOrNull()?.let {
+            nextEntryId = maxOf(nextEntryId, it + 1)
+        }
+        val quickAddKey = if (restored.isQuickAddOpen) {
+            restored.quickAddSaveKey ?: "quick-add-${nextEntryId++}"
+        } else {
+            null
+        }
+        return restored.copy(
+            quickAddSaveKey = quickAddKey,
+            editorSaveKey = restored.editor?.let {
+                restored.editorSaveKey ?: ids.generate("editor")
+            },
+            tutorialEntryId = restored.tutorialEntryId?.let { nextEntryId++ },
+        )
+    }
+
+    private fun ShellUiState.closed(): ShellUiState = copy(
         isQuickAddOpen = false,
+        quickAddSaveKey = null,
         quickAddTarget = QuickAddTarget.COLLECTION_ENTRY,
         detail = null,
         editor = null,
+        editorSaveKey = null,
         pendingDelete = null,
         isNotificationSettingsOpen = false,
     )
@@ -186,12 +252,21 @@ class ShellViewModel : ViewModel() {
     private fun newEntry(): ScreenEntry = ScreenEntry(nextEntryId++)
 
     override fun onCleared() {
-        tabEntries.values.forEach(ScreenEntry::close)
-        settingsEntry?.close()
-        settingsEntry = null
-        currentTutorialEntry?.close()
-        currentTutorialEntry = null
-        currentNotificationSettingsEntry?.close()
-        currentNotificationSettingsEntry = null
+        isCleared = true
+        clearEntries()
+    }
+
+    private fun clearEntries() {
+        entries.values.forEach(ScreenEntry::close)
+        entries.clear()
+    }
+
+    private sealed interface EntryKey {
+        data class Tab(val destination: AppDestination) : EntryKey
+        data object Settings : EntryKey
+        data object NotificationSettings : EntryKey
+        data object QuickAdd : EntryKey
+        data class Editor(val target: ActiveEditor) : EntryKey
+        data class Tutorial(val requestId: Long) : EntryKey
     }
 }

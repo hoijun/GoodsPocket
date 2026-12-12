@@ -9,7 +9,7 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.testing.CollectionFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -53,7 +53,7 @@ class MutationObservationRestartTest {
                 }
             }
         }
-        val holder = CollectionViewModel(
+        val holder = CollectionFeatureFixture(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,

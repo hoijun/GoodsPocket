@@ -13,15 +13,14 @@ import goods.pocket.app.data.repository.SqlEventRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
-import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.repository.RepositoryFailure
 import goods.pocket.app.domain.repository.RepositoryOperation
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.editor.CollectionDraft
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -33,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -49,11 +49,11 @@ class AndroidStorageRecoveryTest {
         val clock = FixedClock()
         val ids = CountingIds()
         val repository = fixture.collections
-        val holder = CollectionViewModel(
+        val holder = CollectionEditorViewModel(
             repository,
-            MarkPreorderReceivedUseCase(repository, clock),
             clock,
             ids,
+            MutableStateFlow("KRW"),
             scope,
         )
         val draft = CollectionDraft(
@@ -73,8 +73,7 @@ class AndroidStorageRecoveryTest {
                     "BEGIN SELECT RAISE(ABORT, 'injected storage failure'); END",
                 0,
             )
-            holder.beginCreate()
-            holder.save(draft) { savedId.complete(it) }
+            holder.save(draft) { savedId.complete(it.id) }
             withTimeout(10_000) { holder.command.state.first { it.hasFailure } }
 
             assertFalse(savedId.isCompleted)

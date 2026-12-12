@@ -19,12 +19,12 @@ import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
 import goods.pocket.app.presentation.collection.CollectionSegment
-import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
-import goods.pocket.app.presentation.events.EventsViewModel
 import goods.pocket.app.presentation.events.editor.EventDraft
 import goods.pocket.app.presentation.settings.SettingsViewModel
+import goods.pocket.app.testing.CollectionFeatureFixture
+import goods.pocket.app.testing.EventFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,7 +42,7 @@ class FeatureViewModelsTest {
     @Test
     fun quickAddPricesUsePurchaseOrReservationAmountsOnTheCreationDate() = runTest {
         val repository = InMemoryCollectionRepository()
-        val holder = CollectionViewModel(
+        val holder = CollectionFeatureFixture(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -91,7 +91,7 @@ class FeatureViewModelsTest {
                 reservation = ReservationDetails(orderDate = "2026-08-01", totalPrice = 45000L),
             )
             val repository = InMemoryCollectionRepository(listOf(original))
-            val holder = CollectionViewModel(
+            val holder = CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -120,7 +120,7 @@ class FeatureViewModelsTest {
     fun savingOwnedEntryIgnoresHiddenReservationInputAndPreservesExistingHistory() = runTest {
         val original = entry().copy(releaseDate = "legacy", reservationStore = "Original store")
         val repository = InMemoryCollectionRepository(listOf(original))
-        val holder = CollectionViewModel(
+        val holder = CollectionFeatureFixture(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -153,7 +153,7 @@ class FeatureViewModelsTest {
     @Test
     fun addingAnEntryClearsSearchOnlyAfterItIsSaved() = runTest {
         val repository = InMemoryCollectionRepository(emptyList())
-        val holder = CollectionViewModel(
+        val holder = CollectionFeatureFixture(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -176,7 +176,7 @@ class FeatureViewModelsTest {
     fun editingItemFromAllPreservesSegmentAndSearchOnReturn() = runTest {
         val original = entry()
         val repository = InMemoryCollectionRepository(listOf(original))
-        val holder = CollectionViewModel(
+        val holder = CollectionFeatureFixture(
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
@@ -230,7 +230,7 @@ class FeatureViewModelsTest {
             }
         }
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -285,7 +285,7 @@ class FeatureViewModelsTest {
                 updatedAt = clock.currentTimestamp(),
             )
         events.events.value = listOf(original)
-        val holder = EventsViewModel(events, clock, ids(), backgroundScope)
+        val holder = EventFeatureFixture(events, clock, ids(), backgroundScope)
         runCurrent()
         holder.save(EventDraft("Saved", "2026-10-08"), original.id) {}
         runCurrent()
@@ -317,7 +317,7 @@ class FeatureViewModelsTest {
             }
         }
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -355,7 +355,7 @@ class FeatureViewModelsTest {
                 }
             }
             val holder =
-                CollectionViewModel(
+                CollectionFeatureFixture(
                     repository,
                     MarkPreorderReceivedUseCase(repository, clock),
                     clock,
@@ -378,7 +378,7 @@ class FeatureViewModelsTest {
     fun staleReservationDoesNotNavigateAsSuccessfulReceipt() = runTest {
         val repository = InMemoryCollectionRepository()
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -437,7 +437,7 @@ class FeatureViewModelsTest {
         ).create(backgroundScope)
         runCurrent()
         val before = collections
-        session.events.save(EventDraft("Release", "2026-10-08")) {}
+        session.saveEvent(EventDraft("Release", "2026-10-08")) {}
         runCurrent()
         assertEquals(before, collections)
         assertEquals(1, session.events.state.value.events.size)
@@ -481,7 +481,7 @@ class FeatureViewModelsTest {
         assertTrue(session.home.state.value.upcomingEvents.isEmpty())
         assertEquals(0, session.my.state.value.profile.upcomingEventCount)
 
-        session.events.save(EventDraft(legacy.title, clock.currentDate()), legacy.id) {}
+        session.saveEvent(EventDraft(legacy.title, clock.currentDate()), legacy.id) {}
         runCurrent()
         assertEquals(legacy.id, session.home.state.value.upcomingEvents.single().id)
         assertEquals(1, session.my.state.value.profile.upcomingEventCount)
@@ -490,7 +490,7 @@ class FeatureViewModelsTest {
 
     @Test
     fun creatingAnEventOpensAllTypesWhileEditingPreservesTheFilter() = runTest {
-        val holder = EventsViewModel(FakeEvents(), clock, ids(), backgroundScope)
+        val holder = EventFeatureFixture(FakeEvents(), clock, ids(), backgroundScope)
         holder.updateType(EventType.RELEASE)
         holder.beginCreate()
         runCurrent()
@@ -519,7 +519,7 @@ class FeatureViewModelsTest {
                 awaitCancellation()
             }
         }
-        val holder = EventsViewModel(events, clock, ids(), backgroundScope)
+        val holder = EventFeatureFixture(events, clock, ids(), backgroundScope)
         runCurrent()
         var id = ""
         holder.save(EventDraft("Release", "2026-10-08")) { id = it }

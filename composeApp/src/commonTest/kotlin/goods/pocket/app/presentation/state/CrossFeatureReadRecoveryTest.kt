@@ -123,10 +123,10 @@ class CrossFeatureReadRecoveryTest {
         runCurrent()
         assertTrue(session.home.state.value.hasLoadFailure)
         assertTrue(session.my.state.value.hasLoadFailure)
-        session.collection.beginCreate()
-        session.collection.save(CollectionDraft(name = "New goods", category = "goods")) {}
-        session.events.beginCreate()
-        session.events.save(EventDraft("New delivery", "2026-12-10", EventType.DELIVERY)) {}
+        session.shell.openQuickAdd()
+        session.saveCollection(CollectionDraft(name = "New goods", category = "goods")) {}
+        session.shell.openQuickAdd()
+        session.saveEvent(EventDraft("New delivery", "2026-12-10", EventType.DELIVERY)) {}
         runCurrent()
 
         assertEquals(previousSummary, session.home.state.value.summary)
@@ -146,8 +146,8 @@ class CrossFeatureReadRecoveryTest {
         assertTrue(session.my.state.value.hasLoadFailure)
         session.my.retryLoad()
         session.events.retryLoad()
-        session.collection.command.retry()
-        session.events.command.retry()
+        checkNotNull(session.collectionEditor()).command.retry()
+        checkNotNull(session.eventEditor()).command.retry()
         runCurrent()
 
         assertSummary(session, owned = 2, upcoming = 2)

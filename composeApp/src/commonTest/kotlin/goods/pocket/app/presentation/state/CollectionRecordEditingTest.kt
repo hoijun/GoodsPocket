@@ -9,9 +9,9 @@ import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
+import goods.pocket.app.testing.CollectionFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -26,7 +26,7 @@ class CollectionRecordEditingTest {
         val repository = InMemoryCollectionRepository()
         val currency = MutableStateFlow<String?>(null)
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -49,7 +49,7 @@ class CollectionRecordEditingTest {
         val original = entry()
         val repository = InMemoryCollectionRepository(listOf(original))
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -107,7 +107,7 @@ class CollectionRecordEditingTest {
             val original = entry().copy(status = status, reservation = reservation)
             val repository = InMemoryCollectionRepository(listOf(original))
             val holder =
-                CollectionViewModel(
+                CollectionFeatureFixture(
                     repository,
                     MarkPreorderReceivedUseCase(repository, clock),
                     clock,
@@ -155,7 +155,7 @@ class CollectionRecordEditingTest {
         val repository = InMemoryCollectionRepository()
         val currency = MutableStateFlow("USD")
         val holder =
-            CollectionViewModel(
+            CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,

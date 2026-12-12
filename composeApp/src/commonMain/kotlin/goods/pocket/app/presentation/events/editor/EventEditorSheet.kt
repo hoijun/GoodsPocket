@@ -50,6 +50,7 @@ import goods.pocket.app.presentation.component.FeatureFeedback
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
+import goods.pocket.app.presentation.component.draftStateSaver
 import goods.pocket.app.presentation.component.formPlatformTextStyle
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
@@ -72,10 +73,15 @@ fun EventEditorSheet(
     event: Event,
     commandState: CommandState = CommandState(),
     entries: List<CollectionEntry> = emptyList(),
+    visitKey: String = event.id,
     onDismiss: () -> Unit,
     onSave: (EventDraft) -> Unit,
 ) {
-    var draft by rememberSaveable(event.id, stateSaver = EventDraftSaver) {
+    var draft by rememberSaveable(
+        event.id,
+        visitKey,
+        saver = EventDraftSaver.draftStateSaver(event.id, visitKey),
+    ) {
         mutableStateOf(EventDraft.fromEvent(event))
     }
     val isEditable = !commandState.isRunning

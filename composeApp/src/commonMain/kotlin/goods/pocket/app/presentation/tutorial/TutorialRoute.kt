@@ -11,9 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import goods.pocket.app.presentation.collection.CollectionViewModel
-import goods.pocket.app.presentation.events.EventsViewModel
-import goods.pocket.app.presentation.home.HomeViewModel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.navigation.ShellViewModel
@@ -29,9 +26,8 @@ fun TutorialRoute(
     tutorialViewModel: TutorialViewModel?,
     shellViewModel: ShellViewModel,
     preferencesViewModel: AppPreferencesViewModel,
-    homeViewModel: HomeViewModel,
-    collectionViewModel: CollectionViewModel,
-    eventsViewModel: EventsViewModel,
+    homeReady: Boolean,
+    onReturnHome: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     if (tutorialViewModel == null) {
@@ -41,7 +37,6 @@ fun TutorialRoute(
     val state by tutorialViewModel.state.collectAsStateWithLifecycle()
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
     val settings by preferencesViewModel.state.collectAsStateWithLifecycle()
-    val home by homeViewModel.state.collectAsStateWithLifecycle()
     val targets = rememberTutorialTargets()
     val plusReady = targets.bounds(TutorialTarget.QuickAdd) != null
     val ready = shell.destination == AppDestination.Home &&
@@ -50,7 +45,7 @@ fun TutorialRoute(
         shell.editor == null &&
         shell.pendingDelete == null &&
         settings.hasLoaded &&
-        home.hasLoaded &&
+        homeReady &&
         plusReady
     LaunchedEffect(state.shouldAutoStart, ready) {
         if (ready && state.shouldAutoStart) tutorialViewModel.startAutomatically()
@@ -58,9 +53,7 @@ fun TutorialRoute(
     LaunchedEffect(state.shouldReturnHome) {
         if (state.shouldReturnHome) {
             shellViewModel.closeQuickAdd()
-            collectionViewModel.command.cancel()
-            eventsViewModel.command.cancel()
-            collectionViewModel.resetFilters()
+            onReturnHome()
             shellViewModel.navigate(AppDestination.Home)
             tutorialViewModel.acknowledgeReturnHome()
         }

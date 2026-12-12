@@ -20,8 +20,8 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionViewModel
-import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.testing.CollectionFeatureFixture
+import goods.pocket.app.testing.EventFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,7 +65,7 @@ class MutationReadRecoverySqlTest {
                     backing.deleteEntry(id)
                 }
             }
-            val holder = CollectionViewModel(
+            val holder = CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -128,7 +128,7 @@ class MutationReadRecoverySqlTest {
                     return backing.cancelReservation(id, canceledAt)
                 }
             }
-            val holder = CollectionViewModel(
+            val holder = CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,
@@ -187,7 +187,7 @@ class MutationReadRecoverySqlTest {
                     backing.deleteEvent(id)
                 }
             }
-            val holder = EventsViewModel(repository, clock, readOnlyIds, backgroundScope)
+            val holder = EventFeatureFixture(repository, clock, readOnlyIds, backgroundScope)
             runCurrent()
             assertNotNull(holder.state.value.event(event.id))
 
@@ -231,7 +231,7 @@ class MutationReadRecoverySqlTest {
             val repository = object : CollectionRepository by backing {
                 override fun observeEntries(): Flow<List<CollectionEntry>> = outage.observe()
             }
-            val holder = CollectionViewModel(
+            val holder = CollectionFeatureFixture(
                 repository,
                 MarkPreorderReceivedUseCase(repository, clock),
                 clock,

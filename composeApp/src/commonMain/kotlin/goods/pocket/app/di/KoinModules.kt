@@ -15,7 +15,9 @@ import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.domain.tutorial.TutorialRepository
 import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
 import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.presentation.events.editor.EventEditorViewModel
 import goods.pocket.app.presentation.home.HomeViewModel
 import goods.pocket.app.presentation.my.MyViewModel
 import goods.pocket.app.presentation.navigation.ShellViewModel
@@ -55,7 +57,35 @@ class GoodsPocketPresentationModule {
     ): NotificationSettingsViewModel = NotificationSettingsViewModel(preferences, gateway, runtime)
 
     @Factory
-    fun shellViewModel(): ShellViewModel = ShellViewModel()
+    fun collectionEditorViewModel(
+        repository: CollectionRepository,
+        clock: AppClock,
+        ids: IdGenerator,
+        @InjectedParam currencyCode: StateFlow<String?>,
+        @InjectedParam restoredCreationId: String?,
+    ): CollectionEditorViewModel = CollectionEditorViewModel(
+        repository,
+        clock,
+        ids,
+        currencyCode,
+        restoredCreationId = restoredCreationId,
+    )
+
+    @Factory
+    fun eventEditorViewModel(
+        repository: EventRepository,
+        clock: AppClock,
+        ids: IdGenerator,
+        @InjectedParam restoredCreationId: String?,
+    ): EventEditorViewModel = EventEditorViewModel(
+        repository,
+        clock,
+        ids,
+        restoredCreationId = restoredCreationId,
+    )
+
+    @Factory
+    fun shellViewModel(ids: IdGenerator): ShellViewModel = ShellViewModel(ids)
 
     @Factory
     fun currentDateViewModel(clock: AppClock): CurrentDateViewModel = CurrentDateViewModel(clock)
@@ -73,18 +103,16 @@ class GoodsPocketPresentationModule {
         repository: CollectionRepository,
         receive: MarkPreorderReceivedUseCase,
         clock: AppClock,
-        ids: IdGenerator,
         @InjectedParam currencyCode: StateFlow<String?>,
     ): CollectionViewModel =
-        CollectionViewModel(repository, receive, clock, ids, currencyCode = currencyCode)
+        CollectionViewModel(repository, receive, clock, currencyCode = currencyCode)
 
     @Factory
     fun eventsViewModel(
         repository: EventRepository,
         clock: AppClock,
-        ids: IdGenerator,
         @InjectedParam date: StateFlow<String>,
-    ): EventsViewModel = EventsViewModel(repository, clock, ids, date = date)
+    ): EventsViewModel = EventsViewModel(repository, clock, date = date)
 
     @Factory
     fun homeViewModel(

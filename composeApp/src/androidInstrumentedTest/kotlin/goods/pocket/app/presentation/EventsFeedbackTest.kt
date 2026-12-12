@@ -22,7 +22,6 @@ import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
-import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.events.EventsRoute
 import goods.pocket.app.presentation.events.EventsViewModel
@@ -121,9 +120,6 @@ class EventsFeedbackTest {
         val holder = EventsViewModel(
             repository,
             clock,
-            object : IdGenerator {
-                override fun generate(prefix: String) = "$prefix-fixture"
-            },
             scope,
         )
         compose.setContent {

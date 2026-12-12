@@ -48,7 +48,6 @@ class CollectionLoadRecoveryTest {
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
-            readOnlyIds,
             backgroundScope,
         )
         holder.updateQuery("Fixture")
@@ -90,7 +89,6 @@ class CollectionLoadRecoveryTest {
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
-            readOnlyIds,
             backgroundScope,
         )
         updates.send(Result.success(listOf(original)))

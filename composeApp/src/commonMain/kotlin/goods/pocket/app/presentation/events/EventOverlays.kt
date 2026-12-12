@@ -10,6 +10,7 @@ import goods.pocket.app.presentation.component.OverlayCompletionFeedback
 import goods.pocket.app.presentation.component.OverlayCompletionState
 import goods.pocket.app.presentation.events.detail.EventDetailSheet
 import goods.pocket.app.presentation.events.editor.EventEditorSheet
+import goods.pocket.app.presentation.events.editor.EventEditorViewModel
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.ActiveDetail
 import goods.pocket.app.presentation.navigation.ActiveEditor
@@ -28,8 +29,10 @@ internal fun EventOverlays(
     eventsViewModel: EventsViewModel,
     entries: List<CollectionEntry>,
     completion: OverlayCompletionState,
+    editorViewModel: EventEditorViewModel?,
 ) {
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
+    val editorEntryId = shell.editorEntryId
     val events by eventsViewModel.state.collectAsStateWithLifecycle()
     val completionFeedback: @Composable () -> Unit = {
         OverlayCompletionFeedback(completion, shell.detail)
@@ -56,33 +59,44 @@ internal fun EventOverlays(
         else -> Unit
     }
     when (val editor = shell.editor) {
-        is ActiveEditor.EventEditor -> events.event(editor.eventId)?.let { event ->
-            EventEditorSheet(
-                event = event,
-                entries = entries,
-                commandState = events.command,
+        is ActiveEditor.EventEditor -> if (editorViewModel != null) {
+            val editorState by editorViewModel.state.collectAsStateWithLifecycle()
+            events.event(editor.eventId)?.let { event ->
+                EventEditorSheet(
+                    visitKey = checkNotNull(shell.editorSaveKey),
+                    event = event,
+                    entries = entries,
+                    commandState = editorState,
+                    onDismiss = {
+                        if (!editorState.isRunning &&
+                            shellViewModel.state.value.editorEntryId == editorEntryId
+                        ) {
+                            editorViewModel.command.cancel()
+                            shellViewModel.closeEditor(editorEntryId)
+                        }
+                    },
+                    onSave = { draft ->
+                        editorViewModel.save(draft, event) { id, saved ->
+                            eventsViewModel.acceptSaved(id, saved)
+                            showEvent(id)
+                        }
+                    },
+                )
+            } ?: DetailLoadFeedbackSheet(
+                isLoading = events.isLoading,
+                hasFailure = events.hasLoadFailure,
+                onRetry = eventsViewModel::retryLoad,
                 onDismiss = {
-                    if (!events.command.isRunning) {
-                        eventsViewModel.command.cancel()
-                        shellViewModel.closeEditor()
+                    if (!editorState.isRunning &&
+                        shellViewModel.state.value.editorEntryId == editorEntryId
+                    ) {
+                        editorViewModel.command.cancel()
+                        shellViewModel.closeEditor(editorEntryId)
+                        shellViewModel.closeDetail()
                     }
                 },
-                onSave = { draft ->
-                    eventsViewModel.save(draft, event.id, ::showEvent)
-                },
             )
-        } ?: DetailLoadFeedbackSheet(
-            isLoading = events.isLoading,
-            hasFailure = events.hasLoadFailure,
-            onRetry = eventsViewModel::retryLoad,
-            onDismiss = {
-                if (!events.command.isRunning) {
-                    eventsViewModel.command.cancel()
-                    shellViewModel.closeEditor()
-                    shellViewModel.closeDetail()
-                }
-            },
-        )
+        }
         else -> Unit
     }
     val pending = shell.pendingDelete as? PendingDelete.EventDelete ?: return

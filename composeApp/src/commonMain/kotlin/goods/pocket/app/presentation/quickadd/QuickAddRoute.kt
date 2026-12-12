@@ -3,8 +3,10 @@ package goods.pocket.app.presentation.quickadd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import goods.pocket.app.presentation.collection.CollectionViewModel
-import goods.pocket.app.presentation.events.EventsViewModel
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.event.Event
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
+import goods.pocket.app.presentation.events.editor.EventEditorViewModel
 import goods.pocket.app.presentation.navigation.QuickAddTarget
 import goods.pocket.app.presentation.navigation.ShellViewModel
 import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
@@ -15,24 +17,25 @@ import goods.pocket.app.presentation.tutorial.TutorialViewModel
 internal fun QuickAddRoute(
     shellViewModel: ShellViewModel,
     dateViewModel: CurrentDateViewModel,
-    collectionViewModel: CollectionViewModel,
-    eventsViewModel: EventsViewModel,
+    entries: List<CollectionEntry>,
     preferencesViewModel: AppPreferencesViewModel,
     tutorialViewModel: TutorialViewModel?,
-    onCollectionSaved: (String) -> Unit,
-    onEventSaved: (String) -> Unit,
+    collectionEditor: CollectionEditorViewModel?,
+    eventEditor: EventEditorViewModel?,
+    onCollectionSaved: (CollectionEntry) -> Unit,
+    onEventSaved: (String, Event?) -> Unit,
 ) {
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
+    val quickAddEntryId = shell.quickAddEntryId
     val currentDate by dateViewModel.date.collectAsStateWithLifecycle()
-    val collection by collectionViewModel.state.collectAsStateWithLifecycle()
     val settings by preferencesViewModel.state.collectAsStateWithLifecycle()
     if (shell.isQuickAddOpen) {
         val command = if (shell.quickAddTarget ==
             QuickAddTarget.COLLECTION_ENTRY
         ) {
-            collectionViewModel.command
+            collectionEditor?.command ?: return
         } else {
-            eventsViewModel.command
+            eventEditor?.command ?: return
         }
         val commandState by command.state.collectAsStateWithLifecycle()
         QuickAddSheet(
@@ -42,26 +45,30 @@ internal fun QuickAddRoute(
             preferencesLoading = settings.isLoading,
             preferencesLoadFailed = settings.hasLoadFailure,
             onRetryPreferences = preferencesViewModel::retryLoad,
-            entries = collection.entries,
+            entries = entries,
             commandState = commandState,
             onTargetChange = {
-                if (!commandState.isRunning) {
+                if (!commandState.isRunning &&
+                    shellViewModel.state.value.quickAddEntryId == quickAddEntryId
+                ) {
                     command.cancel()
                     shellViewModel.selectQuickAddTarget(it)
                 }
             },
             onDismiss = {
-                if (!commandState.isRunning) {
+                if (!commandState.isRunning &&
+                    shellViewModel.state.value.quickAddEntryId == quickAddEntryId
+                ) {
                     command.cancel()
-                    shellViewModel.closeQuickAdd()
+                    shellViewModel.closeQuickAdd(quickAddEntryId)
                     tutorialViewModel?.onQuickAddDismissed()
                 }
             },
             onSubmitCollectionEntry = { draft ->
-                collectionViewModel.save(draft, onSuccess = onCollectionSaved)
+                collectionEditor?.save(draft, onSuccess = onCollectionSaved)
             },
             onSubmitEvent = { draft ->
-                eventsViewModel.save(draft, onSuccess = onEventSaved)
+                eventEditor?.save(draft, onSuccess = onEventSaved)
             },
         )
     }

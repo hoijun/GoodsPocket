@@ -30,6 +30,142 @@ import kotlinx.coroutines.test.setMain
 
 class ScreenEntryLifecycleTest {
     @Test
+    fun unusedTabsHaveNoStoreUntilRequested() = withShell { shell, _ ->
+        AppDestination.primaryDestinations.forEach { assertNull(shell.peekScreenEntry(it)) }
+        val collection = shell.screenEntry(AppDestination.Collection)
+        shell.navigate(AppDestination.Home)
+        assertSame(collection, shell.peekScreenEntry(AppDestination.Collection))
+        assertNull(shell.peekScreenEntry(AppDestination.Home))
+        assertNull(shell.peekScreenEntry(AppDestination.Events))
+        assertNull(shell.peekScreenEntry(AppDestination.My))
+    }
+
+    @Test
+    fun replacingAnEditorCancelsItsWorkAndRejectsItsOldCloseCallback() = withShell { shell, _ ->
+        val home = probe(shell.screenEntry(AppDestination.Home))
+        shell.showEditor(ActiveEditor.CollectionEntryEditor("first"))
+        val firstEntry = checkNotNull(shell.editorEntry)
+        val first = probe(firstEntry)
+        runCurrent()
+
+        shell.showEditor(ActiveEditor.EventEditor("second"))
+        val secondEntry = checkNotNull(shell.editorEntry)
+        val second = probe(secondEntry)
+        runCurrent()
+        shell.closeEditor(firstEntry.id)
+
+        assertTrue(first.wasCleared)
+        assertTrue(first.cancellationFinished)
+        assertNotEquals(firstEntry.id, secondEntry.id)
+        assertSame(secondEntry, shell.editorEntry)
+        assertTrue(second.work.isActive)
+        assertTrue(home.work.isActive)
+        shell.closeEditor(secondEntry.id)
+        runCurrent()
+        assertTrue(second.cancellationFinished)
+        assertNull(shell.editorEntry)
+        assertEquals(ActiveDetail.EventDetail("second"), shell.state.value.detail)
+    }
+
+    @Test
+    fun quickAddKeepsBothDraftOwnersAcrossTargetChangesButNotAcrossVisits() = withShell {
+            shell,
+            _,
+        ->
+        shell.openQuickAdd()
+        val firstEntry = checkNotNull(shell.quickAddEntry)
+        val first = probe(firstEntry)
+        runCurrent()
+        shell.selectQuickAddTarget(QuickAddTarget.EVENT)
+        assertSame(firstEntry, shell.quickAddEntry)
+        shell.navigate(AppDestination.Events)
+        runCurrent()
+        assertTrue(first.cancellationFinished)
+        assertNull(shell.quickAddEntry)
+
+        shell.openQuickAdd()
+        val reopened = checkNotNull(shell.quickAddEntry)
+        shell.closeQuickAdd(firstEntry.id)
+        assertSame(reopened, shell.quickAddEntry)
+        assertTrue(shell.state.value.isQuickAddOpen)
+        shell.closeQuickAdd(reopened.id)
+        assertNull(shell.quickAddEntry)
+    }
+
+    @Test
+    fun oldNotificationCloseCannotDismissAReplacementScreen() = withShell { shell, _ ->
+        shell.openNotificationSettings()
+        val first = checkNotNull(shell.notificationSettingsEntry)
+        shell.closeNotificationSettings(first.id)
+        shell.openNotificationSettings()
+        val replacement = checkNotNull(shell.notificationSettingsEntry)
+        shell.closeNotificationSettings(first.id)
+        assertSame(replacement, shell.notificationSettingsEntry)
+        assertTrue(shell.state.value.isNotificationSettingsOpen)
+    }
+
+    @Test
+    fun finalHostClearCancelsAnOpenEditor() = withShell { shell, root ->
+        shell.showEditor(ActiveEditor.CollectionEntryEditor("entry"))
+        val editor = probe(checkNotNull(shell.editorEntry))
+        runCurrent()
+        root.clear()
+        runCurrent()
+        assertTrue(editor.wasCleared)
+        assertTrue(editor.cancellationFinished)
+        assertNull(shell.editorEntry)
+    }
+
+    @Test
+    fun finalHostClearCancelsAnOpenQuickAdd() = withShell { shell, root ->
+        shell.openQuickAdd()
+        val editor = probe(checkNotNull(shell.quickAddEntry))
+        runCurrent()
+        root.clear()
+        runCurrent()
+        assertTrue(editor.wasCleared)
+        assertTrue(editor.cancellationFinished)
+        assertNull(shell.quickAddEntry)
+    }
+
+    @Test
+    fun restoringNavigationReplacesOldWorkWithoutReplayingIt() = withShell { shell, _ ->
+        shell.closeTutorial(checkNotNull(shell.tutorialEntry).id)
+        shell.navigate(AppDestination.Events)
+        shell.showEditor(ActiveEditor.EventEditor("event-id"))
+        val first = probe(checkNotNull(shell.editorEntry))
+        first.draft = "old in-memory state"
+        runCurrent()
+        val saved = shell.snapshot()
+
+        shell.restore(saved)
+        val restored = probe(checkNotNull(shell.editorEntry))
+        runCurrent()
+
+        assertTrue(first.cancellationFinished)
+        assertNotSame(first, restored)
+        assertEquals("", restored.draft)
+        assertEquals(AppDestination.Events, shell.state.value.destination)
+        assertEquals(ActiveEditor.EventEditor("event-id"), shell.state.value.editor)
+        assertEquals(saved, shell.snapshot())
+    }
+
+    @Test
+    fun quickAddSaveIdentitySurvivesRestoreButChangesForTheNextVisit() = withShell { shell, _ ->
+        shell.closeTutorial(checkNotNull(shell.tutorialEntry).id)
+        shell.openQuickAdd()
+        val originalKey = checkNotNull(shell.state.value.quickAddSaveKey)
+        val saved = shell.snapshot()
+        shell.restore(saved)
+        assertEquals(originalKey, shell.state.value.quickAddSaveKey)
+        shell.selectQuickAddTarget(QuickAddTarget.EVENT)
+        assertEquals(originalKey, shell.state.value.quickAddSaveKey)
+        shell.closeQuickAdd()
+        shell.openQuickAdd()
+        assertNotEquals(originalKey, shell.state.value.quickAddSaveKey)
+    }
+
+    @Test
     fun switchingTabsRetainsEachEntryAndItsIndependentWork() = withShell { shell, _ ->
         val entries = AppDestination.primaryDestinations.associateWith(shell::screenEntry)
         val probes = entries.mapValues { (_, entry) -> probe(entry) }
@@ -126,7 +262,7 @@ class ScreenEntryLifecycleTest {
         val shell = ViewModelProvider.create(
             root,
             viewModelFactory {
-                initializer { ShellViewModel() }
+                initializer { ShellViewModel(VisitIds()) }
             },
         )[ShellViewModel::class]
         try {

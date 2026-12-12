@@ -12,8 +12,8 @@ import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
+import goods.pocket.app.testing.CollectionFeatureFixture
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,7 +122,7 @@ class ReceiptPurchaseStoreSqlTest {
                     original.reservationStore,
                     collectionEditorDraft(received).purchaseStore,
                 )
-                val holder = CollectionViewModel(
+                val holder = CollectionFeatureFixture(
                     repository,
                     receive,
                     clock,

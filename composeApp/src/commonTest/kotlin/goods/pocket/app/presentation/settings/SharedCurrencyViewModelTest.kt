@@ -64,14 +64,14 @@ class SharedCurrencyViewModelTest {
                 price = "25",
                 purchaseDate = clock.currentDate(),
             )
-            session.collection.save(draft) {}
+            session.saveCollection(draft) {}
             runCurrent()
             assertEquals(listOf(original), repository.getAllEntries())
             assertFalse(session.settings.state.value.hasLoaded)
 
             settings.preferences.value = AppPreference(currencyCode = "USD")
             runCurrent()
-            session.collection.save(draft) {}
+            session.saveCollection(draft) {}
             runCurrent()
             assertEquals(original, repository.getEntry(original.id))
             assertEquals("USD", repository.getEntry("entry-new")?.currencyCode)

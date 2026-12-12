@@ -8,15 +8,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import goods.pocket.app.domain.notification.ReminderKind
 import goods.pocket.app.domain.notification.ReminderMessages
-import goods.pocket.app.presentation.collection.CollectionSegment
-import goods.pocket.app.presentation.collection.CollectionViewModel
-import goods.pocket.app.presentation.events.EventsViewModel
 import goods.pocket.app.presentation.i18n.LocalAppLanguageCode
 import goods.pocket.app.presentation.i18n.tr
-import goods.pocket.app.presentation.navigation.ActiveDetail
-import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.navigation.ShellViewModel
 import goods.pocket.app.presentation.notifications.NotificationViewModel
 import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
@@ -38,12 +32,12 @@ internal fun NotificationRoute(
     notificationsViewModel: NotificationViewModel,
     settingsViewModel: NotificationSettingsViewModel?,
     shellViewModel: ShellViewModel,
-    collectionViewModel: CollectionViewModel,
-    eventsViewModel: EventsViewModel,
+    onOpenTarget: (goods.pocket.app.domain.notification.ReminderTarget) -> Unit,
 ) {
     val viewModel = notificationsViewModel
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
+    val notificationSettingsEntryId = shell.notificationSettingsEntryId
     val pending by viewModel.pendingOpen.collectAsStateWithLifecycle()
     val language = LocalAppLanguageCode.current
     val messages = ReminderMessages(
@@ -75,21 +69,12 @@ internal fun NotificationRoute(
             return@LaunchedEffect
         }
         val target = viewModel.resolvePendingOpen() ?: return@LaunchedEffect
-        when (target.kind) {
-            ReminderKind.RESERVATION -> {
-                collectionViewModel.resetFilters(CollectionSegment.ALL)
-                shellViewModel.navigate(AppDestination.Collection)
-                shellViewModel.showDetail(ActiveDetail.CollectionEntryDetail(target.id))
-            }
-            ReminderKind.EVENT -> {
-                eventsViewModel.updateType(null)
-                shellViewModel.navigate(AppDestination.Events)
-                shellViewModel.showDetail(ActiveDetail.EventDetail(target.id))
-            }
-        }
+        onOpenTarget(target)
     }
     if (shell.isNotificationSettingsOpen && settingsViewModel != null) {
-        NotificationSettingsRoute(settingsViewModel, shellViewModel::closeNotificationSettings)
+        NotificationSettingsRoute(settingsViewModel) {
+            shellViewModel.closeNotificationSettings(notificationSettingsEntryId)
+        }
     }
     if (canOpen && state.openProblem != NotificationOpenProblem.NONE) {
         AlertDialog(

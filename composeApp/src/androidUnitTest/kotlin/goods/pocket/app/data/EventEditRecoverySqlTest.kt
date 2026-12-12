@@ -16,8 +16,8 @@ import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
-import goods.pocket.app.presentation.events.EventsViewModel
 import goods.pocket.app.presentation.events.editor.EventDraft
+import goods.pocket.app.testing.EventFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -172,7 +172,7 @@ private suspend fun TestScope.withFailedEventObservation(
                 return events.updateEventDetails(event)
             }
         }
-        val holder = EventsViewModel(observedEvents, clock, ids, backgroundScope)
+        val holder = EventFeatureFixture(observedEvents, clock, ids, backgroundScope)
         runCurrent()
         assertEquals(event, holder.state.value.event(event.id))
         failObservation.send(Unit)
@@ -188,7 +188,7 @@ private suspend fun TestScope.withFailedEventObservation(
 private data class EventFixture(
     val collections: SqlCollectionRepository,
     val events: SqlEventRepository,
-    val holder: EventsViewModel,
+    val holder: EventFeatureFixture,
     val entry: CollectionEntry,
     val event: Event,
     val driver: JdbcSqliteDriver,

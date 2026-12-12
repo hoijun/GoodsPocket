@@ -25,7 +25,6 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
-import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.collection.CollectionRoute
 import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -129,9 +128,6 @@ class CollectionFeedbackTest {
             repository,
             MarkPreorderReceivedUseCase(repository, clock),
             clock,
-            object : IdGenerator {
-                override fun generate(prefix: String): String = error("Read-only fixture")
-            },
             scope,
         )
         compose.setContent {

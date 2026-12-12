@@ -8,9 +8,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import goods.pocket.app.domain.notification.ReminderKind
 import goods.pocket.app.presentation.GoodsPocketApp
 import goods.pocket.app.presentation.collection.CollectionOverlays
 import goods.pocket.app.presentation.collection.CollectionRoute
+import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.collection.showSavedCollectionEntry
 import goods.pocket.app.presentation.component.rememberOverlayCompletionState
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -68,7 +70,10 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
             preferenceState.preferences.currencyCode,
             preferenceState.preferences.dateFormat,
         ) {
-            TutorialRoute(tutorial, shell, preferences, home, collection, events) {
+            val homeState by home.state.collectAsStateWithLifecycle()
+            TutorialRoute(tutorial, shell, preferences, homeState.hasLoaded, onReturnHome = {
+                collection.resetFilters()
+            }) {
                 GoodsPocketApp(
                     navigation = navigation,
                     onSelectDestination = { destination ->
@@ -87,8 +92,6 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                         }
                     },
                     onQuickAdd = {
-                        collection.beginCreate()
-                        events.beginCreate()
                         shell.openQuickAdd()
                         if (shell.state.value.isQuickAddOpen) {
                             tutorial?.onActionCompleted(TutorialStep.OpenQuickAdd)
@@ -100,8 +103,8 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                                 handleHomeAction(
                                     it,
                                     shell,
-                                    collection,
-                                    events,
+                                    { collection },
+                                    { events },
                                 )
                             }
                             AppDestination.Collection -> CollectionRoute(collection) {
@@ -127,25 +130,55 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                         }
                     },
                     overlays = {
-                        CollectionOverlays(shell, collection, completion)
-                        EventOverlays(shell, events, collectionState.entries, completion)
+                        CollectionOverlays(
+                            shell,
+                            collection,
+                            completion,
+                            fixture.collectionEditor(),
+                        )
+                        EventOverlays(
+                            shell,
+                            events,
+                            collectionState.entries,
+                            completion,
+                            fixture.eventEditor(),
+                        )
                         QuickAddRoute(
                             shell,
                             date,
-                            collection,
-                            events,
+                            collectionState.entries,
                             preferences,
                             tutorial,
-                            onCollectionSaved = { showSavedCollectionEntry(shell, completion, it) },
-                            onEventSaved = { showSavedEvent(shell, completion, it) },
+                            fixture.collectionEditor(), fixture.eventEditor(),
+                            onCollectionSaved = {
+                                collection.acceptSaved(it, isNew = true)
+                                showSavedCollectionEntry(shell, completion, it.id)
+                            },
+                            onEventSaved = { id, saved ->
+                                events.acceptSaved(id, saved, isNew = true)
+                                showSavedEvent(shell, completion, id)
+                            },
                         )
                         NotificationRoute(
                             notifications,
                             notificationSettings,
                             shell,
-                            collection,
-                            events,
-                        )
+                        ) { target ->
+                            when (target.kind) {
+                                ReminderKind.EVENT -> {
+                                    events.updateType(null)
+                                    shell.navigate(AppDestination.Events)
+                                    shell.showDetail(ActiveDetail.EventDetail(target.id))
+                                }
+                                ReminderKind.RESERVATION -> {
+                                    collection.resetFilters(
+                                        CollectionSegment.ALL,
+                                    )
+                                    shell.navigate(AppDestination.Collection)
+                                    shell.showDetail(ActiveDetail.CollectionEntryDetail(target.id))
+                                }
+                            }
+                        }
                     },
                 )
             }

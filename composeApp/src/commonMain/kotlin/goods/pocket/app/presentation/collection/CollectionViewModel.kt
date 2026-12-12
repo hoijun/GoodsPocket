@@ -6,13 +6,9 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
-import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
-import goods.pocket.app.domain.collection.allowedEditStatuses
 import goods.pocket.app.domain.service.AppClock
-import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.collection.CollectionSegment
-import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.common.async.FeatureCommand
 import goods.pocket.app.presentation.common.async.FeatureObservation
@@ -32,7 +28,6 @@ class CollectionViewModel(
     private val repository: CollectionRepository,
     private val receive: MarkPreorderReceivedUseCase,
     private val clock: AppClock,
-    private val ids: IdGenerator,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val currencyCode: StateFlow<String?> = MutableStateFlow("KRW"),
 ) : ViewModel(scope) {
@@ -81,7 +76,6 @@ class CollectionViewModel(
             summaryCurrencyCode = operations.currencyCode,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, CollectionUiState())
-    private var newEntryId: String? = null
 
     init {
         viewModelScope.launch {
@@ -111,91 +105,24 @@ class CollectionViewModel(
         segment.value = value
     }
 
-    fun beginCreate() {
-        newEntryId = ids.generate("entry")
-        command.cancel()
-    }
-
     fun retryLoad() = content.retry()
 
     fun retryReceiptRefresh() = receiptRefresh.retry()
 
-    fun save(draft: CollectionDraft, entryId: String? = null, onSuccess: (String) -> Unit) {
-        if (!draft.canSubmit || command.state.value.isRunning) return
-        val creationCurrency = currencyCode.value
-        if (entryId == null && creationCurrency == null) return
-        if (entryId != null && receiptPendingId.value == entryId) return
-        val existing = entryId?.let { id -> state.value.entry(id) }
-        if (entryId != null && existing == null) return
-        if (existing != null && draft.status !in existing.status.allowedEditStatuses()) return
-        val id = entryId ?: newEntryId ?: ids.generate("entry").also { newEntryId = it }
-        val now = clock.currentTimestamp()
-        val entry = (
-            existing ?: CollectionEntry(
-                id = id,
-                name = draft.name.trim(),
-                category = draft.category.trim(),
-                status = draft.status,
-                currencyCode = checkNotNull(creationCurrency),
-                createdAt = now,
-                updatedAt = now,
-            )
-            ).copy(
-            name = draft.name.trim(),
-            category = draft.category.trim(),
-            status = draft.status,
-            seriesName = draft.seriesName.trim().ifBlank { null },
-            characterName = draft.characterName.trim().ifBlank { null },
-            purchaseStore = draft.purchaseStore.trim().ifBlank { null },
-            purchasePrice = if (!draft.isReserved && existing?.reservation == null) {
-                draft.priceAmount
-            } else {
-                existing?.purchasePrice
-            },
-            purchaseDate = if (!draft.isReserved) {
-                draft.purchaseDate.trim().ifBlank { null }
-            } else {
-                existing?.purchaseDate
-            },
-            storageLocationId = draft.storageLocationId.trim().ifBlank { null },
-            relatedLink = draft.relatedLink.trim().ifBlank { null },
-            releaseDate = if (draft.isReserved) draft.releaseDate.trim() else existing?.releaseDate,
-            reservationStore = if (draft.isReserved) {
-                draft.reservationStore.trim()
-            } else {
-                existing?.reservationStore
-            },
-            reservation = if (draft.isReserved || existing?.reservation != null) {
-                (existing?.reservation ?: ReservationDetails()).copy(
-                    totalPrice = draft.priceAmount,
-                    orderDate = if (draft.isReserved) {
-                        draft.orderDate.trim().ifBlank { null }
-                    } else {
-                        existing?.reservation?.orderDate
-                    },
-                )
-            } else {
-                null
-            },
-            note = draft.note.trim().ifBlank { null },
-            updatedAt = now,
-        )
-        command.run(onSuccess = {
-            savedEntries.update {
-                it + (id to PendingSavedContent(entry, content.state.value.version))
-            }
-            content.retry()
-            if (entryId == null) {
-                newEntryId = null
-                val targetSegment = if (entry.status == CollectionEntryStatus.RESERVED) {
+    fun acceptSaved(entry: CollectionEntry, isNew: Boolean = false) {
+        savedEntries.update {
+            it + (entry.id to PendingSavedContent(entry, content.state.value.version))
+        }
+        content.retry()
+        if (isNew) {
+            resetFilters(
+                if (entry.status == CollectionEntryStatus.RESERVED) {
                     CollectionSegment.RESERVED
                 } else {
                     CollectionSegment.OWNED
-                }
-                resetFilters(targetSegment)
-            }
-            onSuccess(id)
-        }) { repository.saveEntry(entry) }
+                },
+            )
+        }
     }
 
     fun markReceived(id: String, onSuccess: () -> Unit) {

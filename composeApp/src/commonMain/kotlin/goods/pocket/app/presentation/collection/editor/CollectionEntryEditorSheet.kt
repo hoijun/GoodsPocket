@@ -50,6 +50,7 @@ import goods.pocket.app.presentation.component.FeatureFeedback
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
+import goods.pocket.app.presentation.component.draftStateSaver
 import goods.pocket.app.presentation.component.formPlatformTextStyle
 import goods.pocket.app.presentation.i18n.localizedCategory
 import goods.pocket.app.presentation.i18n.localizedLabel
@@ -85,10 +86,15 @@ private val EditorOutline = Color(0xFFD7D6D8)
 fun CollectionEntryEditorSheet(
     entry: CollectionEntry,
     commandState: CommandState = CommandState(),
+    visitKey: String = entry.id,
     onDismiss: () -> Unit,
     onSave: (CollectionDraft) -> Unit,
 ) {
-    var draft by rememberSaveable(entry.id, stateSaver = CollectionDraftSaver) {
+    var draft by rememberSaveable(
+        entry.id,
+        visitKey,
+        saver = CollectionDraftSaver.draftStateSaver(entry.id, visitKey),
+    ) {
         mutableStateOf(collectionEditorDraft(entry))
     }
     val isEditable = !commandState.isRunning
