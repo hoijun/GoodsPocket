@@ -7,6 +7,7 @@ import goods.pocket.app.data.repository.SqlCollectionRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.repository.RepositoryFailure
@@ -20,6 +21,50 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CollectionEditTransitionSqlTest {
+    @Test
+    fun staleEditsCannotRecreateDeletedItemsOrReactivateCanceledReservations() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        GoodsPocketDatabase.Schema.create(driver)
+        val store = GoodsPocketStore({ driver }, dispatcher)
+        try {
+            val repository: CollectionRepository =
+                SqlCollectionRepository(CollectionLocalDataSource(store), dispatcher)
+            val item = entry(CollectionEntryStatus.OWNED)
+            val reserved = entry(CollectionEntryStatus.RESERVED)
+            val timestamp = "2026-11-02T03:00:00Z"
+            repository.createEntry(item)
+            repository.createEntry(item.copy(createdAt = timestamp, updatedAt = timestamp))
+            assertFailsWith<RepositoryFailure> {
+                repository.createEntry(item.copy(name = "Collision"))
+            }
+            assertEquals(listOf(item), repository.getAllEntries())
+
+            repository.deleteEntry(item.id)
+            assertFailsWith<RepositoryFailure> {
+                repository.updateEntry(item.copy(note = "Stale edit"))
+            }
+            assertEquals(emptyList(), repository.getAllEntries())
+
+            repository.createEntry(reserved)
+            assertEquals(
+                ReservationResult.UPDATED,
+                repository.cancelReservation(reserved.id, timestamp),
+            )
+            assertFailsWith<RepositoryFailure> {
+                repository.updateEntry(reserved.copy(note = "Stale edit"))
+            }
+            assertFailsWith<RepositoryFailure> { repository.createEntry(reserved) }
+            assertEquals(emptyList(), repository.getEntries())
+            assertEquals(
+                listOf(reserved.copy(canceledAt = timestamp, updatedAt = timestamp)),
+                repository.getAllEntries(),
+            )
+        } finally {
+            store.close().await()
+        }
+    }
+
     @Test
     fun ordinaryEditingCannotChangeBetweenReservationAndOwnedStates() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -36,18 +81,18 @@ class CollectionEditTransitionSqlTest {
                 )
             for (original in CollectionEntryStatus.entries) {
                 val entry = entry(original)
-                repository.saveEntry(entry)
+                repository.createEntry(entry)
                 for (target in CollectionEntryStatus.entries) {
                     val draft = entry.copy(status = target, note = "Changed")
                     val crossingReservation = (original == CollectionEntryStatus.RESERVED) !=
                         (target == CollectionEntryStatus.RESERVED)
                     if (crossingReservation) {
-                        assertFailsWith<RepositoryFailure> { repository.saveEntry(draft) }
+                        assertFailsWith<RepositoryFailure> { repository.updateEntry(draft) }
                         assertEquals(entry, repository.getEntry(entry.id))
                     } else {
-                        repository.saveEntry(draft)
+                        repository.updateEntry(draft)
                         assertEquals(draft, repository.getEntry(entry.id))
-                        repository.saveEntry(entry)
+                        repository.updateEntry(entry)
                     }
                 }
             }
@@ -71,21 +116,21 @@ class CollectionEditTransitionSqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val original = entry(CollectionEntryStatus.RESERVED)
-            repository.saveEntry(original)
+            repository.createEntry(original)
             assertEquals(
                 ReservationResult.UPDATED,
                 repository.receiveReservation(original.id, "2026-11-29T03:00:00Z", "2026-11-29"),
             )
             val received = assertNotNull(repository.getEntry(original.id))
             assertFailsWith<RepositoryFailure> {
-                repository.saveEntry(original.copy(note = "Stale edit"))
+                repository.updateEntry(original.copy(note = "Stale edit"))
             }
             assertEquals(received, repository.getEntry(original.id))
             val edited = received.copy(
                 status = CollectionEntryStatus.PLANNED_CLEANUP,
                 note = "Ready to clean up",
             )
-            repository.saveEntry(edited)
+            repository.updateEntry(edited)
             assertEquals(edited, repository.getEntry(original.id))
             assertEquals("2026-11-29T03:00:00Z", edited.reservation?.receivedAt)
         } finally {

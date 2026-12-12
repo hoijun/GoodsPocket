@@ -121,8 +121,8 @@ class TutorialInteractionTest {
             updatedAt = AppFlowQaFixture.TIMESTAMP,
         )
         runBlocking {
-            fixture.entries.saveEntry(entry)
-            fixture.events.saveEvent(event)
+            fixture.entries.createEntry(entry)
+            fixture.events.createEvent(event)
         }
         showApp()
         compose.onNodeWithTag("tutorial_skip").performClick()

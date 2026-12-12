@@ -50,10 +50,10 @@ class FeatureViewModelRetentionTest {
         val generatedIds = mutableListOf<String>()
         var closes = 0
         val repository = object : CollectionRepository by backing {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 writes++
                 gate.await()
-                backing.saveEntry(entry)
+                backing.createEntry(entry)
             }
         }
         val fixtures = fixtureFactory(repository) { prefix ->
@@ -127,10 +127,10 @@ class FeatureViewModelRetentionTest {
         var canceled = false
         var closes = 0
         val repository = object : CollectionRepository by backing {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 try {
                     gate.await()
-                    backing.saveEntry(entry)
+                    backing.createEntry(entry)
                 } finally {
                     canceled = true
                 }
@@ -186,8 +186,11 @@ private fun fixtureFactory(
         private val values = MutableStateFlow<List<Event>>(emptyList())
         override fun observeEvents() = values
         override suspend fun getEvents(): List<Event> = values.value
-        override suspend fun saveEvent(event: Event) {
+        override suspend fun createEvent(event: Event): Event? {
+            val stored = values.value.firstOrNull { it.id == event.id }
+            if (stored != null) return stored.takeIf { it.matchesCreation(event) }
             values.value += event
+            return event
         }
         override suspend fun updateEventDetails(event: Event): Event? {
             val existing = values.value.firstOrNull { it.id == event.id } ?: return null

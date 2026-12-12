@@ -115,10 +115,10 @@ class ActivityRecreationTest {
     @Test
     fun cleanupPreservesExistingRowsWithFixtureNames() = runBlocking {
         val retained = editEntry().copy(id = "recreation-retained-row", name = QUICK_NAME)
-        entries.saveEntry(retained)
+        entries.createEntry(retained)
         originalEntryIds = originalEntryIds + retained.id
         val created = retained.copy(id = "recreation-created-row")
-        entries.saveEntry(created)
+        entries.createEntry(created)
 
         removeTestEntries()
 
@@ -190,7 +190,7 @@ class ActivityRecreationTest {
     @Test
     fun missingRestoredItemCannotSupplyTheNextItemsDraft() {
         val other = editEntry().copy(id = "recreation-other-item", name = "Other item")
-        runBlocking { entries.saveEntry(editEntry()) }
+        runBlocking { entries.createEntry(editEntry()) }
         launch()
         val first = ViewModelProvider(graphOwner())[ShellViewModel::class.java]
         compose.runOnIdle { first.showEditor(ActiveEditor.CollectionEntryEditor(EDIT_ID)) }
@@ -203,7 +203,7 @@ class ActivityRecreationTest {
         checkNotNull(scenario).close()
         runBlocking {
             entries.deleteEntry(EDIT_ID)
-            entries.saveEntry(other)
+            entries.createEntry(other)
         }
 
         launch()
@@ -224,7 +224,7 @@ class ActivityRecreationTest {
 
     @Test
     fun editorKeepsUnsavedChangesAndOriginalIdentityAfterRecreation() {
-        runBlocking { entries.saveEntry(editEntry()) }
+        runBlocking { entries.createEntry(editEntry()) }
         launch()
         compose.onNode(hasText("Collection") and hasClickAction()).performClick()
         compose.waitUntil(10_000) {
@@ -315,7 +315,7 @@ class ActivityRecreationTest {
     @Test
     fun eventEditorRetainsDraftAndHiddenFieldsAcrossRecreation() {
         runBlocking {
-            events.saveEvent(
+            events.createEvent(
                 Event(
                     id = EVENT_EDIT_ID,
                     title = EVENT_EDIT_NAME,

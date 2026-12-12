@@ -8,7 +8,13 @@ interface CollectionRepository {
     suspend fun getEntries(): List<CollectionEntry>
     suspend fun getAllEntries(): List<CollectionEntry>
     suspend fun getEntry(id: String): CollectionEntry?
-    suspend fun saveEntry(entry: CollectionEntry)
+
+    /** Repeating the same create request is safe. Never replace a different stored record. */
+    suspend fun createEntry(entry: CollectionEntry)
+
+    /** Only a live, existing record can be edited. */
+    suspend fun updateEntry(entry: CollectionEntry)
+
     suspend fun deleteEntry(id: String)
     suspend fun cancelReservation(id: String, canceledAt: String): ReservationResult
     suspend fun receiveReservation(

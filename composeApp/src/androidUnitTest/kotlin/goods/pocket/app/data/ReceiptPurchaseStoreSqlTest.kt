@@ -53,7 +53,7 @@ class ReceiptPurchaseStoreSqlTest {
                         val original = reserved(
                             "receipt-$index",
                         ).copy(purchaseStore = purchaseStore)
-                        repository.saveEntry(original)
+                        repository.createEntry(original)
 
                         assertEquals(ReservationResult.UPDATED, receive(original.id))
                         val received = assertNotNull(repository.getEntry(original.id))
@@ -114,7 +114,7 @@ class ReceiptPurchaseStoreSqlTest {
                         StandardTestDispatcher(testScheduler),
                     )
                 val original = reserved("edit-store")
-                repository.saveEntry(original)
+                repository.createEntry(original)
                 val receive = MarkPreorderReceivedUseCase(repository, clock)
                 assertEquals(ReservationResult.UPDATED, receive(original.id))
                 val received = assertNotNull(repository.getEntry(original.id))
@@ -221,7 +221,7 @@ class ReceiptPurchaseStoreSqlTest {
                         CollectionLocalDataSource(store),
                         StandardTestDispatcher(testScheduler),
                     )
-                originals.forEach { repository.saveEntry(it) }
+                originals.forEach { repository.createEntry(it) }
                 // Version 1 has the same table layout; this upgrade changes received-row data only.
                 driver.execute(null, "PRAGMA user_version = 1", 0)
                 GoodsPocketDatabase.Schema.migrate(driver, 1, 2)
@@ -234,7 +234,7 @@ class ReceiptPurchaseStoreSqlTest {
                     },
                     repository.getAllEntries().sortedBy { it.id },
                 )
-                repository.saveEntry(
+                repository.updateEntry(
                     assertNotNull(repository.getEntry("received")).copy(purchaseStore = null),
                 )
             } finally {
@@ -278,7 +278,7 @@ class ReceiptPurchaseStoreSqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val original = reserved("legacy")
-            repository.saveEntry(original)
+            repository.createEntry(original)
             driver.execute(
                 null,
                 "UPDATE collection_entry SET deposit_price = 3000, remaining_price = 9000",
@@ -287,7 +287,7 @@ class ReceiptPurchaseStoreSqlTest {
             val loaded = assertNotNull(repository.getEntry("legacy"))
             assertEquals(original, loaded)
             val edited = loaded.copy(name = "Edited legacy item")
-            repository.saveEntry(edited)
+            repository.updateEntry(edited)
             assertEquals(edited, repository.getEntry("legacy"))
             val row = GoodsPocketDatabase(driver).goodsPocketDatabaseQueries
                 .selectEntry("legacy").executeAsOne()

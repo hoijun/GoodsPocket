@@ -95,8 +95,8 @@ class ReceiptStoreMigrationDeviceTest {
                 SqlCollectionRepository(
                     CollectionLocalDataSource(before),
                     Dispatchers.IO,
-                ).saveEntry(original)
-                SqlEventRepository(EventLocalDataSource(before), Dispatchers.IO).saveEvent(event)
+                ).createEntry(original)
+                SqlEventRepository(EventLocalDataSource(before), Dispatchers.IO).createEvent(event)
                 SqlSettingsRepository(
                     SettingsLocalDataSource(before),
                 ).updateAppPreferences(preferences)
@@ -117,7 +117,7 @@ class ReceiptStoreMigrationDeviceTest {
                     preferences,
                     SqlSettingsRepository(SettingsLocalDataSource(upgraded)).getAppPreferences(),
                 )
-                collections.saveEntry(received.copy(purchaseStore = null))
+                collections.updateEntry(received.copy(purchaseStore = null))
             } finally {
                 upgraded.close().await()
             }

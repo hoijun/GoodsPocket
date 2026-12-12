@@ -109,8 +109,8 @@ class AndroidStorageRecoveryTest {
         try {
             val entry = ownedEntry()
             val event = linkedEvent()
-            fixture.collections.saveEntry(entry)
-            fixture.events.saveEvent(event)
+            fixture.collections.createEntry(entry)
+            fixture.events.createEvent(event)
             fixture.driver.execute(
                 null,
                 "CREATE TRIGGER deny_delete BEFORE DELETE ON collection_entry " +
@@ -141,7 +141,7 @@ class AndroidStorageRecoveryTest {
         val fixture = DeviceDatabase("instrumentation-foreign-key.db")
         try {
             val failure = assertFailsWith<RepositoryFailure> {
-                fixture.events.saveEvent(linkedEvent())
+                fixture.events.createEvent(linkedEvent())
             }
             assertEquals(RepositoryOperation.WRITE, failure.operation)
             assertNotNull(failure.cause)

@@ -45,7 +45,7 @@ class RepositoryBoundaryTest {
         val store = GoodsPocketStore({ driver }, StandardTestDispatcher(testScheduler))
         try {
             store.write {
-                it.goodsPocketDatabaseQueries.upsertEvent(
+                it.goodsPocketDatabaseQueries.insertEvent(
                     goods.pocket.app.db.Event(
                         id = "invalid", title = "Invalid type", event_type = "UNKNOWN",
                         target_date = "2026-10-04", related_entry_id = null,

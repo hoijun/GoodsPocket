@@ -172,9 +172,9 @@ private class EventReadRecoveryFixture(
             emitAll(storedEvents.observeEvents())
         }
 
-        override suspend fun saveEvent(event: Event) {
+        override suspend fun createEventFromDraft(event: Event): Event? {
             eventWrites++
-            storedEvents.saveEvent(event)
+            return storedEvents.createEventFromDraft(event)
         }
 
         override suspend fun updateEventDetails(event: Event): Event? {
@@ -208,7 +208,7 @@ private class EventReadRecoveryFixture(
 
     init {
         runBlocking {
-            storedEvents.saveEvent(event)
+            storedEvents.createEvent(event)
             settings.updateAppPreferences(AppPreference(languageCode = "en"))
         }
         session = FeatureViewModelFixtureFactory(

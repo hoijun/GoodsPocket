@@ -146,7 +146,7 @@ class NotificationTutorialNavigationTest {
             createdAt = AppFlowQaFixture.TIMESTAMP,
             updatedAt = AppFlowQaFixture.TIMESTAMP,
         )
-        runBlocking { fixture.events.saveEvent(event) }
+        runBlocking { fixture.events.createEvent(event) }
         compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }
         compose.waitUntil(10_000) {
             fixture.session.home.state.value.hasLoaded &&

@@ -195,7 +195,8 @@ private class ProjectionCollections(entries: List<CollectionEntry>) : Collection
 
     override suspend fun getEntry(id: String): CollectionEntry? = entries.value.find { it.id == id }
 
-    override suspend fun saveEntry(entry: CollectionEntry): Unit = unexpectedWrite()
+    override suspend fun updateEntry(entry: CollectionEntry): Unit = unexpectedWrite()
+    override suspend fun createEntry(entry: CollectionEntry): Unit = unexpectedWrite()
 
     override suspend fun deleteEntry(id: String): Unit = unexpectedWrite()
 
@@ -228,7 +229,7 @@ private class ProjectionEvents(events: List<Event>) : EventRepository {
 
     override suspend fun getEvents(): List<Event> = events.value
 
-    override suspend fun saveEvent(event: Event): Unit = unexpectedWrite()
+    override suspend fun createEvent(event: Event): Event? = unexpectedWrite()
 
     override suspend fun updateEventDetails(event: Event): Event? = unexpectedWrite()
 

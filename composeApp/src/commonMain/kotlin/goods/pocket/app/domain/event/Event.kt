@@ -12,7 +12,10 @@ data class Event(
     val memo: String? = null,
     val createdAt: String,
     val updatedAt: String,
-)
+) {
+    fun matchesCreation(request: Event): Boolean =
+        this == request.copy(createdAt = createdAt, updatedAt = updatedAt)
+}
 
 internal fun Event.isUpcomingOn(today: String): Boolean =
     targetDate >= today && targetDate.isIsoCalendarDate()

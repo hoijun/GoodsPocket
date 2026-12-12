@@ -155,7 +155,7 @@ private class EventFeedbackRepository : EventRepository {
         it.getOrThrow()
     }
     override suspend fun getEvents(): List<Event> = emptyList()
-    override suspend fun saveEvent(event: Event): Unit = error("Read-only fixture")
+    override suspend fun createEvent(event: Event): Event? = error("Read-only fixture")
     override suspend fun updateEventDetails(event: Event): Event? = error("Read-only fixture")
     override suspend fun deleteEvent(id: String): Unit = error("Read-only fixture")
 }

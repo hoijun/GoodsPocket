@@ -32,7 +32,7 @@ class AmountOverflowUiTest(private val destination: String) {
         fixture = AppFlowQaFixture(compose.activity)
         runBlocking {
             for ((index, amount) in listOf(Long.MAX_VALUE, 1L).withIndex()) {
-                fixture.entries.saveEntry(
+                fixture.entries.createEntry(
                     CollectionEntry(
                         id = "overflow-$index",
                         name = "Figure $index",

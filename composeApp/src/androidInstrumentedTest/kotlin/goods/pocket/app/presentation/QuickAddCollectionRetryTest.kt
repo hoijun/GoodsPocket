@@ -38,6 +38,7 @@ import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.qa.AppFlowQaFixture
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +54,55 @@ import org.junit.runner.RunWith
 class QuickAddCollectionRetryTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun conflictingCreationKeepsDraftOnCancelAndRequiresConfirmationForASecondRow() {
+        val fixture = AppFlowQaFixture(compose.activity)
+        try {
+            compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Today’s collection summary")).fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Quick Add").performClick()
+            val id = compose.runOnIdle {
+                checkNotNull(fixture.session.collectionEditor()).creationId
+            }
+            val original = CollectionEntry(
+                id = id,
+                name = "Original",
+                category = "Goods",
+                status = CollectionEntryStatus.OWNED,
+                createdAt = AppFlowQaFixture.TIMESTAMP,
+                updatedAt = AppFlowQaFixture.TIMESTAMP,
+            )
+            runBlocking { fixture.entries.createEntry(original) }
+            val name = compose.onNodeWithContentDescription("Item name")
+            name.performTextReplacement("Changed")
+            compose.onNodeWithContentDescription("Category").performTextReplacement("Goods")
+            val save = compose.onNodeWithText("Save")
+            fun submitConflict() {
+                save.performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodes(hasText("Save as new item")).fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
+            }
+
+            submitConflict()
+            compose.onNodeWithText("Cancel").performClick()
+            name.assertTextEquals("Changed")
+            assertEquals(listOf(original), runBlocking { fixture.entries.getAllEntries() })
+            submitConflict()
+            compose.onNodeWithText("Save as new item").performClick()
+            compose.waitUntil(10_000) { !fixture.session.shell.state.value.isQuickAddOpen }
+            val rows = runBlocking { fixture.entries.getAllEntries() }
+            assertEquals(original, rows.single { it.id == id })
+            assertEquals("Changed", rows.single { it.id != id }.name)
+        } finally {
+            fixture.close()
+        }
+    }
 
     @Test
     fun failedOwnedSaveRetainsFieldsAndRetryCreatesOneRecord() {
@@ -76,13 +126,13 @@ class QuickAddCollectionRetryTest {
         val failFirstWrite = CompletableDeferred<Unit>()
         val attempts = mutableListOf<CollectionEntry>()
         val repository = object : CollectionRepository by entries {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 attempts.add(entry)
                 if (attempts.size == 1) {
                     failFirstWrite.await()
                     error("Simulated write failure")
                 }
-                entries.saveEntry(entry)
+                entries.createEntry(entry)
             }
         }
         val clock = object : AppClock {

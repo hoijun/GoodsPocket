@@ -11,22 +11,28 @@ import goods.pocket.app.presentation.common.async.FeatureCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Owns one edit/create flow independently of the retained event tab. */
 class EventEditorViewModel(
     private val repository: EventRepository,
     private val clock: AppClock,
-    ids: IdGenerator,
+    private val ids: IdGenerator,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     restoredCreationId: String? = null,
 ) : ViewModel(scope) {
-    val creationId: String by lazy { restoredCreationId ?: ids.generate("event") }
+    private val initialId by lazy { restoredCreationId ?: ids.generate("event") }
+    private var replacementId: String? = null
+    val creationId: String get() = replacementId ?: initialId
+    private val _creationConflict = MutableStateFlow<Event?>(null)
+    val creationConflict: StateFlow<Event?> = _creationConflict.asStateFlow()
     val command: FeatureCommand = FeatureCommand(viewModelScope)
     val state: StateFlow<CommandState> = command.state
 
     fun save(draft: EventDraft, original: Event? = null, onSuccess: (String, Event?) -> Unit) {
-        if (!draft.canSubmit || command.state.value.isRunning) return
+        if (!draft.canSubmit || state.value.isRunning || creationConflict.value != null) return
         val eventId = original?.id
         val existing = original
         val id = eventId ?: creationId
@@ -49,14 +55,34 @@ class EventEditorViewModel(
             relatedEntryId = draft.relatedEntryId,
             updatedAt = now,
         )
-        var saved: Event? = null
-        command.run(onSuccess = { onSuccess(id, saved) }) {
-            saved = if (eventId == null) {
-                repository.saveEvent(event)
-                event
-            } else {
-                repository.updateEventDetails(event)
+        if (existing == null) {
+            create(event, onSuccess)
+        } else {
+            var saved: Event? = null
+            command.run(onSuccess = { onSuccess(id, saved) }) {
+                saved = repository.updateEventDetails(event)
             }
+        }
+    }
+
+    fun dismissCreationConflict() {
+        _creationConflict.value = null
+    }
+
+    fun saveAsNew(onSuccess: (String, Event?) -> Unit) {
+        val event = _creationConflict.value ?: return
+        if (state.value.isRunning) return
+        _creationConflict.value = null
+        replacementId = ids.generate("event")
+        create(event.copy(id = creationId), onSuccess)
+    }
+
+    private fun create(event: Event, onSuccess: (String, Event?) -> Unit) {
+        var saved: Event? = null
+        command.run(onSuccess = {
+            saved?.let { onSuccess(it.id, it) } ?: run { _creationConflict.value = event }
+        }) {
+            saved = repository.createEventFromDraft(event)
         }
     }
 }

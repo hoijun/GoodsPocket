@@ -35,12 +35,38 @@ import kotlinx.coroutines.test.runTest
 
 class EditorViewModelLifetimeTest {
     @Test
+    fun editingDeletedCollectionEntryNeverFallsBackToCreatingIt() = runTest {
+        val repository = InMemoryCollectionRepository()
+        val editor = CollectionEditorViewModel(
+            repository,
+            clock,
+            ids(),
+            MutableStateFlow("KRW"),
+            backgroundScope,
+        )
+        val draft = CollectionDraft("First", "Goods")
+        editor.save(draft) {}
+        runCurrent()
+        val original = repository.getEntries().single()
+        repository.deleteEntry(original.id)
+        var completed = false
+        editor.save(draft.copy(name = "Edited"), original) { completed = true }
+        runCurrent()
+        assertTrue(editor.state.value.hasFailure)
+        editor.command.retry()
+        runCurrent()
+        assertTrue(editor.state.value.hasFailure)
+        assertFalse(completed)
+        assertTrue(repository.getAllEntries().isEmpty())
+    }
+
+    @Test
     fun closingCollectionEditorCancelsSuspendedWriteWithoutSuccessCallback() = runTest {
         var canceled = false
         var completed = false
         val backing = InMemoryCollectionRepository()
         val repository = object : CollectionRepository by backing {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 try {
                     awaitCancellation()
                 } finally {
@@ -72,7 +98,7 @@ class EditorViewModelLifetimeTest {
         var completed = false
         val backing = MemoryEvents()
         val repository = object : EventRepository by backing {
-            override suspend fun saveEvent(event: Event) {
+            override suspend fun createEventFromDraft(event: Event): Event? {
                 try {
                     awaitCancellation()
                 } finally {
@@ -89,7 +115,7 @@ class EditorViewModelLifetimeTest {
 
         store.clear()
         runCurrent()
-        backing.saveEvent(event("visible"))
+        backing.createEvent(event("visible"))
         runCurrent()
 
         assertTrue(canceled)
@@ -103,10 +129,10 @@ class EditorViewModelLifetimeTest {
         val backing = InMemoryCollectionRepository()
         val attemptedIds = mutableListOf<String>()
         val repository = object : CollectionRepository by backing {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 attemptedIds += entry.id
                 if (attemptedIds.size < 3) error("Unavailable")
-                backing.saveEntry(entry)
+                backing.createEntry(entry)
             }
         }
         val editor = CollectionEditorViewModel(
@@ -126,6 +152,129 @@ class EditorViewModelLifetimeTest {
         assertEquals(3, attemptedIds.size)
         assertEquals(1, attemptedIds.distinct().size)
         assertEquals("Edited", backing.getAllEntries().single().name)
+    }
+
+    @Test
+    fun restoredCollectionNeedsConfirmationBeforeSavingDifferentDetailsUnderANewId() = runTest {
+        val backing = InMemoryCollectionRepository()
+        val originalDraft = CollectionDraft("Original", "Goods")
+        val originalEditor = CollectionEditorViewModel(
+            backing,
+            clock,
+            ids(),
+            MutableStateFlow("KRW"),
+            backgroundScope,
+            restoredCreationId = "checkpoint",
+        )
+        originalEditor.save(originalDraft) {}
+        runCurrent()
+        val original = backing.getAllEntries().single().copy(updatedAt = "2030-01-02T00:00:00Z")
+        backing.updateEntry(original)
+        val attempts = mutableListOf<String>()
+        val repository = object : CollectionRepository by backing {
+            override suspend fun createEntry(entry: CollectionEntry) {
+                attempts += entry.id
+                if (attempts.size == 1) error("Unavailable")
+                backing.createEntry(entry)
+            }
+        }
+        val editor = CollectionEditorViewModel(
+            repository,
+            clock,
+            ids(),
+            MutableStateFlow("KRW"),
+            backgroundScope,
+            restoredCreationId = original.id,
+        )
+        val completed = mutableListOf<CollectionEntry>()
+        editor.save(originalDraft) { completed += it }
+        runCurrent()
+        assertEquals(listOf(original), completed)
+        assertTrue(attempts.isEmpty())
+
+        val changed = originalDraft.copy(name = "Changed")
+        editor.save(changed) { completed += it }
+        runCurrent()
+        assertEquals("Changed", editor.creationConflict.value?.name)
+        editor.dismissCreationConflict()
+        editor.saveAsNew { completed += it }
+        runCurrent()
+        assertEquals(listOf(original), completed)
+        assertEquals(listOf(original), backing.getAllEntries())
+        assertTrue(attempts.isEmpty())
+
+        editor.save(changed) { completed += it }
+        runCurrent()
+        editor.saveAsNew { completed += it }
+        runCurrent()
+        val replacementId = editor.creationId
+        assertTrue(replacementId != original.id)
+        assertTrue(editor.state.value.hasFailure)
+        editor.command.retry()
+        runCurrent()
+        assertEquals(listOf(replacementId, replacementId), attempts)
+        assertEquals(original, backing.getEntry(original.id))
+        assertEquals("Changed", backing.getEntry(replacementId)?.name)
+        assertEquals(2, backing.getAllEntries().size)
+        assertEquals(listOf(original.id, replacementId), completed.map { it.id })
+    }
+
+    @Test
+    fun restoredEventPreservesTheOriginalAndRetriesOnlyTheConfirmedNewId() = runTest {
+        val backing = MemoryEvents()
+        val original = event("checkpoint").copy(memo = "Original memo")
+        backing.createEvent(original)
+        val attempts = mutableListOf<String>()
+        val repository = object : EventRepository by backing {
+            override suspend fun createEventFromDraft(event: Event): Event? {
+                if (event.id != original.id) {
+                    attempts += event.id
+                    if (attempts.size == 1) error("Unavailable")
+                }
+                return backing.createEvent(event)
+            }
+        }
+        val generator = ids()
+        fun editor(id: String) = EventEditorViewModel(
+            repository,
+            clock,
+            generator,
+            backgroundScope,
+            restoredCreationId = id,
+        )
+        val restored = editor(original.id)
+        val draft = EventDraft.fromEvent(original).copy(memo = "Older draft")
+        val completed = mutableListOf<String>()
+        val onSuccess: (String, Event?) -> Unit = { id, _ -> completed += id }
+        restored.save(draft, onSuccess = onSuccess)
+        runCurrent()
+        assertEquals(draft.memo, restored.creationConflict.value?.memo)
+        restored.dismissCreationConflict()
+        restored.saveAsNew(onSuccess)
+        runCurrent()
+        assertTrue(completed.isEmpty())
+        assertTrue(attempts.isEmpty())
+        assertEquals(listOf(original), backing.getEvents())
+
+        restored.save(draft, onSuccess = onSuccess)
+        runCurrent()
+        restored.saveAsNew(onSuccess)
+        runCurrent()
+        val replacementId = restored.creationId
+        assertTrue(replacementId != original.id)
+        assertTrue(restored.state.value.hasFailure)
+        restored.command.retry()
+        runCurrent()
+        assertEquals(listOf(replacementId, replacementId), attempts)
+        assertEquals(listOf(replacementId), completed)
+
+        editor(replacementId).save(draft, onSuccess = onSuccess)
+        runCurrent()
+        assertEquals(listOf(replacementId, replacementId), completed)
+        assertEquals(
+            listOf(original, original.copy(id = replacementId, memo = draft.memo)),
+            backing.getEvents(),
+        )
     }
 
     @Test
@@ -184,12 +333,19 @@ class EditorViewModelLifetimeTest {
         private val events = MutableStateFlow<List<Event>>(emptyList())
         override fun observeEvents() = events
         override suspend fun getEvents(): List<Event> = events.value
-        override suspend fun saveEvent(event: Event) {
+        override suspend fun createEvent(event: Event): Event? {
+            val stored = events.value.firstOrNull { it.id == event.id }
+            if (stored != null) return stored.takeIf { it.matchesCreation(event) }
+            storeEvent(event)
+            return event
+        }
+
+        private fun storeEvent(event: Event) {
             events.value = events.value.filterNot { it.id == event.id } + event
         }
         override suspend fun updateEventDetails(event: Event): Event? {
             if (events.value.none { it.id == event.id }) return null
-            saveEvent(event)
+            storeEvent(event)
             return event
         }
         override suspend fun deleteEvent(id: String) {

@@ -43,6 +43,7 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.qa.AppFlowQaFixture
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -59,6 +60,56 @@ import org.junit.runner.RunWith
 class QuickAddEventRetryTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun conflictingEventKeepsOriginalUntilUserConfirmsSavingANewEvent() {
+        val fixture = AppFlowQaFixture(compose.activity)
+        try {
+            compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Today’s collection summary")).fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Quick Add").performClick()
+            compose.onNode(hasText("Events") and hasAnyAncestor(isDialog())).performClick()
+            val eventId = compose.runOnIdle {
+                checkNotNull(fixture.session.eventEditor()).creationId
+            }
+            val original = Event(
+                id = eventId,
+                title = "Confirmed",
+                targetDate = "2028-03-01",
+                eventType = EventType.DELIVERY,
+                memo = "Keep this memo",
+                createdAt = AppFlowQaFixture.TIMESTAMP,
+                updatedAt = AppFlowQaFixture.TIMESTAMP,
+            )
+            runBlocking { fixture.events.createEvent(original) }
+            val title = compose.onNodeWithContentDescription("Event name")
+            title.performTextReplacement("Older draft")
+            compose.onNodeWithContentDescription("Target date").performTextReplacement("2028-02-29")
+            fun submitConflict() {
+                compose.onNodeWithText("Save").performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodes(hasText("Save as new event")).fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
+            }
+
+            submitConflict()
+            compose.onNodeWithText("Cancel").performClick()
+            title.assertTextEquals("Older draft")
+            assertEquals(listOf(original), runBlocking { fixture.events.getEvents() })
+            submitConflict()
+            compose.onNodeWithText("Save as new event").performClick()
+            compose.waitUntil(10_000) { !fixture.session.shell.state.value.isQuickAddOpen }
+            val rows = runBlocking { fixture.events.getEvents() }
+            assertEquals(original, rows.single { it.id == eventId })
+            assertEquals("Older draft", rows.single { it.id != eventId }.title)
+        } finally {
+            fixture.close()
+        }
+    }
 
     @Test
     fun failedEventSaveRetainsDraftAndRetryCreatesOneEvent() {
@@ -78,13 +129,13 @@ class QuickAddEventRetryTest {
         val failFirstWrite = CompletableDeferred<Unit>()
         val attempts = mutableListOf<Event>()
         val repository = object : EventRepository by events {
-            override suspend fun saveEvent(event: Event) {
+            override suspend fun createEventFromDraft(event: Event): Event? {
                 attempts.add(event)
                 if (attempts.size == 1) {
                     failFirstWrite.await()
                     error("Simulated write failure")
                 }
-                events.saveEvent(event)
+                return events.createEventFromDraft(event)
             }
         }
         val clock = object : AppClock {
@@ -111,9 +162,15 @@ class QuickAddEventRetryTest {
         ).create(scope)
         try {
             compose.setContent { GoodsPocketTheme { GoodsPocketApp(session) } }
+            compose.waitUntil(10_000) {
+                session.preferences.state.value.hasLoaded && !session.tutorial.state.value.isLoading
+            }
             compose.onNodeWithContentDescription("빠른 추가").performClick()
             val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
             val targetTab = hasText("이벤트") and tabRole and hasAnyAncestor(hasScrollAction())
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(targetTab).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNode(targetTab).performClick()
             val save = compose.onNodeWithText("저장")
             val name = compose.onNodeWithContentDescription("이벤트 이름")

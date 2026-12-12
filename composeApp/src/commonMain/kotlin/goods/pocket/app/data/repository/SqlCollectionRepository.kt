@@ -1,6 +1,7 @@
 package goods.pocket.app.data.repository
 
 import goods.pocket.app.data.local.CollectionLocalDataSource
+import goods.pocket.app.db.Collection_entry
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
@@ -42,28 +43,44 @@ class SqlCollectionRepository(
         withContext(dispatcher) { local.getEntry(id)?.toDomain() }
     }
 
-    override suspend fun saveEntry(entry: CollectionEntry): Unit = repositoryWrite {
+    override suspend fun createEntry(entry: CollectionEntry): Unit = repositoryWrite {
         local.transaction {
             val stored = getEntry(entry.id)
-            require(
-                stored == null ||
-                    entry.status in
-                    CollectionEntryStatus.valueOf(stored.status).allowedEditStatuses(),
-            ) { "Invalid collection edit status transition" }
-            val releaseDate = entry.releaseDate
-            if (releaseDate == null) {
-                require(entry.status != CollectionEntryStatus.RESERVED) {
-                    "Missing reservation release date"
-                }
-            } else if (!releaseDate.isIsoCalendarDate()) {
-                // A received item can have a legacy date that its editor no longer exposes.
-                require(
-                    entry.status != CollectionEntryStatus.RESERVED &&
-                        stored?.release_date == releaseDate,
-                ) { "Invalid reservation release date" }
+            if (stored != null) {
+                // Retrying a completed write may regenerate timestamps but must not rewrite data.
+                require(stored.toDomain().matchesCreation(entry)) { "Collection ID already in use" }
+                return@transaction
             }
-            val row = entry.toRow(stored)
-            if (stored == null) insert(row) else update(row)
+            entry.validateDates(null)
+            insert(entry.toRow(null))
+        }
+    }
+
+    override suspend fun updateEntry(entry: CollectionEntry): Unit = repositoryWrite {
+        local.transaction {
+            val stored = checkNotNull(getEntry(entry.id)) { "Missing collection entry" }
+            check(stored.canceled_at == null && entry.canceledAt == null) {
+                "Canceled entries cannot be edited"
+            }
+            val currentStatus = CollectionEntryStatus.valueOf(stored.status)
+            require(entry.status in currentStatus.allowedEditStatuses()) {
+                "Invalid collection edit status transition"
+            }
+            entry.validateDates(stored)
+            update(entry.toRow(stored))
+        }
+    }
+
+    private fun CollectionEntry.validateDates(stored: Collection_entry?) {
+        validateSpendingDates(stored)
+        if (releaseDate == null) {
+            require(status != CollectionEntryStatus.RESERVED) { "Missing reservation release date" }
+        } else if (!releaseDate.isIsoCalendarDate()) {
+            // A received item can have a legacy date that its editor no longer exposes.
+            val hidden = status != CollectionEntryStatus.RESERVED
+            require(hidden && stored?.release_date == releaseDate) {
+                "Invalid reservation release date"
+            }
         }
     }
 
@@ -103,6 +120,7 @@ class SqlCollectionRepository(
             if (row.status != "RESERVED" || row.canceled_at != null) {
                 return@transaction ReservationResult.NOT_RESERVED
             }
+            require(receivedDate.isIsoCalendarDate()) { "Invalid receipt date" }
             receiveReservation(id, receivedAt, receivedDate)
             ReservationResult.UPDATED
         }

@@ -130,12 +130,12 @@ class TutorialProgressSqlTest {
                     SqlCollectionRepository(
                         CollectionLocalDataSource(oldStore),
                         StandardTestDispatcher(testScheduler),
-                    ).saveEntry(it)
+                    ).createEntry(it)
                 }
                 SqlEventRepository(
                     EventLocalDataSource(oldStore),
                     StandardTestDispatcher(testScheduler),
-                ).saveEvent(event)
+                ).createEvent(event)
                 SqlSettingsRepository(
                     SettingsLocalDataSource(oldStore),
                 ).updateAppPreferences(preferences)

@@ -219,7 +219,7 @@ class PendingSavesTest {
         runCurrent()
 
         val latest = assertNotNull(backing.getEntry(first.id)).copy(name = "Latest from storage")
-        backing.saveEntry(latest)
+        backing.updateEntry(latest)
         backing.deleteEntry(second.id)
         reads.publish(backing.getEntries())
         holder.retryLoad()
@@ -246,7 +246,7 @@ class PendingSavesTest {
         runCurrent()
 
         val latest = repository.saved(first.id).copy(title = "Latest from storage")
-        repository.saveEvent(latest)
+        repository.updateEventDetails(latest)
         repository.deleteEvent(second.id)
         repository.reads.publish(repository.getEvents())
         holder.retryLoad()
@@ -311,7 +311,14 @@ private class SaveEvents(initial: List<Event>) : EventRepository {
 
     override suspend fun getEvents(): List<Event> = events.values.toList()
 
-    override suspend fun saveEvent(event: Event) {
+    override suspend fun createEvent(event: Event): Event? {
+        val stored = events[event.id]
+        if (stored != null) return stored.takeIf { it.matchesCreation(event) }
+        storeEvent(event)
+        return event
+    }
+
+    private fun storeEvent(event: Event) {
         events[event.id] = event
     }
 
@@ -323,7 +330,7 @@ private class SaveEvents(initial: List<Event>) : EventRepository {
             eventType = event.eventType,
             updatedAt = event.updatedAt,
         )
-        saveEvent(updated)
+        storeEvent(updated)
         return updated
     }
 

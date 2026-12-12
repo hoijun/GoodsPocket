@@ -1,6 +1,7 @@
 package goods.pocket.app.data.repository
 
 import goods.pocket.app.data.local.EventLocalDataSource
+import goods.pocket.app.data.local.EventLocalTransaction
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
@@ -22,9 +23,21 @@ class SqlEventRepository(
         withContext(dispatcher) { local.getEvents().map(::toDomain) }
     }
 
-    override suspend fun saveEvent(event: Event): Unit = repositoryWrite {
+    override suspend fun createEvent(event: Event): Event? = repositoryWrite {
+        local.transaction { create(event) }
+    }
+
+    override suspend fun createEventFromDraft(event: Event): Event? = repositoryWrite {
+        local.transaction {
+            val linkedId = event.relatedEntryId?.let { existingEntryId(it) }
+            create(event.copy(relatedEntryId = linkedId))
+        }
+    }
+
+    private fun EventLocalTransaction.create(event: Event): Event? {
         require(event.targetDate.isIsoCalendarDate()) { "Invalid event target date" }
-        local.saveEvent(event.toRow())
+        val stored = toDomain(insertOrGetEvent(event.toRow()))
+        return stored.takeIf { it.matchesCreation(event) }
     }
 
     override suspend fun updateEventDetails(event: Event): Event? = repositoryWrite {

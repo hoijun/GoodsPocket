@@ -51,13 +51,13 @@ class CollectionSaveQueryTest {
             updatedAt = "2026-11-01T03:00:00Z",
         )
         try {
-            repository.saveEntry(original)
+            repository.createEntry(original)
             assertEquals(1, lookups)
             assertEquals(original, repository.getEntry(original.id))
             lookups = 0
 
             val edited = original.copy(name = "Edited", createdAt = "2026-11-29T03:00:00Z")
-            repository.saveEntry(edited)
+            repository.updateEntry(edited)
             assertEquals(1, lookups)
             assertEquals(
                 edited.copy(createdAt = original.createdAt),

@@ -3,10 +3,13 @@ package goods.pocket.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -260,21 +263,30 @@ private fun AppContent() {
                         shell.quickAddEntry?.let { entry ->
                             key(navigation.quickAddSaveKey) {
                                 val ids = owner.koin.get<IdGenerator>()
-                                val collectionId = rememberSaveable { ids.generate("entry") }
-                                val eventId = rememberSaveable { ids.generate("event") }
+                                val collectionId = rememberSaveable(saver = CreationIdSaver) {
+                                    mutableStateOf(ids.generate("entry"))
+                                }
+                                val eventId = rememberSaveable(saver = CreationIdSaver) {
+                                    mutableStateOf(ids.generate("event"))
+                                }
                                 val collectionEditor =
                                     screenModel<CollectionEditorViewModel>(entry) {
                                         owner.koin.get {
-                                            parametersOf(preferences.currencyCode, collectionId)
+                                            parametersOf(
+                                                preferences.currencyCode,
+                                                collectionId.value,
+                                            )
                                         }
                                     }
                                 val eventEditor = screenModel<EventEditorViewModel>(entry) {
-                                    owner.koin.get { parametersOf(eventId) }
+                                    owner.koin.get { parametersOf(eventId.value) }
                                 }
                                 val entries by collection().state.collectAsStateWithLifecycle()
                                 QuickAddRoute(
                                     shell, date, entries.entries, preferences, tutorial,
                                     collectionEditor, eventEditor,
+                                    onCollectionIdChanged = { collectionId.value = it },
+                                    onEventIdChanged = { eventId.value = it },
                                     onCollectionSaved = {
                                         collection().acceptSaved(it, isNew = true)
                                         showSavedCollectionEntry(shell, completion, it.id)
@@ -310,6 +322,12 @@ private fun AppContent() {
         }
     }
 }
+
+// Keep the original string checkpoint format when a user opts to save a separate item.
+private val CreationIdSaver = Saver<MutableState<String>, String>(
+    save = { it.value },
+    restore = { mutableStateOf(it) },
+)
 
 internal fun createAppGraphOwner(graph: KoinApplication): AppGraphOwner {
     val store = try {

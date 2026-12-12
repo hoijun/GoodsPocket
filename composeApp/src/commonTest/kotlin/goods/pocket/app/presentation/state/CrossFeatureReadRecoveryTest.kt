@@ -71,8 +71,8 @@ class CrossFeatureReadRecoveryTest {
         runCurrent()
         assertEquals(0, fixture.collections.reads.activeReaders)
         assertEquals(0, fixture.events.reads.activeReaders)
-        fixture.collections.saveEntry(crossFeatureEntry("after-close"))
-        fixture.events.saveEvent(crossFeatureEvent("after-close"))
+        fixture.collections.createEntry(crossFeatureEntry("after-close"))
+        fixture.events.createEvent(crossFeatureEvent("after-close"))
         session.home.retryLoad()
         session.my.retryLoad()
         runCurrent()
@@ -239,9 +239,9 @@ private class CrossFeatureCollections(private val backing: InMemoryCollectionRep
 
     override fun observeAllEntries(): Flow<List<CollectionEntry>> = reads.observe()
 
-    override suspend fun saveEntry(entry: CollectionEntry) {
+    override suspend fun createEntry(entry: CollectionEntry) {
         writes++
-        backing.saveEntry(entry)
+        backing.createEntry(entry)
         reads.publishIfHealthy(backing.getAllEntries())
     }
 }
@@ -256,7 +256,14 @@ private class CrossFeatureEvents(initial: List<Event>) : EventRepository {
 
     override suspend fun getEvents(): List<Event> = events
 
-    override suspend fun saveEvent(event: Event) {
+    override suspend fun createEvent(event: Event): Event? {
+        val stored = events.firstOrNull { it.id == event.id }
+        if (stored != null) return stored.takeIf { it.matchesCreation(event) }
+        storeEvent(event)
+        return event
+    }
+
+    private fun storeEvent(event: Event) {
         writes++
         events = events.filterNot { it.id == event.id } + event
         reads.publishIfHealthy(events)
@@ -270,7 +277,7 @@ private class CrossFeatureEvents(initial: List<Event>) : EventRepository {
             eventType = event.eventType,
             updatedAt = event.updatedAt,
         )
-        saveEvent(updated)
+        storeEvent(updated)
         return updated
     }
 

@@ -12,25 +12,12 @@ class EventLocalDataSource(private val store: GoodsPocketStore) {
         it.goodsPocketDatabaseQueries.selectEvents().executeAsList()
     }
 
-    suspend fun saveEvent(row: Event): Unit = store.write { database ->
-        database.transaction {
-            val queries = database.goodsPocketDatabaseQueries
-            if (queries.selectEvent(row.id).executeAsOneOrNull() == null) {
-                queries.upsertEvent(row)
-            } else {
-                queries.updateEvent(
-                    id = row.id,
-                    title = row.title,
-                    event_type = row.event_type,
-                    target_date = row.target_date,
-                    related_entry_id = row.related_entry_id,
-                    location_or_store = row.location_or_store,
-                    memo = row.memo,
-                    updated_at = row.updated_at,
-                )
+    internal suspend fun <T> transaction(block: EventLocalTransaction.() -> T): T =
+        store.write { database ->
+            database.transactionWithResult {
+                EventLocalTransaction(database.goodsPocketDatabaseQueries).block()
             }
         }
-    }
 
     suspend fun updateEventDetails(row: Event): Event? = store.write { database ->
         database.transactionWithResult {

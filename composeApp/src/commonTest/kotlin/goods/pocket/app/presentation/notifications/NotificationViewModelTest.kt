@@ -207,7 +207,7 @@ class NotificationViewModelTest {
         assertEquals(2, fixture.holder.state.value.totalReminderCount)
         assertEquals(1, fixture.holder.state.value.scheduledCount)
         assertEquals(1, fixture.holder.state.value.schedulingLimit)
-        fixture.collection.saveEntry(entry.copy(releaseDate = "2030-02-02"))
+        fixture.collection.updateEntry(entry.copy(releaseDate = "2030-02-02"))
         runCurrent()
         assertEquals("2030-02-01", fixture.gateway.scheduled.single().scheduledDate)
         fixture.collection.cancelReservation(entry.id, "2030-01-01T00:00:00Z")
@@ -298,11 +298,12 @@ class NotificationViewModelTest {
     fun canceledReservationCannotOpenAndReceivedEntryCanOpen() = runTest {
         val fixture = Fixture(backgroundScope)
         val target = ReminderTarget(ReminderKind.RESERVATION, entry.id)
-        fixture.collection.saveEntry(entry.copy(canceledAt = "2030-01-01T00:00:00Z"))
+        fixture.collection.cancelReservation(entry.id, "2030-01-01T00:00:00Z")
         fixture.gateway.opens.send(target)
         runCurrent()
         assertNull(fixture.holder.resolvePendingOpen())
-        fixture.collection.saveEntry(entry.copy(status = CollectionEntryStatus.OWNED))
+        fixture.collection.deleteEntry(entry.id)
+        fixture.collection.createEntry(entry.copy(status = CollectionEntryStatus.OWNED))
         fixture.gateway.opens.send(target)
         runCurrent()
         assertEquals(target, fixture.holder.resolvePendingOpen())
@@ -491,7 +492,7 @@ class NotificationViewModelTest {
         val before = fixture.gateway.replacements
         fixture.closeEditor()
         assertTrue(job.isCancelled)
-        fixture.collection.saveEntry(entry.copy(releaseDate = "2030-02-02"))
+        fixture.collection.updateEntry(entry.copy(releaseDate = "2030-02-02"))
         runCurrent()
         assertTrue(fixture.gateway.replacements > before)
         fixture.reopenEditor()
@@ -685,13 +686,20 @@ private class NotificationEventsFake : EventRepository {
         getGate?.await()
         return stored.value
     }
-    override suspend fun saveEvent(event: Event) {
+    override suspend fun createEvent(event: Event): Event? {
+        val existing = stored.value.firstOrNull { it.id == event.id }
+        if (existing != null) return existing.takeIf { it.matchesCreation(event) }
+        storeEvent(event)
+        return event
+    }
+
+    private fun storeEvent(event: Event) {
         stored.value =
             stored.value.filterNot { it.id == event.id } + event
     }
     override suspend fun updateEventDetails(event: Event): Event? {
         if (stored.value.none { it.id == event.id }) return null
-        saveEvent(event)
+        storeEvent(event)
         return event
     }
     override suspend fun deleteEvent(id: String) {

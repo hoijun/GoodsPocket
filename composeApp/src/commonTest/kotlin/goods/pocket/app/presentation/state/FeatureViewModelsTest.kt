@@ -310,10 +310,10 @@ class FeatureViewModelsTest {
         val attempted = mutableListOf<CollectionEntry>()
         var fails = true
         val repository = object : CollectionRepository by backing {
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 attempted += entry
                 if (fails) error("offline")
-                backing.saveEntry(entry)
+                backing.createEntry(entry)
             }
         }
         val holder =
@@ -349,9 +349,9 @@ class FeatureViewModelsTest {
                     if (writes == 0) emit(emptyList())
                     error("read unavailable")
                 }
-                override suspend fun saveEntry(entry: CollectionEntry) {
+                override suspend fun createEntry(entry: CollectionEntry) {
                     writes++
-                    backing.saveEntry(entry)
+                    backing.createEntry(entry)
                 }
             }
             val holder =
@@ -443,7 +443,7 @@ class FeatureViewModelsTest {
         assertEquals(1, session.events.state.value.events.size)
         assertEquals(1, session.home.state.value.upcomingEvents.size)
         session.close()
-        backing.saveEntry(entry())
+        backing.createEntry(entry())
         runCurrent()
         assertTrue(session.collection.state.value.entries.isEmpty())
     }
@@ -542,7 +542,14 @@ private class FakeEvents : EventRepository {
     val events = MutableStateFlow<List<Event>>(emptyList())
     override fun observeEvents(): Flow<List<Event>> = events
     override suspend fun getEvents(): List<Event> = events.value
-    override suspend fun saveEvent(event: Event) {
+    override suspend fun createEvent(event: Event): Event? {
+        val stored = events.value.firstOrNull { it.id == event.id }
+        if (stored != null) return stored.takeIf { it.matchesCreation(event) }
+        storeEvent(event)
+        return event
+    }
+
+    private fun storeEvent(event: Event) {
         events.value = events.value.filterNot { it.id == event.id } + event
     }
     override suspend fun updateEventDetails(event: Event): Event? {
@@ -553,7 +560,7 @@ private class FakeEvents : EventRepository {
             eventType = event.eventType,
             updatedAt = event.updatedAt,
         )
-        saveEvent(updated)
+        storeEvent(updated)
         return updated
     }
 

@@ -161,7 +161,7 @@ class NotificationNavigationTest {
             createdAt = AppFlowQaFixture.TIMESTAMP,
             updatedAt = AppFlowQaFixture.TIMESTAMP,
         )
-        runBlocking { fixture.events.saveEvent(event) }
+        runBlocking { fixture.events.createEvent(event) }
         return event
     }
 
@@ -177,7 +177,7 @@ class NotificationNavigationTest {
             createdAt = AppFlowQaFixture.TIMESTAMP,
             updatedAt = AppFlowQaFixture.TIMESTAMP,
         )
-        runBlocking { fixture.entries.saveEntry(reservation) }
+        runBlocking { fixture.entries.createEntry(reservation) }
         return reservation
     }
 

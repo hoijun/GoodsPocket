@@ -5,6 +5,10 @@
     <string name="invalid_price">Enter a whole number of 0 or more.</string>
     <string name="nav_home">Home</string>
     <string name="nav_collection">Collection</string>
+    <string name="quick_add_event_conflict">This draft was already saved with different details. Keep the original and save your changes as a new event?</string>
+    <string name="quick_add_save_as_new_event">Save as new event</string>
+    <string name="quick_add_creation_conflict">This draft was already saved with different details. Keep the original and save your changes as a new item?</string>
+    <string name="quick_add_save_as_new">Save as new item</string>
     <string name="quick_add_item_name">Item name</string>
     <string name="quick_add_store">Store</string>
     <string name="quick_add_reservation_store">Reservation store</string>

@@ -22,6 +22,9 @@ data class CollectionEntry(
     val canceledAt: String? = null,
     val currencyCode: String = "KRW",
 ) {
+    fun matchesCreation(request: CollectionEntry): Boolean =
+        this == request.copy(createdAt = createdAt, updatedAt = updatedAt)
+
     val recordedPrice: Long?
         get() = if (reservation != null) reservation.totalPrice else purchasePrice
 }

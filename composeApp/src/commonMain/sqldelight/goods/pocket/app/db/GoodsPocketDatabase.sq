@@ -110,16 +110,11 @@ UPDATE event SET related_entry_id = NULL WHERE related_entry_id = ?;
 selectEvents:
 SELECT * FROM event ORDER BY target_date, id;
 
-upsertEvent:
+insertEvent:
 INSERT INTO event VALUES ?;
 
 selectEvent:
 SELECT * FROM event WHERE id = ?;
-
-updateEvent:
-UPDATE event SET title = :title, event_type = :event_type, target_date = :target_date,
-    related_entry_id = :related_entry_id, location_or_store = :location_or_store,
-    memo = :memo, updated_at = :updated_at WHERE id = :id;
 
 deleteEvent:
 DELETE FROM event WHERE id = ?;

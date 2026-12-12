@@ -5,6 +5,10 @@
     <string name="invalid_price">가격은 0 이상의 정수로 입력해 주세요.</string>
     <string name="nav_home">홈</string>
     <string name="nav_collection">컬렉션</string>
+    <string name="quick_add_event_conflict">이 초안은 이미 다른 내용으로 저장됐어요. 기존 이벤트를 유지하고 지금 입력한 내용을 새 이벤트로 저장할까요?</string>
+    <string name="quick_add_save_as_new_event">새 이벤트로 저장</string>
+    <string name="quick_add_creation_conflict">이 초안은 이미 다른 내용으로 저장됐어요. 기존 굿즈를 유지하고 지금 입력한 내용을 새 굿즈로 저장할까요?</string>
+    <string name="quick_add_save_as_new">새 굿즈로 저장</string>
     <string name="quick_add_item_name">굿즈명</string>
     <string name="quick_add_store">판매처</string>
     <string name="quick_add_reservation_store">예약 판매처</string>

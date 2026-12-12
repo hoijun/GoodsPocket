@@ -154,14 +154,19 @@ class HomeDetailRecoveryTest {
                 if (fixture.failRead) error("Collection read unavailable")
                 emitAll(backing.observeEntries())
             }
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun createEntry(entry: CollectionEntry) {
                 fixture.writes++
-                backing.saveEntry(entry)
+                backing.createEntry(entry)
+            }
+
+            override suspend fun updateEntry(entry: CollectionEntry) {
+                fixture.writes++
+                backing.updateEntry(entry)
             }
         }
         val settings = SqlSettingsRepository(SettingsLocalDataSource(store))
         runBlocking {
-            backing.saveEntry(
+            backing.createEntry(
                 CollectionEntry(
                     id = "home-entry",
                     name = "Home figure",

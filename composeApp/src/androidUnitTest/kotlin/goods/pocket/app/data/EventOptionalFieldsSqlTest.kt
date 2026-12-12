@@ -44,7 +44,7 @@ class EventOptionalFieldsSqlTest {
                 createdAt = "created",
                 updatedAt = "updated",
             )
-            entries.saveEntry(entry)
+            entries.createEntry(entry)
             val original = Event(
                 "event",
                 "Visit",
@@ -53,7 +53,7 @@ class EventOptionalFieldsSqlTest {
                 createdAt = "created",
                 updatedAt = "updated",
             )
-            events.saveEvent(original)
+            events.createEvent(original)
             val edited = original.copy(
                 relatedEntryId = entry.id,
                 locationOrStore = "Convention hall",
@@ -93,7 +93,7 @@ class EventOptionalFieldsSqlTest {
                 createdAt = "created",
                 updatedAt = "updated",
             )
-            entries.saveEntry(entry)
+            entries.createEntry(entry)
             val original = Event(
                 "event",
                 "Visit",
@@ -103,7 +103,7 @@ class EventOptionalFieldsSqlTest {
                 createdAt = "created",
                 updatedAt = "updated",
             )
-            events.saveEvent(original)
+            events.createEvent(original)
             entries.deleteEntry(entry.id)
             val edited = events.updateEventDetails(original.copy(locationOrStore = "New hall"))
             assertNull(edited?.relatedEntryId)

@@ -32,7 +32,28 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
 
     override suspend fun getEntry(id: String): CollectionEntry? = entries.value.find { it.id == id }
 
-    override suspend fun saveEntry(entry: CollectionEntry) {
+    override suspend fun createEntry(entry: CollectionEntry) {
+        entries.update { previous ->
+            val stored = previous.find { it.id == entry.id }
+            if (stored == null) {
+                (previous + entry).sortedByDescending { it.updatedAt }
+            } else {
+                val retry = entry.copy(createdAt = stored.createdAt, updatedAt = stored.updatedAt)
+                require(retry == stored)
+                previous
+            }
+        }
+    }
+
+    override suspend fun updateEntry(entry: CollectionEntry) {
+        entries.update { previous ->
+            val stored = checkNotNull(previous.find { it.id == entry.id })
+            check(stored.canceledAt == null && entry.canceledAt == null)
+            (previous.filterNot { it.id == entry.id } + entry).sortedByDescending { it.updatedAt }
+        }
+    }
+
+    private fun applyReservationTransition(entry: CollectionEntry) {
         entries.update { previous ->
             (previous.filterNot { it.id == entry.id } + entry).sortedByDescending { it.updatedAt }
         }
@@ -49,7 +70,7 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
         ) {
             return ReservationResult.NOT_RESERVED
         }
-        saveEntry(entry.copy(canceledAt = canceledAt, updatedAt = canceledAt))
+        applyReservationTransition(entry.copy(canceledAt = canceledAt, updatedAt = canceledAt))
         return ReservationResult.UPDATED
     }
 
@@ -65,7 +86,7 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
         ) {
             return ReservationResult.NOT_RESERVED
         }
-        saveEntry(
+        applyReservationTransition(
             entry.copy(
                 status = CollectionEntryStatus.OWNED,
                 purchaseDate = entry.purchaseDate ?: receivedDate,

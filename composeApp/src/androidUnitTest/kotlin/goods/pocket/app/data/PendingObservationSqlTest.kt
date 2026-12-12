@@ -43,7 +43,7 @@ class PendingObservationSqlTest {
     fun createdCollectionRemainsAvailableAfterAnOlderSnapshotWasQueued() = runTest {
         withDatabase { collections, _ ->
             val other = entry("other")
-            collections.saveEntry(other)
+            collections.createEntry(other)
             val delivery = PendingSnapshotDelivery<CollectionEntry>()
             val repository = observingCollections(collections, delivery)
             val holder = collectionHolder(repository)
@@ -74,8 +74,8 @@ class PendingObservationSqlTest {
         withDatabase { collections, _ ->
             val first = entry("first")
             val other = entry("other")
-            collections.saveEntry(first)
-            collections.saveEntry(other)
+            collections.createEntry(first)
+            collections.createEntry(other)
             val delivery = PendingSnapshotDelivery<CollectionEntry>()
             val repository = observingCollections(collections, delivery)
             val holder = collectionHolder(repository)
@@ -109,8 +109,8 @@ class PendingObservationSqlTest {
         withDatabase { _, events ->
             val first = event("first")
             val other = event("other")
-            events.saveEvent(first)
-            events.saveEvent(other)
+            events.createEvent(first)
+            events.createEvent(other)
             val delivery = PendingSnapshotDelivery<Event>()
             val repository = observingEvents(events, delivery)
             val holder = EventFeatureFixture(repository, clock, ids, backgroundScope)
@@ -149,8 +149,8 @@ class PendingObservationSqlTest {
                 reservation = ReservationDetails(orderDate = "2026-11-01", totalPrice = 12000),
             )
             val other = entry("other")
-            collections.saveEntry(reserved)
-            collections.saveEntry(other)
+            collections.createEntry(reserved)
+            collections.createEntry(other)
             val delivery = PendingSnapshotDelivery<CollectionEntry>()
             val repository = observingCollections(collections, delivery)
             val holder = collectionHolder(repository)
@@ -180,16 +180,21 @@ class PendingObservationSqlTest {
     fun failedFreshCollectionObservationKeepsTheSuccessfulSaveWithoutRepeatingItsWrite() = runTest {
         withDatabase { collections, _ ->
             val other = entry("other")
-            collections.saveEntry(other)
+            collections.createEntry(other)
             val delivery = PendingSnapshotDelivery<CollectionEntry>()
             var saves = 0
             val repository = object : CollectionRepository by collections {
                 override fun observeEntries(): Flow<List<CollectionEntry>> =
                     delivery.observe(collections.observeEntries())
 
-                override suspend fun saveEntry(entry: CollectionEntry) {
+                override suspend fun createEntry(entry: CollectionEntry) {
                     saves++
-                    collections.saveEntry(entry)
+                    collections.createEntry(entry)
+                }
+
+                override suspend fun updateEntry(entry: CollectionEntry) {
+                    saves++
+                    collections.updateEntry(entry)
                 }
             }
             val holder = collectionHolder(repository)
@@ -238,8 +243,8 @@ class PendingObservationSqlTest {
         withDatabase { _, events ->
             val first = event("first")
             val other = event("other")
-            events.saveEvent(first)
-            events.saveEvent(other)
+            events.createEvent(first)
+            events.createEvent(other)
             val delivery = PendingSnapshotDelivery<Event>()
             var edits = 0
             val repository = object : EventRepository by events {

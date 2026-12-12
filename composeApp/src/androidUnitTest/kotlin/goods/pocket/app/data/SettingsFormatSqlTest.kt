@@ -46,7 +46,7 @@ class SettingsFormatSqlTest {
                 SqlCollectionRepository(
                     CollectionLocalDataSource(store),
                     StandardTestDispatcher(testScheduler),
-                ).saveEntry(entry)
+                ).createEntry(entry)
                 val holder =
                     SettingsViewModel(
                         SqlSettingsRepository(SettingsLocalDataSource(store)),

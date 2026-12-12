@@ -33,7 +33,7 @@ class CollectionTimestampOrderingSqlTest {
                         CollectionLocalDataSource(store),
                         StandardTestDispatcher(testScheduler),
                     )
-                orderingEntries().reversed().forEach { repository.saveEntry(it) }
+                orderingEntries().reversed().forEach { repository.createEntry(it) }
 
                 assertEquals(activeOrder, repository.getEntries().map { it.id })
                 assertEquals(allOrder, repository.getAllEntries().map { it.id })
@@ -75,13 +75,13 @@ class CollectionTimestampOrderingSqlTest {
             assertEquals(emptyList(), activeEmissions.single())
             assertEquals(emptyList(), allEmissions.single())
 
-            orderingEntries().forEach { repository.saveEntry(it) }
+            orderingEntries().forEach { repository.createEntry(it) }
             runCurrent()
             assertEquals(activeOrder, activeEmissions.last())
             assertEquals(allOrder, allEmissions.last())
 
             val newest = entry("second", "2026-11-29T03:00:01Z")
-            repository.saveEntry(newest)
+            repository.updateEntry(newest)
             runCurrent()
             assertEquals(
                 listOf("second") + activeOrder.filterNot {
@@ -113,8 +113,8 @@ class CollectionTimestampOrderingSqlTest {
                     CollectionLocalDataSource(store),
                     StandardTestDispatcher(testScheduler),
                 )
-            repository.saveEntry(entry("valid", "2026-11-29T03:00:00Z"))
-            repository.saveEntry(entry("invalid", "not-an-instant"))
+            repository.createEntry(entry("valid", "2026-11-29T03:00:00Z"))
+            repository.createEntry(entry("invalid", "not-an-instant"))
 
             val failure = assertFailsWith<RepositoryFailure> { repository.observeEntries().first() }
             assertEquals(RepositoryOperation.READ, failure.operation)

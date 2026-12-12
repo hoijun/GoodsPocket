@@ -54,8 +54,8 @@ class MutationReadRecoverySqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val entry = fixtureEntry().copy(status = CollectionEntryStatus.OWNED)
-            backing.saveEntry(entry)
-            events.saveEvent(fixtureEvent().copy(relatedEntryId = entry.id))
+            backing.createEntry(entry)
+            events.createEvent(fixtureEvent().copy(relatedEntryId = entry.id))
             val outage = ReadOutage(backing::observeEntries)
             var deletes = 0
             val repository = object : CollectionRepository by backing {
@@ -115,7 +115,7 @@ class MutationReadRecoverySqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val entry = fixtureEntry()
-            backing.saveEntry(entry)
+            backing.createEntry(entry)
             val outage = ReadOutage(backing::observeEntries)
             var cancellations = 0
             val repository = object : CollectionRepository by backing {
@@ -177,7 +177,7 @@ class MutationReadRecoverySqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val event = fixtureEvent()
-            backing.saveEvent(event)
+            backing.createEvent(event)
             val outage = ReadOutage(backing::observeEvents)
             var deletes = 0
             val repository = object : EventRepository by backing {
@@ -226,7 +226,7 @@ class MutationReadRecoverySqlTest {
                     StandardTestDispatcher(testScheduler),
                 )
             val entry = fixtureEntry()
-            backing.saveEntry(entry)
+            backing.createEntry(entry)
             val outage = ReadOutage(backing::observeEntries)
             val repository = object : CollectionRepository by backing {
                 override fun observeEntries(): Flow<List<CollectionEntry>> = outage.observe()

@@ -378,7 +378,7 @@ class AppFlowQaTest {
             createdAt = AppFlowQaFixture.TIMESTAMP,
             updatedAt = AppFlowQaFixture.TIMESTAMP,
         )
-        runBlocking { fixture.events.saveEvent(event) }
+        runBlocking { fixture.events.createEvent(event) }
         fixture.shouldFailNextDelete = true
         compose.onNodeWithText("Delete").performClick()
         confirm("Delete")

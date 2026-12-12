@@ -13,18 +13,24 @@ import goods.pocket.app.presentation.common.async.FeatureCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Owns one edit/create flow; closing its navigation entry cancels writes and retries. */
 class CollectionEditorViewModel(
     private val repository: CollectionRepository,
     private val clock: AppClock,
-    ids: IdGenerator,
+    private val ids: IdGenerator,
     private val currencyCode: StateFlow<String?>,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     restoredCreationId: String? = null,
 ) : ViewModel(scope) {
-    val creationId: String by lazy { restoredCreationId ?: ids.generate("entry") }
+    private val initialId by lazy { restoredCreationId ?: ids.generate("entry") }
+    private var replacementId: String? = null
+    val creationId: String get() = replacementId ?: initialId
+    private val _creationConflict = MutableStateFlow<CollectionEntry?>(null)
+    val creationConflict: StateFlow<CollectionEntry?> = _creationConflict.asStateFlow()
     val command: FeatureCommand = FeatureCommand(viewModelScope)
     val state: StateFlow<CommandState> = command.state
 
@@ -33,7 +39,7 @@ class CollectionEditorViewModel(
         original: CollectionEntry? = null,
         onSuccess: (CollectionEntry) -> Unit,
     ) {
-        if (!draft.canSubmit || command.state.value.isRunning) return
+        if (!draft.canSubmit || state.value.isRunning || creationConflict.value != null) return
         val entryId = original?.id
         val creationCurrency = currencyCode.value
         if (entryId == null && creationCurrency == null) return
@@ -91,6 +97,37 @@ class CollectionEditorViewModel(
             note = draft.note.trim().ifBlank { null },
             updatedAt = now,
         )
-        command.run(onSuccess = { onSuccess(entry) }) { repository.saveEntry(entry) }
+        if (existing == null) {
+            create(entry, onSuccess)
+        } else {
+            command.run(onSuccess = { onSuccess(entry) }) { repository.updateEntry(entry) }
+        }
+    }
+
+    fun dismissCreationConflict() {
+        _creationConflict.value = null
+    }
+
+    fun saveAsNew(onSuccess: (CollectionEntry) -> Unit) {
+        val entry = _creationConflict.value ?: return
+        if (state.value.isRunning) return
+        _creationConflict.value = null
+        replacementId = ids.generate("entry")
+        create(entry.copy(id = creationId), onSuccess)
+    }
+
+    private fun create(entry: CollectionEntry, onSuccess: (CollectionEntry) -> Unit) {
+        var saved = entry
+        command.run(onSuccess = {
+            if (_creationConflict.value == null) onSuccess(saved)
+        }) {
+            // A background checkpoint can outlive a successful write. Never replay it as an edit.
+            val stored = repository.getEntry(entry.id)
+            when {
+                stored == null -> repository.createEntry(entry)
+                stored.matchesCreation(entry) -> saved = stored
+                else -> _creationConflict.value = entry
+            }
+        }
     }
 }

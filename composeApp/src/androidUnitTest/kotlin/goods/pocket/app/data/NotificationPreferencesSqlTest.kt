@@ -162,11 +162,11 @@ class NotificationPreferencesSqlTest {
             SqlCollectionRepository(
                 CollectionLocalDataSource(store),
                 StandardTestDispatcher(testScheduler),
-            ).saveEntry(reserved)
+            ).createEntry(reserved)
             SqlEventRepository(
                 EventLocalDataSource(store),
                 StandardTestDispatcher(testScheduler),
-            ).saveEvent(event)
+            ).createEvent(event)
             SqlSettingsRepository(SettingsLocalDataSource(store)).updateAppPreferences(settings)
             SqlTutorialRepository(TutorialLocalDataSource(store)).markIntroSeen()
             // Version 4 adds only this table; removing it reproduces the released v3 structure.

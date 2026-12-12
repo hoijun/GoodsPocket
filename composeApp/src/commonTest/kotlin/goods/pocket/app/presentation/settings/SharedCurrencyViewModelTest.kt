@@ -106,7 +106,7 @@ private class DeferredCurrencySettings : SettingsRepository {
 private class EmptyCurrencyEvents : EventRepository {
     override fun observeEvents(): Flow<List<Event>> = flowOf(emptyList())
     override suspend fun getEvents(): List<Event> = emptyList()
-    override suspend fun saveEvent(event: Event) = error("Unexpected event write")
+    override suspend fun createEvent(event: Event): Event? = error("Unexpected event write")
     override suspend fun updateEventDetails(event: Event): Event? = error("Unexpected event write")
     override suspend fun deleteEvent(id: String) = error("Unexpected event write")
 }

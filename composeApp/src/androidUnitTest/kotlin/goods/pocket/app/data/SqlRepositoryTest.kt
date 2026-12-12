@@ -55,23 +55,25 @@ class SqlRepositoryTest {
 
             for (date in listOf("not-a-date", "2026-02-29")) {
                 assertFailsWith<RepositoryFailure> {
-                    entries.saveEntry(entry.copy(releaseDate = date))
+                    entries.createEntry(entry.copy(releaseDate = date))
                 }
                 assertFailsWith<RepositoryFailure> {
-                    events.saveEvent(event.copy(targetDate = date, relatedEntryId = null))
+                    events.createEvent(event.copy(targetDate = date, relatedEntryId = null))
                 }
             }
-            assertFailsWith<RepositoryFailure> { entries.saveEntry(entry.copy(releaseDate = null)) }
+            assertFailsWith<RepositoryFailure> {
+                entries.createEntry(entry.copy(releaseDate = null))
+            }
             assertTrue(entries.getAllEntries().isEmpty())
             assertTrue(events.getEvents().isEmpty())
 
-            entries.saveEntry(entry)
-            events.saveEvent(event)
+            entries.createEntry(entry)
+            events.createEvent(event)
             assertFailsWith<RepositoryFailure> {
-                entries.saveEntry(entry.copy(name = "Changed", releaseDate = "2026-04-31"))
+                entries.updateEntry(entry.copy(name = "Changed", releaseDate = "2026-04-31"))
             }
             assertFailsWith<RepositoryFailure> {
-                events.saveEvent(event.copy(title = "Changed", targetDate = "2026-04-31"))
+                events.updateEventDetails(event.copy(title = "Changed", targetDate = "2026-04-31"))
             }
             assertEquals(entry, entries.getEntry(entry.id))
             assertEquals(event, events.getEvents().single())
@@ -99,16 +101,16 @@ class SqlRepositoryTest {
                     )
                 val entry = reservedEntry()
                 val event = linkedEvent()
-                entries.saveEntry(entry)
-                events.saveEvent(event)
+                entries.createEntry(entry)
+                events.createEvent(event)
                 driver.execute(null, "UPDATE collection_entry SET release_date = 'legacy'", 0)
                 driver.execute(null, "UPDATE event SET target_date = 'legacy'", 0)
                 assertEquals("legacy", entries.getEntry(entry.id)?.releaseDate)
                 assertEquals("legacy", events.getEvents().single().targetDate)
 
                 val correctedEvent = event.copy(targetDate = "2028-02-29")
-                events.saveEvent(correctedEvent)
-                entries.saveEntry(entry.copy(releaseDate = correctedEvent.targetDate))
+                events.updateEventDetails(correctedEvent)
+                entries.updateEntry(entry.copy(releaseDate = correctedEvent.targetDate))
                 assertEquals(correctedEvent, events.getEvents().single())
                 assertEquals(correctedEvent.targetDate, entries.getEntry(entry.id)?.releaseDate)
 
@@ -117,9 +119,9 @@ class SqlRepositoryTest {
                 val received = assertNotNull(entries.getEntry(entry.id))
                 assertEquals(CollectionEntryStatus.OWNED, received.status)
                 val edited = received.copy(note = "New memo")
-                entries.saveEntry(edited)
+                entries.updateEntry(edited)
                 assertFailsWith<RepositoryFailure> {
-                    entries.saveEntry(edited.copy(releaseDate = "another-invalid-date"))
+                    entries.updateEntry(edited.copy(releaseDate = "another-invalid-date"))
                 }
                 assertEquals(edited, entries.getEntry(entry.id))
             } finally {
@@ -140,7 +142,7 @@ class SqlRepositoryTest {
                 ),
                 StandardTestDispatcher(testScheduler),
             )
-        val failure = assertFailsWith<RepositoryFailure> { events.saveEvent(linkedEvent()) }
+        val failure = assertFailsWith<RepositoryFailure> { events.createEvent(linkedEvent()) }
         assertEquals(RepositoryOperation.WRITE, failure.operation)
         assertNotNull(failure.cause)
         assertTrue(events.getEvents().isEmpty())
@@ -162,7 +164,7 @@ class SqlRepositoryTest {
             )
         val failure =
             assertFailsWith<RepositoryFailure> {
-                repository.saveEntry(reservedEntry().copy(quantity = 0))
+                repository.createEntry(reservedEntry().copy(quantity = 0))
             }
         assertEquals(RepositoryOperation.WRITE, failure.operation)
         assertNotNull(failure.cause)
@@ -182,8 +184,8 @@ class SqlRepositoryTest {
             )
         val events =
             SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
-        collections.saveEntry(reservedEntry())
-        events.saveEvent(linkedEvent())
+        collections.createEntry(reservedEntry())
+        events.createEvent(linkedEvent())
         driver.execute(
             null,
             "CREATE TRIGGER deny_delete BEFORE DELETE ON collection_entry BEGIN SELECT RAISE(ABORT, 'denied'); END",
@@ -208,9 +210,9 @@ class SqlRepositoryTest {
         val events =
             SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
         val entry = reservedEntry().copy(relatedLink = "https://example.com/goods", note = "memo")
-        collections.saveEntry(entry)
-        events.saveEvent(linkedEvent())
-        collections.saveEntry(entry.copy(name = "Edited"))
+        collections.createEntry(entry)
+        events.createEvent(linkedEvent())
+        collections.updateEntry(entry.copy(name = "Edited"))
         assertEquals(entry.copy(name = "Edited"), collections.getEntry(entry.id))
         assertEquals(entry.id, events.getEvents().single().relatedEntryId)
         driver.close()
@@ -229,10 +231,10 @@ class SqlRepositoryTest {
                 ),
                 StandardTestDispatcher(testScheduler),
             )
-        collections.saveEntry(reservedEntry())
+        collections.createEntry(reservedEntry())
         collections.receiveReservation("entry-1", "2026-10-03T15:05:00Z", "2026-10-04")
         assertEquals("2026-10-04", collections.getEntry("entry-1")?.purchaseDate)
-        collections.saveEntry(reservedEntry().copy(id = "entry-2", purchaseDate = "2026-09-30"))
+        collections.createEntry(reservedEntry().copy(id = "entry-2", purchaseDate = "2026-09-30"))
         collections.receiveReservation("entry-2", "2026-10-03T15:05:00Z", "2026-10-04")
         assertEquals("2026-09-30", collections.getEntry("entry-2")?.purchaseDate)
         driver.close()
@@ -251,7 +253,7 @@ class SqlRepositoryTest {
                 ),
                 StandardTestDispatcher(testScheduler),
             )
-        collections.saveEntry(reservedEntry())
+        collections.createEntry(reservedEntry())
         assertEquals(
             ReservationResult.UPDATED,
             collections.cancelReservation("entry-1", "2026-10-04T00:00:00Z"),
@@ -298,7 +300,7 @@ class SqlRepositoryTest {
             }
             runCurrent()
             assertTrue(emissions.single().isEmpty())
-            collections.saveEntry(reservedEntry())
+            collections.createEntry(reservedEntry())
             runCurrent()
             assertEquals("entry-1", emissions.last().single().id)
             assertEquals(1, eventEmissions)
@@ -354,9 +356,9 @@ class SqlRepositoryTest {
                         CollectionLocalDataSource(store),
                         StandardTestDispatcher(testScheduler),
                     )
-                collections.saveEntry(original)
+                collections.createEntry(original)
                 receipts.forEach { entry ->
-                    collections.saveEntry(entry)
+                    collections.createEntry(entry)
                     collections.receiveReservation(entry.id, "2026-10-04T10:00:00Z", "2026-10-04")
                 }
                 SqlSettingsRepository(
@@ -428,7 +430,7 @@ class SqlRepositoryTest {
                 )
             assertTrue(repository.getEntries().isEmpty())
             val entry = reservedEntry()
-            repository.saveEntry(entry)
+            repository.createEntry(entry)
             assertEquals(
                 ReservationResult.UPDATED,
                 repository.receiveReservation(entry.id, "2026-10-04T10:00:00Z", "2026-10-04"),
@@ -456,8 +458,8 @@ class SqlRepositoryTest {
             )
         val events =
             SqlEventRepository(EventLocalDataSource(store), StandardTestDispatcher(testScheduler))
-        collections.saveEntry(reservedEntry())
-        events.saveEvent(
+        collections.createEntry(reservedEntry())
+        events.createEvent(
             Event(
                 "event-1",
                 "Release",

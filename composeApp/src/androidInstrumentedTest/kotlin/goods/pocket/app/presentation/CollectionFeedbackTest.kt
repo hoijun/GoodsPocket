@@ -160,7 +160,8 @@ private class FeedbackRepository : CollectionRepository {
     override suspend fun getEntries(): List<CollectionEntry> = emptyList()
     override suspend fun getAllEntries(): List<CollectionEntry> = emptyList()
     override suspend fun getEntry(id: String): CollectionEntry? = null
-    override suspend fun saveEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
+    override suspend fun updateEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
+    override suspend fun createEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
     override suspend fun deleteEntry(id: String): Unit = error("Read-only fixture")
     override suspend fun cancelReservation(id: String, canceledAt: String): ReservationResult =
         error("Read-only fixture")

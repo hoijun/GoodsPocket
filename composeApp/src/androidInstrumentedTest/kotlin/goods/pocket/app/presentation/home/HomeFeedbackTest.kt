@@ -154,7 +154,7 @@ class HomeFeedbackTest {
         val events = object : EventRepository {
             override fun observeEvents() = flowOf(emptyList<Event>())
             override suspend fun getEvents(): List<Event> = emptyList()
-            override suspend fun saveEvent(event: Event): Unit = error("Read-only fixture")
+            override suspend fun createEvent(event: Event): Event? = error("Read-only fixture")
             override suspend fun updateEventDetails(event: Event): Event? =
                 error("Read-only fixture")
             override suspend fun deleteEvent(id: String): Unit = error("Read-only fixture")
@@ -197,7 +197,8 @@ private class HomeFeedbackRepository : CollectionRepository {
     override suspend fun getEntries(): List<CollectionEntry> = emptyList()
     override suspend fun getAllEntries(): List<CollectionEntry> = emptyList()
     override suspend fun getEntry(id: String): CollectionEntry? = null
-    override suspend fun saveEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
+    override suspend fun updateEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
+    override suspend fun createEntry(entry: CollectionEntry): Unit = error("Read-only fixture")
     override suspend fun deleteEntry(id: String): Unit = error("Read-only fixture")
     override suspend fun cancelReservation(id: String, canceledAt: String): ReservationResult =
         error("Read-only fixture")

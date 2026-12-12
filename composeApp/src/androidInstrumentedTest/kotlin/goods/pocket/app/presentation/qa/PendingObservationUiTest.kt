@@ -302,17 +302,17 @@ private class PendingObservationFixture(context: Context) {
 
     init {
         runBlocking {
-            storedEntries.saveEntry(reserved)
-            storedEntries.saveEntry(otherEntry)
-            storedEvents.saveEvent(event)
-            storedEvents.saveEvent(otherEvent)
+            storedEntries.createEntry(reserved)
+            storedEntries.createEntry(otherEntry)
+            storedEvents.createEvent(event)
+            storedEvents.createEvent(otherEvent)
         }
         val entries = object : CollectionRepository by storedEntries {
             override fun observeEntries() = collectionGate.observe(storedEntries.observeEntries())
 
-            override suspend fun saveEntry(entry: CollectionEntry) {
+            override suspend fun updateEntry(entry: CollectionEntry) {
                 collectionWrites.incrementAndGet()
-                storedEntries.saveEntry(entry)
+                storedEntries.updateEntry(entry)
             }
 
             override suspend fun receiveReservation(

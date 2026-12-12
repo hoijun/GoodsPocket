@@ -96,7 +96,14 @@ private class EventOptionalFieldsRepository : EventRepository {
     var fail = false
     override fun observeEvents(): Flow<List<Event>> = events
     override suspend fun getEvents(): List<Event> = events.value
-    override suspend fun saveEvent(event: Event) {
+    override suspend fun createEvent(event: Event): Event? {
+        val stored = events.value.firstOrNull { it.id == event.id }
+        if (stored != null) return stored.takeIf { it.matchesCreation(event) }
+        storeEvent(event)
+        return event
+    }
+
+    private fun storeEvent(event: Event) {
         attempts += event
         if (fail) error("Write unavailable")
         events.value = events.value.filterNot { it.id == event.id } + event
@@ -104,7 +111,7 @@ private class EventOptionalFieldsRepository : EventRepository {
     override suspend fun updateEventDetails(event: Event): Event? {
         val existing = events.value.firstOrNull { it.id == event.id } ?: return null
         val updated = event.copy(createdAt = existing.createdAt)
-        saveEvent(updated)
+        storeEvent(updated)
         return updated
     }
     override suspend fun deleteEvent(id: String) {
