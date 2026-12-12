@@ -45,6 +45,31 @@ class ReminderPlanTest {
     }
 
     @Test
+    fun singleDayChoicesKeepTheMatchingIdTimeAndMessageForEachKind() {
+        val copy = messages.copy(
+            reservationBefore = "Release tomorrow: {name}",
+            reservationToday = "Release today: {name}",
+            eventBefore = "Event tomorrow: {name}",
+            eventToday = "Event today: {name}",
+        )
+        val reservations = listOf(entry())
+        val events = listOf(event())
+        val before = build(reservations, events, enabled.copy(dayOf = false), copy, now, zone)
+        val today = build(reservations, events, enabled.copy(dayBefore = false), copy, now, zone)
+
+        assertEquals(listOf("EVENT:event:1", "RESERVATION:same:1"), before.map { it.id })
+        assertEquals(listOf("EVENT:event:0", "RESERVATION:same:0"), today.map { it.id })
+        assertEquals(
+            listOf("Event tomorrow: Visit", "Release tomorrow: Bear"),
+            before.map { it.body },
+        )
+        assertEquals(listOf("Event today: Visit", "Release today: Bear"), today.map { it.body })
+        assertTrue(before.all { it.triggerAtMillis == now.toEpochMilliseconds() })
+        val nextDay = Instant.parse("2030-01-02T00:00:00Z")
+        assertTrue(today.all { it.triggerAtMillis == nextDay.toEpochMilliseconds() })
+    }
+
+    @Test
     fun disabledSettingsAndInactiveReservationsHaveNoReminders() {
         assertTrue(
             build(

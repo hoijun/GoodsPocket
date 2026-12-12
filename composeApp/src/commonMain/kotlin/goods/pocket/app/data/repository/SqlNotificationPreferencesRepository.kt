@@ -19,13 +19,7 @@ class SqlNotificationPreferencesRepository(
     }
 
     override suspend fun update(preferences: NotificationPreferences) {
-        require(preferences.hour in 0..23 && preferences.minute in 0..59)
-        require(
-            !preferences.reservationsEnabled &&
-                !preferences.eventsEnabled ||
-                preferences.dayBefore ||
-                preferences.dayOf,
-        )
+        require(preferences.isValid)
         repositoryWrite {
             local.save(
                 App_notification_preference(

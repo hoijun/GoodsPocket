@@ -299,7 +299,6 @@ fun NotificationSettingsSheet(
 @Composable
 fun notificationSettingsStatus(state: NotificationRuntimeState): String {
     val preferences = state.preferences
-    val enabled = preferences.reservationsEnabled || preferences.eventsEnabled
     return tr(
         when {
             state.hasLoadFailure -> Res.string.notification_status_load_failed
@@ -307,7 +306,7 @@ fun notificationSettingsStatus(state: NotificationRuntimeState): String {
             state.permission == NotificationPermission.DENIED ->
                 Res.string.notification_status_permission
             state.hasSyncFailure -> Res.string.notification_status_retry
-            enabled && state.permission != NotificationPermission.GRANTED ->
+            preferences.isEnabled && state.permission != NotificationPermission.GRANTED ->
                 Res.string.notification_status_permission_needed
             preferences.reservationsEnabled && preferences.eventsEnabled ->
                 Res.string.notification_status_both
