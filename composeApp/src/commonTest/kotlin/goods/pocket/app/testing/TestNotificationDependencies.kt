@@ -4,6 +4,7 @@ import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.notification.NotificationPermission
 import goods.pocket.app.domain.notification.NotificationPreferences
 import goods.pocket.app.domain.notification.NotificationPreferencesRepository
+import goods.pocket.app.domain.notification.ReminderKind
 import goods.pocket.app.domain.notification.ReminderTarget
 import goods.pocket.app.domain.notification.ScheduledReminder
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,7 @@ class TestNotificationGateway : NotificationGateway {
     override suspend fun permission(): NotificationPermission = NotificationPermission.GRANTED
     override suspend fun requestPermission(): NotificationPermission =
         error("Native permission must not be requested in an unrelated feature test")
+    override suspend fun cancelScheduled(kind: ReminderKind): Int = 0
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) = Unit
     override fun openSystemSettings() = Unit
 }

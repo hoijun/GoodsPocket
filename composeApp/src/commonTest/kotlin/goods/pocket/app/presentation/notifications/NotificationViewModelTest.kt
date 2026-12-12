@@ -71,6 +71,112 @@ class NotificationViewModelTest {
     }
 
     @Test
+    fun editsAfterFailedSyncPreventOldSaveFromClosingTheSheet() = runTest {
+        val fixture = Fixture(backgroundScope)
+        runCurrent()
+        fixture.gateway.syncFailures = 1
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        fixture.editor.onDraftChanged()
+        fixture.editor.retrySync()
+        runCurrent()
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        assertEquals(1, fixture.preferences.writes)
+
+        fixture.editor.savePreferences(enabled.copy(hour = 19))
+        runCurrent()
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertEquals(2, fixture.preferences.writes)
+        assertEquals(19, fixture.editor.state.value.preferences.hour)
+    }
+
+    @Test
+    fun editDuringWriteKeepsDismissalLockedUntilCommitButDoesNotCloseNewDraft() = runTest {
+        val fixture = Fixture(backgroundScope)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        fixture.preferences.writeGate = gate
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        fixture.editor.onDraftChanged()
+        runCurrent()
+        assertTrue(fixture.editor.state.value.isSaving)
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        assertEquals(enabled, fixture.preferences.stored.value)
+        assertEquals(2, fixture.gateway.scheduled.size)
+
+        val edited = enabled.copy(hour = 19)
+        fixture.editor.savePreferences(edited)
+        runCurrent()
+        assertEquals(edited, fixture.preferences.stored.value)
+        assertEquals(2, fixture.preferences.writes)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+    }
+
+    @Test
+    fun editDuringSyncRetryUnlocksDismissalAndKeepsTheNewDraftOpen() = runTest {
+        val fixture = Fixture(backgroundScope)
+        runCurrent()
+        fixture.gateway.syncFailures = 1
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+
+        val gate = CompletableDeferred<Unit>()
+        fixture.gateway.replacementGate = gate
+        fixture.editor.retrySync()
+        runCurrent()
+        assertTrue(fixture.editor.state.value.isSaving)
+        fixture.editor.onDraftChanged()
+        runCurrent()
+        assertFalse(fixture.editor.state.value.isSaving)
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        assertEquals(1, fixture.preferences.writes)
+        fixture.editor.savePreferences(enabled.copy(hour = 19))
+        runCurrent()
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertEquals(19, fixture.editor.state.value.preferences.hour)
+    }
+
+    @Test
+    fun missingLocalizedMessagesUnlockSaveAndRecoverWithoutAnotherWrite() = runTest {
+        val fixture = Fixture(backgroundScope)
+        runCurrent()
+        val before = fixture.gateway.replacements
+        fixture.settings.stored.value = AppPreference(languageCode = "en")
+        runCurrent()
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(enabled, fixture.preferences.stored.value)
+        fixture.editor.retrySync()
+        runCurrent()
+        assertFalse(fixture.editor.state.value.isSaving)
+        fixture.holder.refresh()
+        runCurrent()
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        assertEquals(before, fixture.gateway.replacements)
+
+        fixture.holder.setMessages("en", messages.copy(reservationTitle = "English reservation"))
+        runCurrent()
+        assertEquals(1, fixture.preferences.writes)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertEquals(2, fixture.gateway.scheduled.size)
+        assertTrue(fixture.gateway.scheduled.all { it.title == "English reservation" })
+    }
+
+    @Test
     fun newSaveIsNotAcknowledgedByAnEarlierBackgroundRecovery() = runTest {
         val fixture = Fixture(backgroundScope)
         runCurrent()
@@ -333,6 +439,111 @@ class NotificationViewModelTest {
         assertEquals(target, fixture.holder.resolvePendingOpen())
         assertNull(fixture.holder.pendingOpen.value)
         assertEquals(NotificationOpenProblem.NONE, fixture.holder.state.value.openProblem)
+    }
+
+    @Test
+    fun failedSelectiveCancellationCanRetryWithoutRewritingPreferences() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled.copy(eventsEnabled = true))
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        fixture.settings.stored.value = AppPreference(languageCode = "en")
+        runCurrent()
+        fixture.gateway.syncFailures = 1
+        fixture.editor.savePreferences(NotificationPreferences(eventsEnabled = true))
+        runCurrent()
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(2, fixture.gateway.scheduled.size)
+
+        fixture.editor.retrySync()
+        runCurrent()
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(1, fixture.preferences.writes)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        fixture.holder.setMessages("en", messages)
+        runCurrent()
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+    }
+
+    @Test
+    fun turningOffEventsDuringLanguageMismatchKeepsOnlyReservationSchedules() {
+        verifySelectiveCancellation(ReminderKind.EVENT)
+    }
+
+    @Test
+    fun turningOffReservationsDuringLanguageMismatchKeepsOnlyEventSchedules() {
+        verifySelectiveCancellation(ReminderKind.RESERVATION)
+    }
+
+    private fun verifySelectiveCancellation(disabled: ReminderKind) = runTest {
+        val both = enabled.copy(eventsEnabled = true)
+        val fixture = Fixture(backgroundScope, initial = both)
+        fixture.events.stored.value = listOf(
+            Event(
+                id = "event",
+                title = "Release",
+                eventType = EventType.RELEASE,
+                targetDate = "2030-01-03",
+                createdAt = clock.currentTimestamp(),
+                updatedAt = clock.currentTimestamp(),
+            ),
+        )
+        runCurrent()
+        assertEquals(4, fixture.gateway.scheduled.size)
+        val retained = fixture.gateway.scheduled.filterNot { it.target.kind == disabled }
+        assertEquals(2, retained.size)
+        val replacements = fixture.gateway.replacements
+        fixture.settings.stored.value = AppPreference(languageCode = "en")
+        runCurrent()
+        val changed = when (disabled) {
+            ReminderKind.EVENT -> both.copy(eventsEnabled = false)
+            ReminderKind.RESERVATION -> both.copy(reservationsEnabled = false)
+        }
+
+        fixture.editor.savePreferences(changed)
+        runCurrent()
+        assertEquals(retained, fixture.gateway.scheduled)
+        assertEquals(2, fixture.editor.state.value.scheduledCount)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        fixture.editor.retrySync()
+        runCurrent()
+        assertEquals(retained, fixture.gateway.scheduled)
+        assertEquals(replacements, fixture.gateway.replacements)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+
+        fixture.holder.setMessages("en", messages)
+        runCurrent()
+        assertEquals(1, fixture.preferences.writes)
+        assertEquals(retained, fixture.gateway.scheduled)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+    }
+
+    @Test
+    fun disablingDuringLanguageMismatchRemovesExistingRemindersWithoutWaitingForCopy() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled)
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        fixture.settings.stored.value = AppPreference(languageCode = "en")
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+
+        fixture.editor.savePreferences(NotificationPreferences())
+        runCurrent()
+        assertEquals(NotificationPreferences(), fixture.preferences.stored.value)
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(0, fixture.editor.state.value.scheduledCount)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+
+        fixture.holder.setMessages("en", messages)
+        runCurrent()
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(1, fixture.preferences.writes)
     }
 
     @Test
@@ -666,6 +877,12 @@ private class NotificationGatewayFake : NotificationGateway {
         currentPermission = requestResult
         return currentPermission
     }
+    override suspend fun cancelScheduled(kind: ReminderKind): Int {
+        if (syncFailures-- > 0) throw fixtureFailure()
+        scheduled = scheduled.filterNot { it.target.kind == kind }
+        return scheduled.size
+    }
+
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) {
         replacements++
         if (syncFailures-- > 0) throw fixtureFailure()

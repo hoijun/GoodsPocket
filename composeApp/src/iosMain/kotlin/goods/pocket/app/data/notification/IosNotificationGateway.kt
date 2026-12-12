@@ -97,6 +97,16 @@ class IosNotificationGateway : NotificationGateway {
         IosNotificationTransaction.run { reconcile(reminders) }
     }
 
+    override suspend fun cancelScheduled(kind: ReminderKind): Int = IosNotificationTransaction.run {
+        val pending = pendingRequests()
+            .filter { it.identifier.startsWith(REMINDER_REQUEST_PREFIX) }
+        val canceled = pending.identifiersFor(kind)
+        center.removePendingNotificationRequestsWithIdentifiers(canceled)
+        val delivered = deliveredNotifications().map { it.request }.identifiersFor(kind)
+        center.removeDeliveredNotificationsWithIdentifiers(delivered)
+        pending.size - canceled.size
+    }
+
     private suspend fun reconcile(reminders: List<ScheduledReminder>) {
         val desired = reminders
             .distinctBy { it.id }
@@ -159,6 +169,17 @@ class IosNotificationGateway : NotificationGateway {
         }
 }
 
+internal fun List<UNNotificationRequest>.identifiersFor(kind: ReminderKind): List<String> = filter {
+    it.identifier.startsWith(REMINDER_REQUEST_PREFIX) &&
+        it.content.userInfo[REMINDER_KIND_KEY] == kind.payloadValue
+}.map { it.identifier }
+
+private val ReminderKind.payloadValue: String
+    get() = when (this) {
+        ReminderKind.RESERVATION -> "reservation"
+        ReminderKind.EVENT -> "event"
+    }
+
 private fun ScheduledReminder.asRequest(): UNNotificationRequest? {
     val date = try {
         LocalDate.parse(scheduledDate)
@@ -191,10 +212,7 @@ private fun ScheduledReminder.asRequest(): UNNotificationRequest? {
         setSound(UNNotificationSound.defaultSound)
         setUserInfo(
             mapOf(
-                REMINDER_KIND_KEY to when (target.kind) {
-                    ReminderKind.RESERVATION -> "reservation"
-                    ReminderKind.EVENT -> "event"
-                },
+                REMINDER_KIND_KEY to target.kind.payloadValue,
                 REMINDER_TARGET_ID_KEY to target.id,
             ),
         )

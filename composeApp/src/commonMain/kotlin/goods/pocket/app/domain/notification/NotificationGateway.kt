@@ -12,5 +12,9 @@ interface NotificationGateway {
 
     /** Reconciles the complete desired future set; stable IDs replace existing requests. */
     suspend fun replaceScheduled(reminders: List<ScheduledReminder>)
+
+    /** Removes only this kind and returns the number of app reminders still pending. */
+    suspend fun cancelScheduled(kind: ReminderKind): Int
+
     fun openSystemSettings()
 }

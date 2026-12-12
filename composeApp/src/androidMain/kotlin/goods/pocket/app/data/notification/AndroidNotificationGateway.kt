@@ -8,6 +8,7 @@ import goods.pocket.app.data.androidDatabaseContext
 import goods.pocket.app.domain.notification.NotificationFailure
 import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.notification.NotificationPermission
+import goods.pocket.app.domain.notification.ReminderKind
 import goods.pocket.app.domain.notification.ReminderTarget
 import goods.pocket.app.domain.notification.ScheduledReminder
 import java.util.TimeZone
@@ -45,6 +46,10 @@ class AndroidNotificationGateway(private val dispatcher: CoroutineDispatcher = D
 
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) {
         notificationOperation { withContext(dispatcher) { registry.replace(reminders) } }
+    }
+
+    override suspend fun cancelScheduled(kind: ReminderKind): Int = notificationOperation {
+        withContext(dispatcher) { registry.cancelScheduled(kind) }
     }
 
     override fun openSystemSettings() {

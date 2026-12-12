@@ -1,6 +1,7 @@
 package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +26,7 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.notification.NotificationPermission
 import goods.pocket.app.domain.notification.ReminderKind
+import goods.pocket.app.domain.notification.ReminderMessages
 import goods.pocket.app.domain.notification.ReminderTarget
 import goods.pocket.app.domain.notification.ScheduledReminder
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
@@ -37,21 +39,27 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 class NotificationNavigationTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val mounted = mutableStateOf(true)
     private val gateway = NavigationNotificationGateway()
     private lateinit var fixture: AppFlowQaFixture
 
-    @Before
-    fun launchIsolatedApp() {
+    private fun launchIsolatedApp(hasSeenTutorial: Boolean = true, beforeMount: () -> Unit = {}) {
         check(compose.activity.packageName == "goods.pocket.app.qa")
-        fixture = AppFlowQaFixture(compose.activity, notificationGateway = gateway)
-        compose.setContent { GoodsPocketTheme { GoodsPocketApp(fixture.session) } }
-        waitFor(hasText("Today’s collection summary"))
+        fixture = AppFlowQaFixture(
+            compose.activity,
+            hasSeenTutorial = hasSeenTutorial,
+            notificationGateway = gateway,
+        )
+        compose.runOnUiThread { beforeMount() }
+        compose.setContent {
+            if (mounted.value) GoodsPocketTheme { GoodsPocketApp(fixture.session) }
+        }
+        waitFor(tab("My"))
     }
 
     @After
@@ -62,6 +70,7 @@ class NotificationNavigationTest {
 
     @Test
     fun myNotificationRowOpensSettingsAndCloseKeepsMySelected() {
+        launchIsolatedApp()
         compose.onNode(tab("My")).performClick()
         val notificationRow = hasText("Notifications") and hasClickAction()
         waitFor(notificationRow)
@@ -79,7 +88,178 @@ class NotificationNavigationTest {
     }
 
     @Test
+    fun disablingOnlyEventsKeepsReservationRemindersDuringLanguageMismatch() {
+        launchIsolatedApp()
+        seedReservation()
+        seedEvent()
+        val session = fixture.session
+        val events = dialogText("Event reminders")
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(events)
+        compose.onNode(dialogText("Reservation release reminders")).performClick()
+        compose.onNode(events).performClick()
+        compose.onNode(dialogText("Save")).performClick()
+        compose.waitUntil(10_000) {
+            !session.shell.state.value.isNotificationSettingsOpen && gateway.scheduled.size == 4
+        }
+        val reservations = gateway.scheduled.filter { it.target.kind == ReminderKind.RESERVATION }
+        assertEquals(2, reservations.size)
+
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(events)
+        compose.runOnIdle {
+            session.notifications.setMessages(
+                "ko",
+                ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
+            )
+        }
+        compose.onNode(events).performClick()
+        compose.onNode(dialogText("Save")).performClick()
+        waitFor(dialogText("Retry reminder scheduling"))
+        assertEquals(reservations, gateway.scheduled)
+        closeSheet()
+        compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
+        assertEquals(reservations, gateway.scheduled)
+    }
+
+    @Test
+    fun turningRemindersOffDuringLanguageMismatchClearsSchedulesAndClosesSettings() {
+        launchIsolatedApp()
+        seedReservation()
+        val session = fixture.session
+        val toggle = dialogText("Reservation release reminders")
+        fun openSettings() {
+            compose.runOnIdle { session.shell.openNotificationSettings() }
+            waitFor(toggle)
+        }
+
+        openSettings()
+        compose.onNode(toggle).performClick()
+        compose.onNode(dialogText("Save")).performClick()
+        compose.waitUntil(10_000) {
+            !session.shell.state.value.isNotificationSettingsOpen &&
+                session.notifications.state.value.scheduledCount == 2
+        }
+        openSettings()
+        compose.runOnIdle {
+            session.notifications.setMessages(
+                "ko",
+                ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
+            )
+        }
+        compose.onNode(toggle).performClick()
+        compose.onNode(dialogText("Save")).performClick()
+        compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
+        val state = session.notifications.state.value
+        assertEquals(false, state.preferences.reservationsEnabled)
+        assertEquals(0, state.scheduledCount)
+        assertEquals(false, state.hasSyncFailure)
+    }
+
+    @Test
+    fun mismatchedReminderLanguageLeavesRetryAndCloseAvailableAfterSave() {
+        launchIsolatedApp()
+        val session = fixture.session
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(dialogText("Notification settings"))
+        val editor = compose.runOnIdle { checkNotNull(session.notificationSettings()) }
+        compose.waitUntil(10_000) { editor.state.value.hasLoaded }
+        compose.runOnIdle {
+            session.notifications.setMessages(
+                "ko",
+                ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
+            )
+        }
+        compose.onNode(dialogText("Reservation release reminders")).performClick()
+        compose.onNodeWithContentDescription("Hour (0–23)")
+            .performScrollTo().performTextReplacement("19")
+        compose.onNode(dialogText("Save")).performClick()
+        val retry = dialogText("Retry reminder scheduling")
+        waitFor(retry)
+        compose.onNode(retry).performScrollTo().performClick()
+        compose.waitUntil(10_000) { !editor.state.value.isSaving }
+        assertEquals(19, editor.state.value.preferences.hour)
+        closeSheet()
+        compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
+    }
+
+    @Test
+    fun backgroundSchedulingRecoveryKeepsNewTimeUntilExplicitSave() {
+        launchIsolatedApp()
+        val session = fixture.session
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(dialogText("Notification settings"))
+        val editor = compose.runOnIdle { checkNotNull(session.notificationSettings()) }
+        compose.waitUntil(10_000) { editor.state.value.hasLoaded }
+        compose.runOnIdle {
+            gateway.failScheduling = true
+            editor.savePreferences(editor.state.value.preferences.copy(hour = 18))
+        }
+        compose.waitUntil(10_000) {
+            editor.state.value.hasSyncFailure && !editor.state.value.isSaving
+        }
+        val hour = compose.onNodeWithContentDescription("Hour (0–23)")
+        hour.performScrollTo().performTextReplacement("19")
+        compose.runOnIdle {
+            gateway.failScheduling = false
+            session.notifications.refresh()
+        }
+        compose.waitUntil(10_000) { !editor.state.value.hasSyncFailure }
+        hour.assertTextEquals("19")
+        assertEquals(18, editor.state.value.preferences.hour)
+        compose.onNode(dialogText("Save")).performClick()
+        compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
+        assertEquals(19, session.notifications.state.value.preferences.hour)
+    }
+
+    @Test
+    fun saveCompletedBetweenCompositionsClosesOnlyTheOriginalSettingsSheet() {
+        launchIsolatedApp()
+        val session = fixture.session
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(dialogText("Notification settings"))
+        val editor = compose.runOnIdle { checkNotNull(session.notificationSettings()) }
+        compose.waitUntil(10_000) { editor.state.value.hasLoaded }
+        compose.runOnIdle { mounted.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { editor.savePreferences(editor.state.value.preferences.copy(hour = 18)) }
+        compose.waitUntil(10_000) { editor.state.value.saveRevision == 1 }
+        compose.runOnIdle { mounted.value = true }
+        compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
+
+        compose.runOnIdle { session.shell.openNotificationSettings() }
+        waitFor(dialogText("Notification settings"))
+        compose.runOnIdle {
+            assertEquals(0, checkNotNull(session.notificationSettings()).state.value.saveRevision)
+        }
+    }
+
+    @Test
+    fun reminderOpensOnRestoredMyTabAndUnseenTutorialWaitsForHome() {
+        launchIsolatedApp(hasSeenTutorial = false) {
+            val shell = fixture.session.shell
+            shell.closeTutorial(checkNotNull(shell.tutorialEntry).id)
+            shell.navigate(AppDestination.My)
+            shell.restore(shell.snapshot())
+        }
+        val tutorial = fixture.session.tutorial
+        compose.waitUntil(10_000) { tutorial.state.value.shouldAutoStart }
+        compose.onNode(tab("My")).assertIsSelected()
+        val event = seedEvent()
+        gateway.publish(ReminderTarget(ReminderKind.EVENT, event.id))
+        waitFor(dialogText(event.title))
+        compose.runOnIdle {
+            assertEquals(true, tutorial.state.value.shouldAutoStart)
+            assertNull(fixture.session.notifications.pendingOpen.value)
+        }
+        closeSheet()
+        compose.onNode(tab("Home")).performClick()
+        compose.waitUntil(10_000) { tutorial.state.value.isActive }
+    }
+
+    @Test
     fun reminderTapsOpenTheMatchingEventAndReservationDetail() {
+        launchIsolatedApp()
         val event = seedEvent()
         val reservation = seedReservation()
         gateway.publish(ReminderTarget(ReminderKind.EVENT, event.id))
@@ -111,6 +291,7 @@ class NotificationNavigationTest {
 
     @Test
     fun reminderWaitsUntilUnsavedQuickAddIsClosedWithoutWritingTheDraft() {
+        launchIsolatedApp()
         val event = seedEvent()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription(
@@ -136,6 +317,7 @@ class NotificationNavigationTest {
 
     @Test
     fun deletedTargetShowsMissingFeedbackWithoutOpeningAnyDetail() {
+        launchIsolatedApp()
         val event = seedEvent()
         runBlocking { fixture.events.deleteEvent(event.id) }
         gateway.publish(ReminderTarget(ReminderKind.EVENT, event.id))
@@ -204,7 +386,20 @@ private class NavigationNotificationGateway : NotificationGateway {
     override suspend fun permission(): NotificationPermission = NotificationPermission.GRANTED
     override suspend fun requestPermission(): NotificationPermission =
         NotificationPermission.GRANTED
-    override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) = Unit
+
+    @Volatile var failScheduling = false
+
+    @Volatile var scheduled = emptyList<ScheduledReminder>()
+
+    override suspend fun cancelScheduled(kind: ReminderKind): Int {
+        scheduled = scheduled.filterNot { it.target.kind == kind }
+        return scheduled.size
+    }
+
+    override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) {
+        check(!failScheduling)
+        scheduled = reminders
+    }
     override fun openSystemSettings() = Unit
     fun publish(target: ReminderTarget) {
         check(targets.trySend(target).isSuccess)

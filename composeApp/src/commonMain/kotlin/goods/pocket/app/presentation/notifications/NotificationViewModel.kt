@@ -153,12 +153,11 @@ class NotificationViewModel(
                     preferencesRepository.observe(),
                     settings.observePreferences(),
                     messages,
-                ) { preferences, appPreferences, localized ->
+                ) { preferences, appPrefs, localized ->
                     ObservationSettings(
                         preferences = preferences,
                         messages = localized?.takeIf {
-                            it.languageCode ==
-                                appPreferences.languageCode
+                            preferences.isEnabled() && it.languageCode == appPrefs.languageCode
                         }?.messages,
                     )
                 }.distinctUntilChanged().collectLatest { configuration ->
@@ -170,8 +169,9 @@ class NotificationViewModel(
                             hasLoadFailure = false,
                         )
                     }
-                    val copy = configuration.messages ?: return@collectLatest
-                    if (!configuration.preferences.isEnabled()) {
+                    val copy = configuration.messages
+                    // Clearing all schedules requires neither localized text nor collection data.
+                    if (copy == null) {
                         acceptInput(
                             ReminderInput(
                                 emptyList(),
@@ -210,13 +210,19 @@ class NotificationViewModel(
     }
 
     private suspend fun synchronize() = runtime.operations.withLock {
-        val input = latestInput.value ?: return@withLock
         val committed = runtime.committedPreferences
+        val input = latestInput.value ?: return@withLock
         if (committed != null && committed != input.preferences) return@withLock
         try {
+            if (input.preferences.isEnabled() && input.messages == null) {
+                // Removing a kind needs no translated text. Keep the other native requests intact.
+                cancelDisabledKind(input.preferences)
+                if (committed != null) reportSyncFailure()
+                return@withLock
+            }
             val permission = gateway.permission()
             _state.update { it.copy(permission = permission) }
-            val plan = if (input.preferences.isEnabled()) {
+            val plan = if (input.messages != null) {
                 BuildReminderPlanUseCase()(
                     entries = input.entries,
                     events = input.events,
@@ -251,8 +257,22 @@ class NotificationViewModel(
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: Exception) {
-            _state.update { it.copy(hasSyncFailure = true, syncAttempt = it.syncAttempt + 1) }
+            reportSyncFailure()
         }
+    }
+
+    private suspend fun cancelDisabledKind(preferences: NotificationPreferences) {
+        val disabled = when {
+            !preferences.eventsEnabled -> ReminderKind.EVENT
+            !preferences.reservationsEnabled -> ReminderKind.RESERVATION
+            else -> return
+        }
+        val remaining = gateway.cancelScheduled(disabled)
+        _state.update { it.copy(scheduledCount = remaining, totalReminderCount = remaining) }
+    }
+
+    private fun reportSyncFailure() {
+        _state.update { it.copy(hasSyncFailure = true, syncAttempt = it.syncAttempt + 1) }
     }
 
     private data class LocalizedMessages(val languageCode: String, val messages: ReminderMessages)
@@ -264,7 +284,7 @@ class NotificationViewModel(
         val entries: List<CollectionEntry>,
         val events: List<Event>,
         val preferences: NotificationPreferences,
-        val messages: ReminderMessages,
+        val messages: ReminderMessages?,
     )
 }
 

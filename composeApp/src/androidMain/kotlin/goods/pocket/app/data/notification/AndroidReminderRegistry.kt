@@ -44,6 +44,16 @@ internal class AndroidReminderRegistry(
         }
     }
 
+    fun cancelScheduled(kind: ReminderKind): Int = synchronized(registryLock) {
+        val (removed, retained) = readRecords().partition { it.reminder.target.kind == kind }
+        if (removed.isNotEmpty()) {
+            // Delivery uses this lock too. Keep the records retryable until cancellation succeeds.
+            removed.forEach { alarms.cancel(it.reminder) }
+            writeRecords(retained)
+        }
+        retained.count { !it.delivered }
+    }
+
     fun restore() {
         synchronized(registryLock) {
             val previous = readRecords()

@@ -12,14 +12,15 @@ internal object IosNotificationTransaction {
     // All gateways address the same process-wide UNUserNotificationCenter resource.
     private val mutex = Mutex()
 
-    suspend fun run(block: suspend () -> Unit) {
+    suspend fun <T> run(block: suspend () -> T): T {
         currentCoroutineContext().ensureActive()
-        mutex.withLock {
+        return mutex.withLock {
             currentCoroutineContext().ensureActive()
             // Native callback operations cannot be canceled. Complete the current desired-set
             // reconciliation before a replacement owner can begin applying a newer one.
-            withContext(NonCancellable) { block() }
+            val result = withContext(NonCancellable) { block() }
             currentCoroutineContext().ensureActive()
+            result
         }
     }
 }

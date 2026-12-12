@@ -219,6 +219,7 @@ private class TutorialNotificationGateway : NotificationGateway {
     override suspend fun permission(): NotificationPermission = NotificationPermission.GRANTED
     override suspend fun requestPermission(): NotificationPermission =
         NotificationPermission.GRANTED
+    override suspend fun cancelScheduled(kind: ReminderKind): Int = 0
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) = Unit
     override fun openSystemSettings() = Unit
     fun publish(target: ReminderTarget) {
