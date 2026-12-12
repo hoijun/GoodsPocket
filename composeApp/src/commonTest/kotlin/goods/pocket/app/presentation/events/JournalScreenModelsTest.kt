@@ -40,6 +40,7 @@ class JournalScreenModelsTest {
         )
 
         assertEquals("2024.05", overview.headlineMonth)
+        assertEquals(4, overview.visibleCount)
         assertEquals("release", overview.featuredEvent?.id)
         assertEquals(
             listOf("offline", "delivery", "payment"),
@@ -65,18 +66,42 @@ class JournalScreenModelsTest {
     }
 
     @Test
-    fun `type filter is applied before choosing todays highlight`() {
+    fun `filtered events count the highlight and preserve input order for matching dates`() {
         val overview = buildEventJournalOverview(
             events = listOf(
                 event("other", EventType.DELIVERY, "2026-07-26"),
+                event("past-first", EventType.RELEASE, "2026.07.25"),
                 event("today", EventType.RELEASE, "2026-07-26"),
                 event("next", EventType.RELEASE, "2026-07-27"),
+                event("also-today", EventType.RELEASE, "2026.07.26"),
+                event("past-second", EventType.RELEASE, "2026-07-25"),
             ),
             selectedType = EventType.RELEASE,
             currentDate = "2026-07-26",
         )
+        assertEquals(5, overview.visibleCount)
         assertEquals("today", overview.featuredEvent?.id)
-        assertEquals(listOf("next"), overview.timelineEvents.map(Event::id))
+        assertEquals(
+            listOf("also-today", "next", "past-first", "past-second"),
+            overview.timelineEvents.map(Event::id),
+        )
+    }
+
+    @Test
+    fun `unknown current date keeps valid dates chronological and counts malformed events`() {
+        val overview = buildEventJournalOverview(
+            events = listOf(
+                event("unknown", EventType.RELEASE, "unknown"),
+                event("later", EventType.RELEASE, "2026-08-01"),
+                event("earlier", EventType.RELEASE, "2026.07.26"),
+            ),
+            selectedType = null,
+            currentDate = "",
+        )
+        assertEquals("", overview.headlineMonth)
+        assertEquals(3, overview.visibleCount)
+        assertEquals("earlier", overview.featuredEvent?.id)
+        assertEquals(listOf("later", "unknown"), overview.timelineEvents.map(Event::id))
     }
 
     @Test
@@ -86,6 +111,7 @@ class JournalScreenModelsTest {
             listOf(event("other", EventType.DELIVERY, "2026-08-01")),
         )) {
             val overview = buildEventJournalOverview(events, EventType.RELEASE, "2026-07-26")
+            assertEquals(0, overview.visibleCount)
             assertEquals(null, overview.featuredEvent)
             assertEquals(emptyList(), overview.timelineEvents)
             assertEquals("2026.07", overview.headlineMonth)

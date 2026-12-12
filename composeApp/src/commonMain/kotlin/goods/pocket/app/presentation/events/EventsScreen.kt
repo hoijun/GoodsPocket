@@ -47,9 +47,6 @@ fun EventsScreen(
     val filterLabels = filters.map { type ->
         type?.localizedLabel() ?: tr(Res.string.common_all)
     }
-    val visibleCount = remember(events, selectedType) {
-        events.visibleBy(selectedType).size
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -62,7 +59,7 @@ fun EventsScreen(
                 pageTitle = tr(Res.string.nav_events),
                 monthLabel = overview.headlineMonth,
                 overviewTitle = tr(Res.string.events_highlight),
-                count = visibleCount.toString().takeIf { hasLoaded },
+                count = if (hasLoaded) overview.visibleCount.toString() else null,
                 filterLabels = filterLabels,
                 selectedFilterIndex = filters.indexOf(selectedType),
                 onFilterSelected = { index -> onTypeChange(filters[index]) },
