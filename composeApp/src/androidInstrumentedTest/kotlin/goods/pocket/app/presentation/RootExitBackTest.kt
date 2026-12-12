@@ -26,6 +26,9 @@ import org.junit.Rule
 import org.junit.Test
 
 class RootExitBackTest {
+    @get:Rule
+    val checkpointIsolation = goods.pocket.app.testing.UiCheckpointIsolationRule()
+
     @get:Rule val compose = createEmptyComposeRule()
 
     private lateinit var scenario: ActivityScenario<MainActivity>
@@ -52,6 +55,13 @@ class RootExitBackTest {
             }
         }
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitUntil(10_000) {
+            var ready = false
+            scenario.onActivity { activity ->
+                ready = activity.viewModelStore.keys().any { it.endsWith("AppGraphOwner") }
+            }
+            ready
+        }
         compose.waitForIdle()
     }
 

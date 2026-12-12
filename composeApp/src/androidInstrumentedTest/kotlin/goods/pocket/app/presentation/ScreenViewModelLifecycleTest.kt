@@ -1,5 +1,6 @@
 package goods.pocket.app.presentation
 
+import android.content.Context
 import android.view.KeyEvent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -13,7 +14,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.AppGraphOwner
 import goods.pocket.app.MainActivity
 import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
+import goods.pocket.app.presentation.events.editor.EventEditorViewModel
+import goods.pocket.app.presentation.navigation.ActiveEditor
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.navigation.QuickAddTarget
 import goods.pocket.app.presentation.navigation.ShellViewModel
 import goods.pocket.app.presentation.notifications.NotificationSettingsViewModel
 import goods.pocket.app.presentation.notifications.NotificationViewModel
@@ -36,12 +41,18 @@ class ScreenViewModelLifecycleTest {
 
     @Test
     fun tabsSurviveSwitchAndRecreationWhileClosedScreensCancelAndReopenFresh() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.packageName == "goods.pocket.app.qa")
+        val preferences = context.getSharedPreferences("ui-restoration", Context.MODE_PRIVATE)
+        val previousCheckpoint = preferences.getString("checkpoint-v1", null)
+        check(preferences.edit().remove("checkpoint-v1").commit())
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            compose.waitForIdle()
-            lateinit var root: AppGraphOwner
-            scenario.onActivity { root = ViewModelProvider(it)[AppGraphOwner::class.java] }
+            val root = awaitGraph(scenario)
             val shell = ViewModelProvider(root)[ShellViewModel::class.java]
+            assertNull(shell.peekScreenEntry(AppDestination.Collection))
+            assertNull(shell.peekScreenEntry(AppDestination.Events))
+            assertNull(shell.peekScreenEntry(AppDestination.My))
             compose.runOnIdle {
                 shell.tutorialEntry?.let { shell.closeTutorial(it.id) }
                 shell.navigate(AppDestination.Collection)
@@ -72,7 +83,7 @@ class ScreenViewModelLifecycleTest {
             val settings = ViewModelProvider(settingsEntry)[SettingsViewModel::class.java]
             val settingsJob = checkNotNull(settings.viewModelScope.coroutineContext[Job])
             scenario.recreate()
-            compose.waitForIdle()
+            awaitUi()
             scenario.onActivity {
                 assertSame(root, ViewModelProvider(it)[AppGraphOwner::class.java])
             }
@@ -130,10 +141,97 @@ class ScreenViewModelLifecycleTest {
             compose.waitUntil(10_000) { shell.tutorialEntry == null }
             assertTrue(tutorialJob.isCancelled)
             assertTrue(collectionJob.isActive)
+            compose.runOnIdle {
+                shell.showEditor(ActiveEditor.CollectionEntryEditor("lifecycle-missing-entry"))
+            }
+            compose.waitForIdle()
+            val firstEditor = ViewModelProvider(checkNotNull(shell.editorEntry))[
+                CollectionEditorViewModel::class.java,
+            ]
+            val firstEditorJob = checkNotNull(firstEditor.viewModelScope.coroutineContext[Job])
+            assertTrue(firstEditorJob.isActive)
+            compose.runOnIdle { shell.closeEditor() }
+            compose.waitForIdle()
+            assertNull(shell.editorEntry)
+            assertTrue(firstEditorJob.isCancelled)
+            assertTrue(collectionJob.isActive)
+            compose.runOnIdle {
+                shell.showEditor(ActiveEditor.EventEditor("lifecycle-missing-event"))
+            }
+            compose.waitForIdle()
+            val eventEditor = ViewModelProvider(checkNotNull(shell.editorEntry))[
+                EventEditorViewModel::class.java,
+            ]
+            val eventEditorJob = checkNotNull(eventEditor.viewModelScope.coroutineContext[Job])
+            compose.runOnIdle { shell.closeEditor() }
+            compose.waitForIdle()
+            assertTrue(eventEditorJob.isCancelled)
+            compose.runOnIdle { shell.openQuickAdd() }
+            compose.waitForIdle()
+            val quickEntry = checkNotNull(shell.quickAddEntry)
+            val quickCollection = ViewModelProvider(
+                quickEntry,
+            )[CollectionEditorViewModel::class.java]
+            val quickCollectionJob =
+                checkNotNull(quickCollection.viewModelScope.coroutineContext[Job])
+            assertNotSame(firstEditor, quickCollection)
+            scenario.recreate()
+            awaitUi()
+            assertSame(quickEntry, shell.quickAddEntry)
+            assertSame(
+                quickCollection,
+                ViewModelProvider(quickEntry)[CollectionEditorViewModel::class.java],
+            )
+            compose.runOnIdle { shell.selectQuickAddTarget(QuickAddTarget.EVENT) }
+            compose.waitForIdle()
+            val quickEvent = ViewModelProvider(quickEntry)[EventEditorViewModel::class.java]
+            val quickEventJob = checkNotNull(quickEvent.viewModelScope.coroutineContext[Job])
+            assertTrue(quickCollectionJob.isActive)
+            compose.runOnIdle { shell.closeQuickAdd() }
+            compose.waitForIdle()
+            assertTrue(quickCollectionJob.isCancelled)
+            assertTrue(quickEventJob.isCancelled)
+            assertTrue(collectionJob.isActive)
+            compose.runOnIdle { shell.openQuickAdd() }
+            compose.waitForIdle()
+            val finalQuick = ViewModelProvider(checkNotNull(shell.quickAddEntry))[
+                CollectionEditorViewModel::class.java,
+            ]
+            val finalQuickJob = checkNotNull(finalQuick.viewModelScope.coroutineContext[Job])
+            assertNotSame(quickCollection, finalQuick)
             scenario.close()
+            assertTrue(finalQuickJob.isCancelled)
             assertTrue(collectionJob.isCancelled)
         } finally {
             scenario.close()
+            val edit = preferences.edit()
+            if (previousCheckpoint == null) {
+                edit.remove("checkpoint-v1")
+            } else {
+                edit.putString("checkpoint-v1", previousCheckpoint)
+            }
+            check(edit.commit())
         }
+    }
+
+    private fun awaitUi() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun awaitGraph(scenario: ActivityScenario<MainActivity>): AppGraphOwner {
+        compose.waitUntil(10_000) {
+            var ready = false
+            scenario.onActivity { activity ->
+                ready = activity.viewModelStore.keys().any { it.endsWith("AppGraphOwner") }
+            }
+            ready
+        }
+        lateinit var graph: AppGraphOwner
+        scenario.onActivity { graph = ViewModelProvider(it)[AppGraphOwner::class.java] }
+        awaitUi()
+        return graph
     }
 }

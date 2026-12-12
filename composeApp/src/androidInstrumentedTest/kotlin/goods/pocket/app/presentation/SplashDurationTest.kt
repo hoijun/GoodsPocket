@@ -12,9 +12,13 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class SplashDurationTest {
+    @get:Rule
+    val checkpointIsolation = goods.pocket.app.testing.UiCheckpointIsolationRule()
+
     @Test
     fun initialLaunchWaitsOneSecondButRecreationDoesNotRepeatTheDelay() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

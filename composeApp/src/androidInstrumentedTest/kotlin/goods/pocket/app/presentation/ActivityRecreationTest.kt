@@ -49,6 +49,7 @@ import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.settings.AppPreference
 import goods.pocket.app.presentation.collection.CollectionViewModel
+import goods.pocket.app.presentation.navigation.ActiveEditor
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.navigation.QuickAddTarget
 import goods.pocket.app.presentation.navigation.ShellViewModel
@@ -69,6 +70,9 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ActivityRecreationTest {
+    @get:Rule
+    val checkpointIsolation = goods.pocket.app.testing.UiCheckpointIsolationRule()
+
     @get:Rule
     val compose = createEmptyComposeRule()
 
@@ -181,6 +185,41 @@ class ActivityRecreationTest {
         }
         assertEquals(listOf(saved), afterRecreation)
         compose.onNodeWithContentDescription("Item name").assertDoesNotExist()
+    }
+
+    @Test
+    fun missingRestoredItemCannotSupplyTheNextItemsDraft() {
+        val other = editEntry().copy(id = "recreation-other-item", name = "Other item")
+        runBlocking { entries.saveEntry(editEntry()) }
+        launch()
+        val first = ViewModelProvider(graphOwner())[ShellViewModel::class.java]
+        compose.runOnIdle { first.showEditor(ActiveEditor.CollectionEntryEditor(EDIT_ID)) }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasContentDescription("Item name"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Item name").performTextReplacement(EDITED_NAME)
+        compose.waitForIdle()
+        checkNotNull(scenario).close()
+        runBlocking {
+            entries.deleteEntry(EDIT_ID)
+            entries.saveEntry(other)
+        }
+
+        launch()
+        val second = ViewModelProvider(graphOwner())[ShellViewModel::class.java]
+        compose.runOnIdle {
+            assertEquals(ActiveEditor.CollectionEntryEditor(EDIT_ID), second.state.value.editor)
+            second.closeEditor()
+            second.closeDetail()
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { second.showEditor(ActiveEditor.CollectionEntryEditor(other.id)) }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasContentDescription("Item name"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Item name").assertTextEquals(other.name)
     }
 
     @Test
@@ -344,10 +383,14 @@ class ActivityRecreationTest {
     }
 
     @Test
-    fun finishingActivityDiscardsUnsavedOverlayForANewOwner() {
+    fun dismissedOverlayIsNotRestoredIntoANewOwner() {
         launch()
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").performTextInput(QUICK_NAME)
+        val shell = ViewModelProvider(graphOwner())[ShellViewModel::class.java]
+        compose.runOnIdle { shell.closeQuickAdd() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Item name").assertDoesNotExist()
         checkNotNull(scenario).close()
         scenario = null
 
@@ -385,6 +428,8 @@ class ActivityRecreationTest {
 
     private fun collectionViewModel(owner: AppGraphOwner): CollectionViewModel {
         val shell = ViewModelProvider(owner)[ShellViewModel::class.java]
+        compose.runOnIdle { shell.navigate(AppDestination.Collection) }
+        compose.waitForIdle()
         return ViewModelProvider(
             shell.screenEntry(AppDestination.Collection),
         )[CollectionViewModel::class.java]

@@ -43,6 +43,9 @@ import org.junit.Rule
 import org.junit.Test
 
 class TutorialLifecycleTest {
+    @get:Rule
+    val checkpointIsolation = goods.pocket.app.testing.UiCheckpointIsolationRule()
+
     @get:Rule val compose = createEmptyComposeRule()
 
     private lateinit var driver: AndroidSqliteDriver
@@ -179,6 +182,13 @@ class TutorialLifecycleTest {
 
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitUntil(10_000) {
+            var ready = false
+            checkNotNull(scenario).onActivity { activity ->
+                ready = activity.viewModelStore.keys().any { it.endsWith("AppGraphOwner") }
+            }
+            ready
+        }
     }
 
     private fun openQuickAdd() {
