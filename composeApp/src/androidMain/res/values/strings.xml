@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">GoodsPocket</string>
+    <string name="app_name" translatable="false">GoodsPocket</string>
     <string name="notification_channel_name">Reminders</string>
     <string name="notification_channel_description">Reservation releases and event reminders</string>
     <string name="notification_permission_title">Allow reminders</string>

@@ -26,7 +26,9 @@ internal actual fun RootExitBackHandler(enabled: Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val message = tr(Res.string.back_again_to_exit)
-    val toast = remember(context, message) { Toast.makeText(context, message, Toast.LENGTH_SHORT) }
+    val toast = remember<Toast>(context, message) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT)
+    }
     var firstBackAt by remember(enabled) { mutableStateOf<Long?>(null) }
     DisposableEffect(enabled, lifecycle, toast) {
         val observer = LifecycleEventObserver { _, event ->
