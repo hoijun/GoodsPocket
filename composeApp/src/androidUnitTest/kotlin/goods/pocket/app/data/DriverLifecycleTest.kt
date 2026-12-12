@@ -14,7 +14,7 @@ import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.di.GoodsPocketAppModule
 import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.home.HomeViewModel
-import goods.pocket.app.presentation.settings.SettingsViewModel
+import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
 import goods.pocket.app.presentation.time.CurrentDateViewModel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -145,12 +145,12 @@ class DriverLifecycleTest {
                 owners,
                 factory,
             )[AppGraphOwner::class]
-            val settings = ViewModelProvider.create(
+            val preferences = ViewModelProvider.create(
                 owner.viewModelStore,
                 viewModelFactory {
-                    initializer { owner.koin.get<SettingsViewModel>() }
+                    initializer { owner.koin.get<AppPreferencesViewModel>() }
                 },
-            )[SettingsViewModel::class]
+            )[AppPreferencesViewModel::class]
             val date = ViewModelProvider.create(
                 owner.viewModelStore,
                 viewModelFactory {
@@ -161,7 +161,9 @@ class DriverLifecycleTest {
                 owner.viewModelStore,
                 viewModelFactory {
                     initializer {
-                        owner.koin.get<CollectionViewModel> { parametersOf(settings.currencyCode) }
+                        owner.koin.get<CollectionViewModel> {
+                            parametersOf(preferences.currencyCode)
+                        }
                     }
                 },
             )[CollectionViewModel::class]
@@ -170,16 +172,16 @@ class DriverLifecycleTest {
                 viewModelFactory {
                     initializer {
                         owner.koin.get<HomeViewModel> {
-                            parametersOf(date.date, settings.currencyCode)
+                            parametersOf(date.date, preferences.currencyCode)
                         }
                     }
                 },
             )[HomeViewModel::class]
             runCurrent()
-            assertTrue(settings.state.value.hasLoaded)
+            assertTrue(preferences.state.value.hasLoaded)
             assertTrue(collection.state.value.hasLoaded)
             assertTrue(home.state.value.hasLoaded)
-            assertEquals(settings.currencyCode.value, home.state.value.summary.currencyCode)
+            assertEquals(preferences.currencyCode.value, home.state.value.summary.currencyCode)
             assertEquals(date.date.value, home.state.value.currentDate)
             owners.clear()
             runCurrent()

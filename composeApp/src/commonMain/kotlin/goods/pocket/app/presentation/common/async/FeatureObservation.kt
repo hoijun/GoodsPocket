@@ -26,8 +26,6 @@ class FeatureObservation<T>(
     private val _state = MutableStateFlow(ObservedContent(initial))
     val state: StateFlow<ObservedContent<T>> = _state.asStateFlow()
     private var job: Job? = null
-    internal var lastFailure: Exception? = null
-        private set
 
     init {
         retry()
@@ -39,7 +37,6 @@ class FeatureObservation<T>(
         job = scope.launch {
             try {
                 source().collect { value ->
-                    lastFailure = null
                     _state.value =
                         ObservedContent(
                             value,
@@ -52,7 +49,7 @@ class FeatureObservation<T>(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                lastFailure = failure
+                println("Observation failed (${failure::class.simpleName})")
                 _state.value = _state.value.copy(isLoading = false, hasFailure = true)
             }
         }

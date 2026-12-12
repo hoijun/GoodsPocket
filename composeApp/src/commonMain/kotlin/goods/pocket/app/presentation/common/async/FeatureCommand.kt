@@ -22,8 +22,6 @@ class FeatureCommand(private val scope: CoroutineScope) {
     private var afterSuccess: (() -> Unit)? = null
     private var job: Job? = null
     private var generation = 0
-    internal var lastFailure: Exception? = null
-        private set
 
     fun run(onSuccess: () -> Unit = {}, operation: suspend () -> Unit) {
         if (_state.value.isRunning) return
@@ -43,7 +41,6 @@ class FeatureCommand(private val scope: CoroutineScope) {
         pending = null
         afterSuccess = null
         _state.value = CommandState()
-        lastFailure = null
     }
 
     private fun execute() {
@@ -58,7 +55,7 @@ class FeatureCommand(private val scope: CoroutineScope) {
                 throw cancelled
             } catch (failure: Exception) {
                 if (currentGeneration != generation) return@launch
-                lastFailure = failure
+                println("Command failed (${failure::class.simpleName})")
                 _state.value = _state.value.copy(
                     isRunning = false,
                     hasFailure = true,
@@ -75,7 +72,6 @@ class FeatureCommand(private val scope: CoroutineScope) {
             if (currentGeneration != generation) return@launch
             pending = null
             afterSuccess = null
-            lastFailure = null
             completion?.invoke()
         }
     }

@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class SettingsViewModel(
@@ -24,7 +23,7 @@ class SettingsViewModel(
         FeatureObservation(viewModelScope, AppPreference(), repository::observePreferences)
     private val formatEditor = MutableStateFlow<SettingsFormatEditor?>(null)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
-    val state: kotlinx.coroutines.flow.StateFlow<SettingsUiState> = combine(
+    val state: StateFlow<SettingsUiState> = combine(
         content.state,
         command.state,
         formatEditor,
@@ -42,10 +41,6 @@ class SettingsViewModel(
             formatEditor = editor,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
-
-    val currencyCode: StateFlow<String?> = state.map { settings ->
-        settings.preferences.currencyCode.takeIf { settings.hasLoaded }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun updateLanguage(languageCode: String) {
         if (!content.state.value.hasLoaded) return

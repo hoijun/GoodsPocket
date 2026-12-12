@@ -22,10 +22,6 @@ class TutorialViewModel(
     val state: StateFlow<TutorialUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
     private var loadGeneration = 0
-    internal var lastLoadFailure: Exception? = null
-        private set
-    internal var lastSaveFailure: Exception? = null
-        private set
 
     init {
         loadHistory()
@@ -56,8 +52,6 @@ class TutorialViewModel(
             return false
         }
         cancelLoad()
-        lastLoadFailure = null
-        lastSaveFailure = null
         _state.value = TutorialUiState(step = TutorialStep.OpenQuickAdd, isLoading = false)
         return true
     }
@@ -114,8 +108,6 @@ class TutorialViewModel(
         val current = _state.value
         if (current.isSaving || (!current.hasLoadFailure && !current.hasSaveFailure)) return
         cancelLoad()
-        lastLoadFailure = null
-        lastSaveFailure = null
         _state.value = TutorialUiState(isLoading = false, shouldReturnHome = current.isActive)
     }
 
@@ -133,7 +125,6 @@ class TutorialViewModel(
     private fun loadHistory() {
         cancelLoad()
         val generation = loadGeneration
-        lastLoadFailure = null
         _state.value = _state.value.copy(
             isLoading = true,
             hasLoadFailure = false,
@@ -148,7 +139,7 @@ class TutorialViewModel(
                 throw cancelled
             } catch (failure: Exception) {
                 if (generation != loadGeneration || !viewModelScope.isActive) return@launch
-                lastLoadFailure = failure
+                println("Tutorial load failed (${failure::class.simpleName})")
                 _state.value = _state.value.copy(isLoading = false, hasLoadFailure = true)
             } finally {
                 if (generation == loadGeneration) {
@@ -161,7 +152,6 @@ class TutorialViewModel(
     private fun saveHistory() {
         val current = _state.value
         if (!viewModelScope.isActive || !current.isActive || current.isSaving) return
-        lastSaveFailure = null
         _state.value = current.copy(isSaving = true, hasSaveFailure = false)
         viewModelScope.launch {
             try {
@@ -172,7 +162,7 @@ class TutorialViewModel(
                 throw cancelled
             } catch (failure: Exception) {
                 if (!viewModelScope.isActive) return@launch
-                lastSaveFailure = failure
+                println("Tutorial save failed (${failure::class.simpleName})")
                 _state.value = _state.value.copy(hasSaveFailure = true)
             } finally {
                 _state.value = _state.value.copy(isSaving = false)
