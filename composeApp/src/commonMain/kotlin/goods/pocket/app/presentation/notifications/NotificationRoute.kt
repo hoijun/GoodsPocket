@@ -32,6 +32,7 @@ internal fun NotificationRoute(
     notificationsViewModel: NotificationViewModel,
     settingsViewModel: NotificationSettingsViewModel?,
     shellViewModel: ShellViewModel,
+    isEditingSettings: Boolean,
     onOpenTarget: (goods.pocket.app.domain.notification.ReminderTarget) -> Unit,
 ) {
     val viewModel = notificationsViewModel
@@ -59,6 +60,7 @@ internal fun NotificationRoute(
             it.shouldReturnHome
     } == true
     val canOpen = !tutorialBusy &&
+        !isEditingSettings &&
         !shell.isQuickAddOpen &&
         shell.detail == null &&
         shell.editor == null &&

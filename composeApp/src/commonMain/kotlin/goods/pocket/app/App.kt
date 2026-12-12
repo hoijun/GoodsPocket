@@ -300,7 +300,13 @@ private fun AppContent() {
                                 )
                             }
                         }
-                        NotificationRoute(notifications, notificationSettings, shell) { target ->
+                        val settingsState = settings?.state?.collectAsStateWithLifecycle()?.value
+                        NotificationRoute(
+                            notifications,
+                            notificationSettings,
+                            shell,
+                            isEditingSettings = settingsState?.hasActiveEdit == true,
+                        ) { target ->
                             handleHomeAction(
                                 when (target.kind) {
                                     ReminderKind.EVENT ->

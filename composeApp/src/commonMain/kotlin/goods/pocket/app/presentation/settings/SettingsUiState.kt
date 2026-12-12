@@ -12,4 +12,5 @@ data class SettingsUiState(
     val formatEditor: SettingsFormatEditor? = null,
 ) {
     val canEdit: Boolean get() = hasLoaded && !command.isRunning
+    val hasActiveEdit: Boolean get() = formatEditor != null || command.isRunning
 }

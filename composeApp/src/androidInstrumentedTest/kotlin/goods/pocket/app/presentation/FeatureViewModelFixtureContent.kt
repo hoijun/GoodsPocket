@@ -161,10 +161,12 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                                 showSavedEvent(shell, completion, id)
                             },
                         )
+                        val settingsState by settings.state.collectAsStateWithLifecycle()
                         NotificationRoute(
                             notifications,
                             notificationSettings,
                             shell,
+                            isEditingSettings = settingsState.hasActiveEdit,
                         ) { target ->
                             when (target.kind) {
                                 ReminderKind.EVENT -> {

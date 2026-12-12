@@ -316,6 +316,53 @@ class NotificationNavigationTest {
     }
 
     @Test
+    fun reminderWaitsForCurrencySaveBeforeOpeningTheEvent() {
+        launchIsolatedApp()
+        val event = seedEvent()
+        val target = ReminderTarget(ReminderKind.EVENT, event.id)
+        queueReminderDuringFormatEdit("Currency: KRW", "USD", target)
+
+        compose.onNode(dialogText("Save")).performScrollTo().performClick()
+        waitFor(dialogText(event.title))
+        assertEquals("USD", runBlocking { fixture.settings.getAppPreferences().currencyCode })
+        assertNull(fixture.session.notifications.pendingOpen.value)
+    }
+
+    @Test
+    fun reminderWaitsForDateFormatDismissalWithoutSavingTheSelection() {
+        launchIsolatedApp()
+        val reservation = seedReservation()
+        val target = ReminderTarget(ReminderKind.RESERVATION, reservation.id)
+        queueReminderDuringFormatEdit("Date format: yyyy-MM-dd", "dd/MM/yyyy", target)
+
+        closeSheet()
+        waitFor(dialogText(reservation.name))
+        assertEquals("yyyy-MM-dd", runBlocking { fixture.settings.getAppPreferences().dateFormat })
+        assertNull(fixture.session.notifications.pendingOpen.value)
+    }
+
+    private fun queueReminderDuringFormatEdit(
+        field: String,
+        selection: String,
+        target: ReminderTarget,
+    ) {
+        val session = fixture.session
+        compose.runOnIdle { session.shell.navigate(AppDestination.Settings) }
+        waitFor(hasText(field))
+        compose.onNodeWithText(field).performScrollTo().performClick()
+        waitFor(dialogText(selection))
+        compose.onNode(dialogText(selection)).performScrollTo().performClick()
+
+        gateway.publish(target)
+        compose.waitUntil(10_000) { session.notifications.pendingOpen.value == target }
+        compose.onNode(dialogText(selection)).assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(AppDestination.Settings, session.shell.state.value.destination)
+            assertEquals(target, session.notifications.pendingOpen.value)
+        }
+    }
+
+    @Test
     fun deletedTargetShowsMissingFeedbackWithoutOpeningAnyDetail() {
         launchIsolatedApp()
         val event = seedEvent()
