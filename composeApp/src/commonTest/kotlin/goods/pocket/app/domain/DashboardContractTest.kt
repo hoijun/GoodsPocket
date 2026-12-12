@@ -13,6 +13,42 @@ class DashboardContractTest {
     private val dashboard = GetDashboardSummaryUseCase()
 
     @Test
+    fun malformedLegacyDatesAffectNeitherMonthAndPreserveInventoryCounts() {
+        val purchase = CollectionEntry(
+            id = "purchase",
+            name = "Goods",
+            category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            purchasePrice = 1000,
+            purchaseDate = "2028-02-29",
+            createdAt = "2028-02-29T00:00:00Z",
+            updatedAt = "2028-02-29T00:00:00Z",
+        )
+        val reservation = purchase.copy(
+            id = "reservation",
+            status = CollectionEntryStatus.RESERVED,
+            reservation = ReservationDetails(orderDate = "2028-01-31", totalPrice = 5000),
+        )
+        val entries = listOf(
+            purchase,
+            reservation,
+            purchase.copy(id = "invalid", purchaseDate = "2028-02-30"),
+            reservation.copy(
+                id = "invalid-order",
+                reservation = ReservationDetails(orderDate = "2028-01-32", totalPrice = 8000),
+            ),
+        )
+
+        val result = dashboard(entries, "2028-02")
+
+        assertEquals(1000L, result.monthlySpend)
+        assertEquals(5000L, result.previousMonthSpend)
+        assertEquals(List(8) { 0L } + 1000L, result.spendingBuckets)
+        assertEquals(2, result.ownedItemCount)
+        assertEquals(2, result.activePreorderCount)
+    }
+
+    @Test
     fun `planned cleanup is not counted as owned`() {
         val entry = CollectionEntry(
             id = "cleanup",

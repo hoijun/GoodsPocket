@@ -3,6 +3,7 @@ package goods.pocket.app.domain.dashboard
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.money.sumAmountsOrNull
+import goods.pocket.app.domain.service.isoCalendarDateOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -20,19 +21,20 @@ class GetDashboardSummaryUseCase {
         val records = entries.filter { it.currencyCode == currencyCode }.mapNotNull { entry ->
             val reservation = entry.reservation
             val date = if (reservation != null) reservation.orderDate else entry.purchaseDate
-            val amount = entry.recordedPrice
-            date?.let { SpendingRecord(it, amount ?: 0L) }
+            val month = date?.take(7) ?: return@mapNotNull null
+            if (month != monthFilter && month != previousMonth) return@mapNotNull null
+            val parsed = date.isoCalendarDateOrNull() ?: return@mapNotNull null
+            SpendingRecord(month, parsed.day, entry.recordedPrice ?: 0L)
         }
-        val currentRecords = records.filter { it.date.startsWith(monthFilter) }
+        val currentRecords = records.filter { it.month == monthFilter }
         val buckets = currentRecords.groupBy { record ->
-            val date = LocalDate.parse(record.date)
-            ((date.day - 1) / 3).coerceAtMost(8)
+            ((record.day - 1) / 3).coerceAtMost(8)
         }
         val visible = entries.filter { it.canceledAt == null }
         return HomeSummary(
             monthlySpend = currentRecords.map { it.amount }.sumAmountsOrNull(),
             previousMonthSpend = records.filter {
-                it.date.startsWith(previousMonth)
+                it.month == previousMonth
             }.map { it.amount }.sumAmountsOrNull(),
             spendingBuckets = List(9) { index ->
                 buckets[index].orEmpty().map { it.amount }.sumAmountsOrNull()
@@ -45,4 +47,4 @@ class GetDashboardSummaryUseCase {
     }
 }
 
-private data class SpendingRecord(val date: String, val amount: Long)
+private data class SpendingRecord(val month: String, val day: Int, val amount: Long)
