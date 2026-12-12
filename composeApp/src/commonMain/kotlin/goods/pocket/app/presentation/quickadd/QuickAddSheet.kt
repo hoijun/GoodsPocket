@@ -24,6 +24,7 @@ import goods.pocket.app.presentation.collection.editor.CollectionDraftSaver
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.component.CalendarDateFeedback
 import goods.pocket.app.presentation.component.FeatureFeedback
+import goods.pocket.app.presentation.component.quickAddStateSaver
 import goods.pocket.app.presentation.events.editor.EventDraft
 import goods.pocket.app.presentation.events.editor.EventDraftSaver
 import goods.pocket.app.presentation.events.editor.EventLinkedEntryPicker
@@ -73,10 +74,12 @@ fun QuickAddSheet(
     onSubmitCollectionEntry: (CollectionDraft) -> Unit,
     onSubmitEvent: (EventDraft) -> Unit,
 ) {
-    var entry by rememberSaveable(stateSaver = CollectionDraftSaver) {
+    var entry by rememberSaveable(saver = CollectionDraftSaver.quickAddStateSaver()) {
         mutableStateOf(CollectionDraft(purchaseDate = initialDate, orderDate = initialDate))
     }
-    var event by rememberSaveable(stateSaver = EventDraftSaver) { mutableStateOf(EventDraft()) }
+    var event by rememberSaveable(saver = EventDraftSaver.quickAddStateSaver()) {
+        mutableStateOf(EventDraft())
+    }
     val tutorial = LocalTutorialInteraction.current
     val formEditable = tutorialAllows()
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY

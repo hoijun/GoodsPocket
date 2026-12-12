@@ -1,12 +1,11 @@
 package goods.pocket.app.presentation.events.editor
 
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import goods.pocket.app.domain.event.EventType
 
-internal val EventDraftSaver: Saver<EventDraft, Any> = listSaver(
+internal val EventDraftSaver: Saver<EventDraft, Any> = Saver(
     save = {
-        listOf(
+        arrayListOf(
             it.title,
             it.targetDate,
             it.eventType.name,
@@ -15,14 +14,18 @@ internal val EventDraftSaver: Saver<EventDraft, Any> = listSaver(
             it.relatedEntryId.orEmpty(),
         )
     },
-    restore = {
+    restore = restore@{ saved ->
+        if (saved !is List<*> || saved.size !in 3..6) return@restore null
+        val fields = saved.map { it as? String ?: return@restore null }
+        val eventType = EventType.entries.firstOrNull { it.name == fields[2] }
+            ?: return@restore null
         EventDraft(
-            title = it[0],
-            targetDate = it[1],
-            eventType = EventType.valueOf(it[2]),
-            locationOrStore = it.getOrNull(3).orEmpty(),
-            memo = it.getOrNull(4).orEmpty(),
-            relatedEntryId = it.getOrNull(5)?.takeIf(String::isNotBlank),
+            title = fields[0],
+            targetDate = fields[1],
+            eventType = eventType,
+            locationOrStore = fields.getOrNull(3).orEmpty(),
+            memo = fields.getOrNull(4).orEmpty(),
+            relatedEntryId = fields.getOrNull(5)?.takeIf(String::isNotBlank),
         )
     },
 )
