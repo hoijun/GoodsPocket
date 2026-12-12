@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 
 interface CollectionRepository {
     fun observeEntries(): Flow<List<CollectionEntry>>
+
+    /** Includes archived reservations. Order by updatedAt instant descending, then ID ascending. */
     fun observeAllEntries(): Flow<List<CollectionEntry>>
     suspend fun getEntries(): List<CollectionEntry>
     suspend fun getAllEntries(): List<CollectionEntry>

@@ -5,6 +5,7 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
+import goods.pocket.app.domain.collection.collectionRecencyOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -21,7 +22,8 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
         }
     }
 
-    override fun observeAllEntries(): Flow<List<CollectionEntry>> = entries
+    override fun observeAllEntries(): Flow<List<CollectionEntry>> =
+        entries.map { it.sortedWith(collectionRecencyOrder) }
 
     override suspend fun getEntries(): List<CollectionEntry> = entries.value.filter {
         it.canceledAt ==

@@ -7,6 +7,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.collectionRecencyOrder
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.Event
@@ -237,7 +238,8 @@ private class CrossFeatureCollections(private val backing: InMemoryCollectionRep
     var writes = 0
         private set
 
-    override fun observeAllEntries(): Flow<List<CollectionEntry>> = reads.observe()
+    override fun observeAllEntries(): Flow<List<CollectionEntry>> =
+        reads.observe().map { it.sortedWith(collectionRecencyOrder) }
 
     override suspend fun createEntry(entry: CollectionEntry) {
         writes++

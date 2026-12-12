@@ -13,6 +13,41 @@ class DashboardContractTest {
     private val dashboard = GetDashboardSummaryUseCase()
 
     @Test
+    fun monthlyTotalsMatchHomeForMixedCurrenciesAndArchivedReservations() {
+        val purchase = CollectionEntry(
+            id = "owned",
+            name = "Goods",
+            category = "goods",
+            status = CollectionEntryStatus.OWNED,
+            purchaseDate = "2028-01-01",
+            purchasePrice = 100,
+            createdAt = "2028-01-01T00:00:00Z",
+            updatedAt = "2028-01-01T00:00:00Z",
+        )
+        val reservation = purchase.copy(
+            id = "reservation",
+            status = CollectionEntryStatus.RESERVED,
+            reservation = ReservationDetails(orderDate = "2028-01-02", totalPrice = 250),
+        )
+        val entries = listOf(
+            purchase,
+            purchase.copy(id = "previous", purchaseDate = "2027-12-31"),
+            reservation.copy(id = "archived", canceledAt = "2028-01-03T00:00:00Z"),
+            reservation.copy(currencyCode = "USD"),
+        )
+
+        val home = dashboard(entries, "2028-01")
+        val totals = dashboard.monthlyTotals(entries, "2028-01", "KRW")
+
+        assertEquals(350L, totals.monthlySpend)
+        assertEquals(2, totals.ownedItemCount)
+        assertEquals(1, totals.activePreorderCount)
+        assertEquals(home.monthlySpend, totals.monthlySpend)
+        assertEquals(home.ownedItemCount, totals.ownedItemCount)
+        assertEquals(home.activePreorderCount, totals.activePreorderCount)
+    }
+
+    @Test
     fun malformedLegacyDatesAffectNeitherMonthAndPreserveInventoryCounts() {
         val purchase = CollectionEntry(
             id = "purchase",
@@ -150,8 +185,10 @@ class DashboardContractTest {
             updatedAt = "2026-10-05T00:00:00Z",
         )
 
-        val result = GetRecentActivitiesUseCase()(listOf(reserved, canceled, received), 2)
+        val activities = GetRecentActivitiesUseCase()
+        val result = activities(listOf(reserved, canceled, received), 2)
 
+        assertEquals(result, activities.fromNewestFirst(listOf(canceled, received, reserved), 2))
         assertEquals(listOf("received", "reserved"), result.map { it.id })
         assertEquals(listOf(ActivityKind.RECEIVED, ActivityKind.RESERVED), result.map { it.kind })
         assertEquals(received.updatedAt, result.first().happenedAt)

@@ -7,6 +7,7 @@ import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.collection.ReservationResult
+import goods.pocket.app.domain.collection.collectionRecencyOrder
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
 import goods.pocket.app.domain.event.Event
@@ -19,6 +20,8 @@ import goods.pocket.app.domain.settings.SettingsRepository
 import goods.pocket.app.presentation.FeatureViewModelFixture
 import goods.pocket.app.presentation.FeatureViewModelFixtureFactory
 import goods.pocket.app.presentation.events.buildEventJournalOverview
+import goods.pocket.app.presentation.home.HomeUiState
+import goods.pocket.app.presentation.my.MyUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,10 +29,36 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class CurrentDateProjectionTest {
+    @Test
+    fun monthChangePublishesSpendingAndUpcomingEventsTogether() = runTest {
+        val fixture = DateProjectionFixture("2026-11-30", listOf("2026-11-30", "2026-12-01"))
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val session = fixture.create(CoroutineScope(backgroundScope.coroutineContext + dispatcher))
+        val home = mutableListOf<HomeUiState>()
+        val my = mutableListOf<MyUiState>()
+        runCurrent()
+        backgroundScope.launch(dispatcher) { session.home.state.toList(home) }
+        backgroundScope.launch(dispatcher) { session.my.state.toList(my) }
+
+        fixture.clock.today = "2026-12-01"
+        session.date.refresh()
+        runCurrent()
+        session.close()
+
+        assertEquals(listOf("2026-11-30", "2026-12-01"), home.map { it.currentDate })
+        assertEquals(listOf(100L, 200L), home.map { it.summary.monthlySpend })
+        assertEquals(listOf(2, 1), home.map { it.upcomingEvents.size })
+        assertEquals(listOf(100L, 200L), my.map { it.profile.monthlySpend })
+        assertEquals(listOf(2, 1), my.map { it.profile.upcomingEventCount })
+    }
+
     @Test
     fun leapDayAndMonthRefreshUpdateEveryProjectionWithoutWritesOrObserverRestarts() = runTest {
         val fixture = DateProjectionFixture(
@@ -176,7 +205,7 @@ private class ProjectionClock(var today: String) : AppClock {
 }
 
 private class ProjectionCollections(entries: List<CollectionEntry>) : CollectionRepository {
-    private val entries = MutableStateFlow(entries)
+    private val entries = MutableStateFlow(entries.sortedWith(collectionRecencyOrder))
     var observations = 0
         private set
     var writeAttempts = 0
