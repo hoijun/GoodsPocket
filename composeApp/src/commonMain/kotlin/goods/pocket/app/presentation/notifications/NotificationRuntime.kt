@@ -22,12 +22,8 @@ class NotificationRuntime {
         requests.trySend(NotificationRuntimeRequest.RELOAD)
     }
 
-    fun retrySync() {
+    internal fun requestSync() {
         requests.trySend(NotificationRuntimeRequest.SYNC)
-    }
-
-    fun refresh() {
-        requests.trySend(NotificationRuntimeRequest.REFRESH)
     }
 }
 
@@ -46,6 +42,6 @@ data class NotificationRuntimeState(
     val openProblem: NotificationOpenProblem = NotificationOpenProblem.NONE,
 )
 
-internal enum class NotificationRuntimeRequest { RELOAD, SYNC, REFRESH }
+internal enum class NotificationRuntimeRequest { RELOAD, SYNC }
 
 enum class NotificationOpenProblem { NONE, MISSING, FAILED }

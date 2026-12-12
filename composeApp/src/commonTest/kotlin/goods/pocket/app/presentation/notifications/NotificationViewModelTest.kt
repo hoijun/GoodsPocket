@@ -468,6 +468,111 @@ class NotificationViewModelTest {
     }
 
     @Test
+    fun changingTimeAndKindsKeepsTheLanguageAndUnaffectedDataSubscriptions() = runTest {
+        val both = enabled.copy(eventsEnabled = true)
+        val fixture = Fixture(backgroundScope, initial = both)
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        assertEquals(4, fixture.gateway.scheduled.size)
+        fixture.settings.failNewReads = true
+
+        fixture.editor.savePreferences(both.copy(hour = 12, dayBefore = false))
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        assertTrue(fixture.gateway.scheduled.all { it.hour == 12 })
+        fixture.editor.savePreferences(both.copy(reservationsEnabled = false))
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        assertTrue(fixture.gateway.scheduled.all { it.target.kind == ReminderKind.EVENT })
+        assertEquals(1, fixture.events.subscriptions)
+
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        assertTrue(fixture.gateway.scheduled.all { it.target.kind == ReminderKind.RESERVATION })
+        assertEquals(1, fixture.settings.subscriptions)
+        assertEquals(3, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.holder.state.value.hasLoadFailure)
+        assertFalse(fixture.holder.state.value.hasSyncFailure)
+    }
+
+    @Test
+    fun disablingReservationsCancelsThemBeforeTheFirstLanguageValueArrives() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled.copy(eventsEnabled = true))
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        val events = fixture.gateway.scheduled.filter { it.target.kind == ReminderKind.EVENT }
+        assertEquals(4, fixture.gateway.scheduled.size)
+        val gate = CompletableDeferred<Unit>()
+        fixture.settings.readGate = gate
+        fixture.holder.retryLoad()
+        runCurrent()
+
+        fixture.editor.savePreferences(NotificationPreferences(eventsEnabled = true))
+        runCurrent()
+        assertEquals(events, fixture.gateway.scheduled)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(events, fixture.gateway.scheduled)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertEquals(1, fixture.preferences.writes)
+    }
+
+    @Test
+    fun disablingEventsWhileLanguageReadFailsKeepsReservationsAndRetriesWithoutWriting() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled.copy(eventsEnabled = true))
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        val retained = fixture.gateway.scheduled.filter {
+            it.target.kind == ReminderKind.RESERVATION
+        }
+        assertEquals(4, fixture.gateway.scheduled.size)
+        fixture.settings.failNewReads = true
+        fixture.holder.retryLoad()
+        runCurrent()
+        assertTrue(fixture.holder.state.value.hasLoadFailure)
+
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertEquals(enabled, fixture.preferences.stored.value)
+        assertEquals(retained, fixture.gateway.scheduled)
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(0, fixture.editor.state.value.saveRevision)
+
+        fixture.settings.failNewReads = false
+        fixture.editor.retrySync()
+        runCurrent()
+        assertEquals(retained, fixture.gateway.scheduled)
+        assertEquals(1, fixture.preferences.writes)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+    }
+
+    @Test
+    fun disablingEventsRemovesThemEvenWhenEventReadsFail() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled.copy(eventsEnabled = true))
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        val reservations = fixture.gateway.scheduled.filter {
+            it.target.kind == ReminderKind.RESERVATION
+        }
+        assertEquals(4, fixture.gateway.scheduled.size)
+
+        fixture.events.failObservation = true
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+
+        assertEquals(reservations, fixture.gateway.scheduled)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertFalse(fixture.holder.state.value.hasLoadFailure)
+        assertFalse(fixture.holder.state.value.hasSyncFailure)
+    }
+
+    @Test
     fun turningOffEventsDuringLanguageMismatchKeepsOnlyReservationSchedules() {
         verifySelectiveCancellation(ReminderKind.EVENT)
     }
@@ -480,16 +585,7 @@ class NotificationViewModelTest {
     private fun verifySelectiveCancellation(disabled: ReminderKind) = runTest {
         val both = enabled.copy(eventsEnabled = true)
         val fixture = Fixture(backgroundScope, initial = both)
-        fixture.events.stored.value = listOf(
-            Event(
-                id = "event",
-                title = "Release",
-                eventType = EventType.RELEASE,
-                targetDate = "2030-01-03",
-                createdAt = clock.currentTimestamp(),
-                updatedAt = clock.currentTimestamp(),
-            ),
-        )
+        fixture.events.stored.value = listOf(releaseEvent)
         runCurrent()
         assertEquals(4, fixture.gateway.scheduled.size)
         val retained = fixture.gateway.scheduled.filterNot { it.target.kind == disabled }
@@ -558,11 +654,35 @@ class NotificationViewModelTest {
     }
 
     @Test
-    fun disabledDefaultsDoNotObserveCollectionsOrReadTheClock() = runTest {
-        val gateway = NotificationGatewayFake()
-        val collection = object : CollectionRepository by InMemoryCollectionRepository() {
+    fun eventsAloneDoNotReadCollectionsAndKeepFollowingEventChanges() = runTest {
+        val fixture = Fixture(
+            backgroundScope,
+            initial = NotificationPreferences(eventsEnabled = true),
+            collection = unreadableCollection(),
+        )
+        runCurrent()
+        assertFalse(fixture.holder.state.value.hasLoadFailure)
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        assertEquals(2, fixture.gateway.scheduled.size)
+        assertTrue(fixture.gateway.scheduled.all { it.target.kind == ReminderKind.EVENT })
+        fixture.events.stored.value = emptyList()
+        runCurrent()
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+    }
+
+    private fun unreadableCollection() =
+        object : CollectionRepository by InMemoryCollectionRepository() {
             override fun observeAllEntries(): Flow<List<CollectionEntry>> =
                 error("Unexpected collection observation")
+        }
+
+    @Test
+    fun disabledDefaultsDoNotReadLanguageCollectionsEventsOrClock() = runTest {
+        val gateway = NotificationGatewayFake()
+        val settings = object : SettingsRepository by NotificationSettingsFake() {
+            override fun observePreferences(): Flow<AppPreference> =
+                error("Unexpected language observation")
         }
         val forbiddenClock = object : AppClock {
             override fun currentDate(): String = error("Unexpected date read")
@@ -571,9 +691,9 @@ class NotificationViewModelTest {
         val holder =
             NotificationViewModel(
                 NotificationPreferencesFake(NotificationPreferences()),
-                collection,
-                NotificationEventsFake(),
-                NotificationSettingsFake(),
+                unreadableCollection(),
+                NotificationEventsFake().apply { failObservation = true },
+                settings,
                 gateway,
                 forbiddenClock,
                 scope = backgroundScope,
@@ -761,9 +881,9 @@ class NotificationViewModelTest {
     private class Fixture(
         private val scope: CoroutineScope,
         initial: NotificationPreferences = NotificationPreferences(),
+        val collection: CollectionRepository = InMemoryCollectionRepository(listOf(entry)),
     ) {
         val preferences = NotificationPreferencesFake(initial)
-        val collection = InMemoryCollectionRepository(listOf(entry))
         val events = NotificationEventsFake()
         val settings = NotificationSettingsFake()
         val gateway = NotificationGatewayFake()
@@ -817,6 +937,14 @@ class NotificationViewModelTest {
                 createdAt = "2029-01-01T00:00:00Z",
                 updatedAt = "2029-01-01T00:00:00Z",
             )
+        private val releaseEvent = Event(
+            id = "event",
+            title = "Release",
+            eventType = EventType.RELEASE,
+            targetDate = "2030-01-03",
+            createdAt = "2029-12-31T23:00:00Z",
+            updatedAt = "2029-12-31T23:00:00Z",
+        )
         private val messages =
             ReminderMessages(
                 "Reservation",
@@ -897,7 +1025,13 @@ private class NotificationEventsFake : EventRepository {
     val stored = MutableStateFlow<List<Event>>(emptyList())
     var getFailures = 0
     var getGate: CompletableDeferred<Unit>? = null
-    override fun observeEvents(): Flow<List<Event>> = stored
+    var failObservation = false
+    var subscriptions = 0
+    override fun observeEvents(): Flow<List<Event>> {
+        subscriptions++
+        if (failObservation) throw fixtureFailure()
+        return stored
+    }
     override suspend fun getEvents(): List<Event> {
         if (getFailures-- > 0) throw fixtureFailure()
         getGate?.await()
@@ -927,7 +1061,15 @@ private class NotificationEventsFake : EventRepository {
 
 private class NotificationSettingsFake : SettingsRepository {
     val stored = MutableStateFlow(AppPreference())
-    override fun observePreferences(): Flow<AppPreference> = stored
+    var subscriptions = 0
+    var failNewReads = false
+    var readGate: CompletableDeferred<Unit>? = null
+    override fun observePreferences(): Flow<AppPreference> = flow {
+        subscriptions++
+        readGate?.await()
+        if (failNewReads) throw fixtureFailure()
+        stored.collect { emit(it) }
+    }
     override suspend fun getAppPreferences(): AppPreference = stored.value
     override suspend fun updateAppPreferences(preferences: AppPreference) {
         stored.value =

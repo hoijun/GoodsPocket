@@ -83,8 +83,7 @@ class NotificationSettingsViewModel(
         // A queued edit can arrive while the write is still waiting for the runtime lock.
         draftRevision++
         if (pendingSave?.hasWritten != true) return
-        pendingSave = null
-        editor.update { it.copy(isSaving = false) }
+        clearPendingSave()
     }
 
     fun retrySave() {
@@ -104,7 +103,7 @@ class NotificationSettingsViewModel(
             pendingSave = it.copy(afterAttempt = runtime.state.value.syncAttempt)
             editor.update { state -> state.copy(isSaving = true) }
         }
-        runtime.retrySync()
+        runtime.requestSync()
     }
 
     fun openSystemSettings() = gateway.openSystemSettings()
@@ -112,50 +111,63 @@ class NotificationSettingsViewModel(
     private suspend fun persist(preferences: NotificationPreferences, submittedRevision: Long) {
         try {
             runtime.operations.withLock {
+                val state = runtime.state.value
                 val pending = PendingSave(
-                    preferences,
-                    false,
-                    runtime.state.value.syncRevision,
-                    runtime.state.value.syncAttempt,
+                    preferences = preferences,
+                    hasWritten = false,
+                    afterRevision = state.syncRevision,
+                    afterAttempt = state.syncAttempt,
                 )
                 pendingSave = pending
-                require(preferences.hour in 0..23 && preferences.minute in 0..59)
-                require(!preferences.isEnabled() || preferences.dayBefore || preferences.dayOf)
-                val current = runtime.state.value.preferences
-                val currentPermission = gateway.permission()
-                runtime.mutableState.update { it.copy(permission = currentPermission) }
-                val enabling = (!current.reservationsEnabled && preferences.reservationsEnabled) ||
-                    (!current.eventsEnabled && preferences.eventsEnabled) ||
-                    (
-                        preferences.isEnabled() &&
-                            currentPermission == NotificationPermission.NOT_REQUESTED
-                        )
-                if (enabling) {
-                    val permission = gateway.requestPermission()
-                    runtime.mutableState.update { it.copy(permission = permission) }
-                    if (permission != NotificationPermission.GRANTED) {
-                        pendingSave = null
-                        editor.update { it.copy(isSaving = false) }
-                        return@withLock
-                    }
+                require(preferences.isValid)
+                if (!requestPermissionIfNeeded(current = state.preferences, next = preferences)) {
+                    clearPendingSave()
+                    return@withLock
                 }
                 repository.update(preferences)
                 if (submittedRevision == draftRevision) {
                     pendingSave = pending.copy(hasWritten = true)
                 } else {
-                    pendingSave = null
-                    editor.update { it.copy(isSaving = false) }
+                    clearPendingSave()
                 }
                 runtime.committedPreferences = preferences
                 runtime.mutableState.update { it.copy(preferences = preferences) }
-                if (runtime.state.value.hasLoadFailure) runtime.retryLoad()
-                if (current == preferences) runtime.retrySync()
+                val previous = state.preferences
+                val disabledKind = (previous.eventsEnabled && !preferences.eventsEnabled) ||
+                    (previous.reservationsEnabled && !preferences.reservationsEnabled)
+                // A partial opt-out must reach the platform even if the next read is delayed.
+                if (previous == preferences || (preferences.isEnabled && disabledKind)) {
+                    runtime.requestSync()
+                } else if (runtime.state.value.hasLoadFailure) {
+                    runtime.retryLoad()
+                }
             }
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: Exception) {
             editor.update { it.copy(isSaving = false, hasSaveFailure = true) }
         }
+    }
+
+    private fun clearPendingSave() {
+        pendingSave = null
+        editor.update { it.copy(isSaving = false) }
+    }
+
+    private suspend fun requestPermissionIfNeeded(
+        current: NotificationPreferences,
+        next: NotificationPreferences,
+    ): Boolean {
+        val permission = gateway.permission()
+        runtime.mutableState.update { it.copy(permission = permission) }
+        val enablesNewKind = (next.reservationsEnabled && !current.reservationsEnabled) ||
+            (next.eventsEnabled && !current.eventsEnabled)
+        val needsFirstRequest = next.isEnabled && permission == NotificationPermission.NOT_REQUESTED
+        if (!enablesNewKind && !needsFirstRequest) return true
+
+        val requested = gateway.requestPermission()
+        runtime.mutableState.update { it.copy(permission = requested) }
+        return requested == NotificationPermission.GRANTED
     }
 
     private data class EditorState(
@@ -171,5 +183,3 @@ class NotificationSettingsViewModel(
         val afterAttempt: Long,
     )
 }
-
-private fun NotificationPreferences.isEnabled(): Boolean = reservationsEnabled || eventsEnabled
