@@ -27,6 +27,9 @@ data class CollectionEntry(
 
     val recordedPrice: Long?
         get() = if (reservation != null) reservation.totalPrice else purchasePrice
+
+    val recordedDate: String?
+        get() = if (reservation != null) reservation.orderDate else purchaseDate
 }
 
 data class ReservationDetails(

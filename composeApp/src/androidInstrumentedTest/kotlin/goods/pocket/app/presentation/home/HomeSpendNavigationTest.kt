@@ -137,7 +137,15 @@ class HomeSpendNavigationTest {
                         } else {
                             Column {
                                 HomeMonthlySpendCard(
-                                    HomeSummary(243600, 217500, List(9) { 1L }, 0, 0, emptyList()),
+                                    HomeSummary(
+                                        monthlySpend = 243600,
+                                        previousMonthSpend = 217500,
+                                        spendingBuckets = List(9) { 1L },
+                                        totalItemCount = 0,
+                                        ownedItemCount = 0,
+                                        activePreorderCount = 0,
+                                        recentActivities = emptyList(),
+                                    ),
                                     "2024-05-18",
                                 )
                                 GoodsPocketCenteredQuickAddButton(onClick = { clicks++ })

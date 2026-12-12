@@ -247,11 +247,9 @@ private fun HomeTodaySummaryCard(dashboardSummary: HomeSummary, onAction: (HomeA
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val totalCount =
-                    dashboardSummary.ownedItemCount + dashboardSummary.activePreorderCount
                 HomeCollectionMetric(
                     label = tr(Res.string.home_summary_total_goods),
-                    value = totalCount.toString(),
+                    value = dashboardSummary.totalItemCount.toString(),
                     color = HomeInk,
                     modifier = Modifier.weight(1f),
                     onClick = { onAction(HomeAction.OpenAllCollection) },

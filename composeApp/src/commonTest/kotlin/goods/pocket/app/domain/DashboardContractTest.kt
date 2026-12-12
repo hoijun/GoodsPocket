@@ -84,7 +84,7 @@ class DashboardContractTest {
     }
 
     @Test
-    fun `planned cleanup is not counted as owned`() {
+    fun totalIncludesPlannedCleanupButExcludesCanceledReservations() {
         val entry = CollectionEntry(
             id = "cleanup",
             name = "Goods",
@@ -93,10 +93,19 @@ class DashboardContractTest {
             createdAt = "2026-10-01T00:00:00Z",
             updatedAt = "2026-10-01T00:00:00Z",
         )
-        assertEquals(
-            0,
-            dashboard(listOf(entry), "2026-10").ownedItemCount,
+        val reservation = entry.copy(id = "reserved", status = CollectionEntryStatus.RESERVED)
+        val entries = listOf(
+            entry,
+            entry.copy(id = "owned", status = CollectionEntryStatus.OWNED, currencyCode = "USD"),
+            reservation,
+            reservation.copy(id = "canceled", canceledAt = "2026-10-02T00:00:00Z"),
         )
+
+        val summary = dashboard(entries, "2026-10")
+
+        assertEquals(3, summary.totalItemCount)
+        assertEquals(1, summary.ownedItemCount)
+        assertEquals(1, summary.activePreorderCount)
     }
 
     @Test

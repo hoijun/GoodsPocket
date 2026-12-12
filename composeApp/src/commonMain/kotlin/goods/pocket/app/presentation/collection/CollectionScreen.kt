@@ -23,8 +23,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import goods.pocket.app.domain.collection.CollectionEntry
-import goods.pocket.app.domain.collection.CollectionEntryStatus
-import goods.pocket.app.domain.money.sumAmountsOrNull
 import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.component.MascotEmptyState
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
@@ -194,61 +192,4 @@ fun CollectionScreen(
             )
         }
     }
-}
-
-internal sealed interface CollectionCardMetadata {
-    data class Catalog(val seriesName: String?, val category: String) : CollectionCardMetadata
-
-    data class Reservation(val store: String?, val releaseDate: String?) : CollectionCardMetadata
-}
-
-internal fun CollectionEntry.collectionCardMetadata(): CollectionCardMetadata =
-    if (status == CollectionEntryStatus.RESERVED) {
-        CollectionCardMetadata.Reservation(
-            store = reservationStore,
-            releaseDate = releaseDate,
-        )
-    } else {
-        CollectionCardMetadata.Catalog(
-            seriesName = seriesName,
-            category = category,
-        )
-    }
-
-internal data class CollectionSummary(
-    val ownedCount: Int,
-    val reservedCount: Int,
-    val totalPurchaseAmount: Long?,
-)
-
-internal fun collectionSummary(
-    entries: List<CollectionEntry>,
-    currencyCode: String = "KRW",
-): CollectionSummary {
-    val ownedEntries = entries.filter { it.status == CollectionEntryStatus.OWNED }
-    return CollectionSummary(
-        ownedCount = ownedEntries.size,
-        reservedCount = entries.count { it.status == CollectionEntryStatus.RESERVED },
-        totalPurchaseAmount = entries.filter {
-            it.status != CollectionEntryStatus.RESERVED && it.currencyCode == currencyCode
-        }
-            .map { it.recordedPrice ?: 0L }.sumAmountsOrNull(),
-    )
-}
-
-internal fun visibleCollectionEntries(
-    entries: List<CollectionEntry>,
-    query: String,
-    selectedSegment: CollectionSegment,
-): List<CollectionEntry> = entries.filter { entry ->
-    val matchesQuery = query.isBlank() ||
-        entry.name.contains(query, ignoreCase = true) ||
-        entry.seriesName?.contains(query, ignoreCase = true) == true ||
-        entry.characterName?.contains(query, ignoreCase = true) == true
-    val matchesSegment = when (selectedSegment) {
-        CollectionSegment.OWNED -> entry.status != CollectionEntryStatus.RESERVED
-        CollectionSegment.RESERVED -> entry.status == CollectionEntryStatus.RESERVED
-        CollectionSegment.ALL -> true
-    }
-    matchesQuery && matchesSegment
 }

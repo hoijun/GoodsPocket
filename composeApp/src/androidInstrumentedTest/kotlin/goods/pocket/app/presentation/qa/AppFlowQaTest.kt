@@ -304,7 +304,12 @@ class AppFlowQaTest {
         val original = runBlocking { fixture.entries.getAllEntries().single() }
         assertEquals(CollectionEntryStatus.PLANNED_CLEANUP, original.status)
         closeSheet()
-        selectSegment("All")
+        tab("Home")
+        val total = hasText("Total goods") and hasText("1") and hasClickAction()
+        compose.waitUntil(10_000) { compose.onAllNodes(total).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("Owned") and hasText("0") and hasClickAction()).assertExists()
+        compose.onNode(total).performClick()
+        compose.onNode(tabMatcher("All")).assertIsSelected()
         compose.onNodeWithText("QA cleanup figure").performClick()
         compose.onNodeWithText("Edit").performClick()
         compose.onNode(tabMatcher("Owned") and hasAnyAncestor(isDialog())).performClick()

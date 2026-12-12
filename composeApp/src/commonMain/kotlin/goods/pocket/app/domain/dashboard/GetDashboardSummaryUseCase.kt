@@ -1,8 +1,8 @@
 package goods.pocket.app.domain.dashboard
 
 import goods.pocket.app.domain.collection.CollectionEntry
-import goods.pocket.app.domain.collection.CollectionEntryStatus
-import goods.pocket.app.domain.money.sumAmountsOrNull
+import goods.pocket.app.domain.collection.InventoryCounts
+import goods.pocket.app.domain.money.plusAmountOrNull
 import goods.pocket.app.domain.service.isoCalendarDateOrNull
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -15,23 +15,18 @@ class GetDashboardSummaryUseCase {
         recentActivities: List<ActivityRecord> = emptyList(),
         currencyCode: String = "KRW",
     ): HomeSummary {
-        val previousMonth = LocalDate.parse(
-            "$monthFilter-01",
-        ).minus(DatePeriod(months = 1)).toString().take(7)
-        val records = spendingRecords(entries, currencyCode, monthFilter, previousMonth)
-        val currentRecords = records.filter { it.month == monthFilter }
-        val totals = totals(entries, currentRecords)
-        val buckets = currentRecords.groupBy { record ->
-            ((record.day - 1) / 3).coerceAtMost(8)
-        }
+        val firstDay = LocalDate.parse("$monthFilter-01")
+        val totals = monthlyTotals(
+            entries = entries,
+            month = monthFilter,
+            currencyCode = currencyCode,
+            previousMonth = firstDay.minus(DatePeriod(months = 1)).toString().take(7),
+        )
         return HomeSummary(
             monthlySpend = totals.monthlySpend,
-            previousMonthSpend = records.filter {
-                it.month == previousMonth
-            }.map { it.amount }.sumAmountsOrNull(),
-            spendingBuckets = List(9) { index ->
-                buckets[index].orEmpty().map { it.amount }.sumAmountsOrNull()
-            },
+            previousMonthSpend = totals.previousMonthSpend,
+            spendingBuckets = totals.spendingBuckets,
+            totalItemCount = totals.totalItemCount,
             ownedItemCount = totals.ownedItemCount,
             activePreorderCount = totals.activePreorderCount,
             recentActivities = recentActivities,
@@ -43,34 +38,40 @@ class GetDashboardSummaryUseCase {
         entries: List<CollectionEntry>,
         month: String,
         currencyCode: String,
-    ): MonthlyTotals = totals(entries, spendingRecords(entries, currencyCode, month))
-
-    private fun totals(
-        entries: List<CollectionEntry>,
-        records: List<SpendingRecord>,
-    ): MonthlyTotals = MonthlyTotals(
-        monthlySpend = records.map { it.amount }.sumAmountsOrNull(),
-        ownedItemCount = entries.count {
-            it.canceledAt == null && it.status == CollectionEntryStatus.OWNED
-        },
-        activePreorderCount = entries.count {
-            it.canceledAt == null && it.status == CollectionEntryStatus.RESERVED
-        },
-    )
-
-    private fun spendingRecords(
-        entries: List<CollectionEntry>,
-        currencyCode: String,
-        currentMonth: String,
         previousMonth: String? = null,
-    ): List<SpendingRecord> = entries.mapNotNull { entry ->
-        if (entry.currencyCode != currencyCode) return@mapNotNull null
-        val reservation = entry.reservation
-        val date = if (reservation != null) reservation.orderDate else entry.purchaseDate
-        val month = date?.take(7) ?: return@mapNotNull null
-        if (month != currentMonth && month != previousMonth) return@mapNotNull null
-        val parsed = date.isoCalendarDateOrNull() ?: return@mapNotNull null
-        SpendingRecord(month, parsed.day, entry.recordedPrice ?: 0L)
+    ): MonthlyTotals {
+        val inventory = InventoryCounts()
+        var currentSpend: Long? = 0L
+        var previousSpend: Long? = 0L
+        val buckets = if (previousMonth != null) MutableList<Long?>(9) { 0L } else null
+
+        for (entry in entries) {
+            // Canceled orders still contribute to historical spending.
+            if (entry.canceledAt == null) inventory.record(entry.status)
+            if (entry.currencyCode != currencyCode) continue
+            val amount = entry.recordedPrice ?: continue
+            val date = entry.recordedDate ?: continue
+            val recordedMonth = date.take(7)
+            if (recordedMonth != month && recordedMonth != previousMonth) continue
+            val day = date.isoCalendarDateOrNull()?.day ?: continue
+            if (recordedMonth == previousMonth) {
+                previousSpend = previousSpend.plusAmountOrNull(amount)
+                continue
+            }
+            currentSpend = currentSpend.plusAmountOrNull(amount)
+            if (buckets != null) {
+                val index = ((day - 1) / 3).coerceAtMost(buckets.lastIndex)
+                buckets[index] = buckets[index].plusAmountOrNull(amount)
+            }
+        }
+        return MonthlyTotals(
+            monthlySpend = currentSpend,
+            ownedItemCount = inventory.owned,
+            activePreorderCount = inventory.reserved,
+            totalItemCount = inventory.total,
+            previousMonthSpend = previousSpend,
+            spendingBuckets = buckets.orEmpty(),
+        )
     }
 }
 
@@ -78,6 +79,7 @@ internal data class MonthlyTotals(
     val monthlySpend: Long?,
     val ownedItemCount: Int,
     val activePreorderCount: Int,
+    val totalItemCount: Int,
+    val previousMonthSpend: Long?,
+    val spendingBuckets: List<Long?>,
 )
-
-private data class SpendingRecord(val month: String, val day: Int, val amount: Long)
