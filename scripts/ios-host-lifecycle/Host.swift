@@ -51,6 +51,13 @@ import ComposeApp
                 HostLifecycleProbe.shared.assertNotificationSettingsClosed()
             }
             record("notification settings close and fresh reopen: PASS (runtime retained)")
+            HostLifecycleProbe.shared.openNotificationSettings()
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            HostLifecycleProbe.shared.captureNotificationSettings()
+            HostLifecycleProbe.shared.saveNotificationTime()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            HostLifecycleProbe.shared.assertNotificationSettingsClosed()
+            record("notification save closes its own sheet: PASS")
             HostLifecycleProbe.shared.openCollectionEditor()
             try? await Task.sleep(nanoseconds: 500_000_000)
             HostLifecycleProbe.shared.captureCollectionEditor()
@@ -97,7 +104,7 @@ import ComposeApp
             showCompose = true
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             HostLifecycleProbe.shared.assertRestoredQuick()
-            record("fresh host restores quick-add identity: PASS")
+            record("fresh host restores quick-add identity, tutorial history and notification time: PASS")
             showCompose = false
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             HostLifecycleProbe.shared.assertCleared()

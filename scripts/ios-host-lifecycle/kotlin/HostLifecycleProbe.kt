@@ -128,6 +128,12 @@ object HostLifecycleProbe {
     }
 
     fun assertRestoredQuick() {
+        check(shell().tutorialEntry == null)
+        val graph = provider(checkNotNull(owner))[AppGraphOwner::class]
+        val notifications = provider(graph)[NotificationViewModel::class]
+        check(notifications.state.value.hasLoaded)
+        check(notifications.state.value.preferences.hour == 18)
+        check(notifications.state.value.preferences.minute == 30)
         check(shell().state.value.isQuickAddOpen)
         val entry = checkNotNull(shell().quickAddEntry)
         val vm = provider(entry)[CollectionEditorViewModel::class]
@@ -213,6 +219,13 @@ object HostLifecycleProbe {
         check(job.isActive && job !== lastNotificationSettingsJob)
         check(lastNotificationSettingsJob?.isCancelled != false)
         lastNotificationSettingsJob = job
+    }
+
+    fun saveNotificationTime() {
+        val entry = checkNotNull(shell().notificationSettingsEntry)
+        val vm = provider(entry)[NotificationSettingsViewModel::class]
+        check(vm.state.value.hasLoaded && vm.state.value.saveRevision == 0)
+        vm.savePreferences(vm.state.value.preferences.copy(hour = 18, minute = 30))
     }
 
     fun closeNotificationSettings() { shell().back() }
