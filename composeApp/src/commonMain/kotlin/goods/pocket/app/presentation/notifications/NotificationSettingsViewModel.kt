@@ -130,17 +130,7 @@ class NotificationSettingsViewModel(
                 } else {
                     clearPendingSave()
                 }
-                runtime.committedPreferences = preferences
-                runtime.mutableState.update { it.copy(preferences = preferences) }
-                val previous = state.preferences
-                val disabledKind = (previous.eventsEnabled && !preferences.eventsEnabled) ||
-                    (previous.reservationsEnabled && !preferences.reservationsEnabled)
-                // A partial opt-out must reach the platform even if the next read is delayed.
-                if (previous == preferences || (preferences.isEnabled && disabledKind)) {
-                    runtime.requestSync()
-                } else if (runtime.state.value.hasLoadFailure) {
-                    runtime.retryLoad()
-                }
+                runtime.preferencesSaved(preferences)
             }
         } catch (exception: CancellationException) {
             throw exception

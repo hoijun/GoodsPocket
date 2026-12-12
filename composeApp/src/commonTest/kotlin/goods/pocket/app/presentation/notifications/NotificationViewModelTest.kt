@@ -619,6 +619,92 @@ class NotificationViewModelTest {
     }
 
     @Test
+    fun turningRemindersBackOnDoesNotWaitForThePreviousOffValue() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled)
+        runCurrent()
+        val original = fixture.gateway.scheduled
+        assertEquals(2, original.size)
+        val gate = CompletableDeferred<Unit>()
+        fixture.preferences.readGate = gate
+
+        fixture.editor.savePreferences(NotificationPreferences())
+        runCurrent()
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+
+        fixture.reopenEditor()
+        runCurrent()
+        fixture.editor.savePreferences(enabled)
+        runCurrent()
+        assertEquals(enabled, fixture.preferences.stored.value)
+        assertEquals(original, fixture.gateway.scheduled)
+        assertFalse(fixture.editor.state.value.isSaving)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+
+        val replacements = fixture.gateway.replacements
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(original, fixture.gateway.scheduled)
+        assertEquals(replacements, fixture.gateway.replacements)
+        assertEquals(2, fixture.preferences.writes)
+    }
+
+    @Test
+    fun observingAllOffBeforeSaveReturnsDoesNotRepeatCancellation() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled)
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        fixture.preferences.writeGate = gate
+        fixture.gateway.syncFailures = 1
+        fixture.editor.savePreferences(NotificationPreferences())
+        runCurrent()
+        fixture.preferences.stored.value = NotificationPreferences()
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(fixture.editor.state.value.hasSyncFailure)
+        assertEquals(2, fixture.gateway.scheduled.size)
+        fixture.editor.retrySync()
+        runCurrent()
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+        assertEquals(1, fixture.preferences.writes)
+    }
+
+    @Test
+    fun disablingAllClearsBothKindsWhenAnOlderReadArrivesAndTheNextReadFails() = runTest {
+        val fixture = Fixture(backgroundScope, initial = enabled.copy(eventsEnabled = true))
+        fixture.events.stored.value = listOf(releaseEvent)
+        runCurrent()
+        assertEquals(4, fixture.gateway.scheduled.size)
+        val gate = CompletableDeferred<Unit>()
+        fixture.preferences.writeGate = gate
+        fixture.editor.savePreferences(NotificationPreferences())
+        runCurrent()
+        fixture.holder.retryLoad()
+        runCurrent()
+        fixture.preferences.failReads.value = true
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(NotificationPreferences(), fixture.preferences.stored.value)
+        assertEquals(NotificationPreferences(), fixture.editor.state.value.preferences)
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(0, fixture.editor.state.value.scheduledCount)
+        assertTrue(fixture.editor.state.value.hasLoadFailure)
+        assertFalse(fixture.editor.state.value.hasSyncFailure)
+        assertEquals(1, fixture.editor.state.value.saveRevision)
+
+        fixture.preferences.failReads.value = false
+        fixture.holder.retryLoad()
+        runCurrent()
+        assertFalse(fixture.editor.state.value.hasLoadFailure)
+        assertTrue(fixture.gateway.scheduled.isEmpty())
+        assertEquals(1, fixture.preferences.writes)
+    }
+
+    @Test
     fun disablingDuringLanguageMismatchRemovesExistingRemindersWithoutWaitingForCopy() = runTest {
         val fixture = Fixture(backgroundScope, initial = enabled)
         runCurrent()
@@ -965,6 +1051,7 @@ private class NotificationPreferencesFake(initial: NotificationPreferences) :
     NotificationPreferencesRepository {
     val stored = MutableStateFlow(initial)
     val failReads = MutableStateFlow(false)
+    var readGate: CompletableDeferred<Unit>? = null
     var writes = 0
     var writeFailures = 0
     var writeGate: CompletableDeferred<Unit>? = null
@@ -973,7 +1060,10 @@ private class NotificationPreferencesFake(initial: NotificationPreferences) :
         kotlinx.coroutines.flow.combine(stored, failReads) { preferences, shouldFail ->
             if (shouldFail) throw fixtureFailure()
             preferences
-        }.collect { emit(it) }
+        }.collect {
+            readGate?.await()
+            emit(it)
+        }
     }
     override suspend fun get(): NotificationPreferences = stored.value
     override suspend fun update(preferences: NotificationPreferences) {

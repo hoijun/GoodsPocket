@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 
 /** Shared native-operation ordering and synchronization results; owns no editor or coroutine scope. */
@@ -15,8 +16,36 @@ class NotificationRuntime {
     internal val mutableState = MutableStateFlow(NotificationRuntimeState())
     val state: StateFlow<NotificationRuntimeState> = mutableState.asStateFlow()
 
-    // A committed preference change must not be replaced by an older observation.
-    internal var committedPreferences: NotificationPreferences? = null
+    // The platform can finish scheduling before the database emits a saved change.
+    private var awaitingObservation = false
+    internal var pendingSync: NotificationPreferences? = null
+
+    internal fun preferencesSaved(preferences: NotificationPreferences) {
+        val previous = state.value.preferences
+        if (previous != preferences) awaitingObservation = true
+        pendingSync = preferences
+        mutableState.update { it.copy(preferences = preferences) }
+
+        val disabledKind = (previous.eventsEnabled && !preferences.eventsEnabled) ||
+            (previous.reservationsEnabled && !preferences.reservationsEnabled)
+        // Opt-outs need no fresh data. Saving unchanged values produces no new input.
+        if (!preferences.isEnabled || previous == preferences || disabledKind) {
+            requestSync()
+        } else if (state.value.hasLoadFailure) {
+            retryLoad()
+        }
+    }
+
+    internal fun preferencesObserved(preferences: NotificationPreferences) {
+        val previous = state.value
+        if (awaitingObservation && preferences != previous.preferences) return
+        awaitingObservation = false
+        mutableState.update {
+            it.copy(preferences = preferences, hasLoaded = true, hasLoadFailure = false)
+        }
+        val changed = !previous.hasLoaded || previous.preferences != preferences
+        if (changed && !preferences.isEnabled) requestSync()
+    }
 
     fun retryLoad() {
         requests.trySend(NotificationRuntimeRequest.RELOAD)

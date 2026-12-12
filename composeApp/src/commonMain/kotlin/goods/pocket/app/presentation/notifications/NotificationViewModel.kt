@@ -159,7 +159,7 @@ class NotificationViewModel(
                     it.copy(
                         hasLoadFailure = true,
                         syncAttempt = it.syncAttempt + 1,
-                        hasSyncFailure = it.hasSyncFailure || runtime.committedPreferences != null,
+                        hasSyncFailure = it.hasSyncFailure || runtime.pendingSync != null,
                     )
                 }
             }
@@ -167,22 +167,21 @@ class NotificationViewModel(
     }
 
     private suspend fun observePreferences() = coroutineScope {
-        val preferences = preferencesRepository.observe().distinctUntilChanged()
-            .onEach { next ->
-                latestInput.value = null
-                _state.update {
-                    it.copy(preferences = next, hasLoaded = true, hasLoadFailure = false)
-                }
-            }.stateIn(this)
+        launch {
+            preferencesRepository.observe().collect { observed ->
+                runtime.operations.withLock { runtime.preferencesObserved(observed) }
+            }
+        }
+
+        // A save can complete before the database observer delivers the previous selection.
+        val preferences = state.filter { it.hasLoaded && !it.hasLoadFailure }
+            .map { it.preferences }
+            .distinctUntilChanged()
+            .onEach { latestInput.value = null }
+            .stateIn(this)
 
         preferences.map { it.isEnabled }.distinctUntilChanged().collectLatest { enabled ->
-            if (!enabled) {
-                preferences.filter { !it.isEnabled }.collect {
-                    acceptInput(ReminderInput(it, messages = null))
-                }
-                return@collectLatest
-            }
-            observeLanguage(preferences.filter { it.isEnabled })
+            if (enabled) observeLanguage(preferences.filter { it.isEnabled })
         }
     }
 
@@ -202,7 +201,7 @@ class NotificationViewModel(
     private suspend fun onMissingMessages(preferences: NotificationPreferences) {
         runtime.operations.withLock {
             val input = ReminderInput(preferences, messages = null)
-            when (runtime.committedPreferences) {
+            when (runtime.pendingSync) {
                 null -> acceptInput(input)
                 preferences -> {
                     // A saved opt-out already requested its own sync. Keep this input for retry.
@@ -248,8 +247,13 @@ class NotificationViewModel(
     }
 
     private suspend fun synchronize() = runtime.operations.withLock {
-        val committed = runtime.committedPreferences
-        val input = latestInput.value
+        val committed = runtime.pendingSync
+        val current = _state.value
+        val input = if (current.hasLoaded && !current.preferences.isEnabled) {
+            ReminderInput(current.preferences, messages = null)
+        } else {
+            latestInput.value
+        }
         try {
             if (input == null || (committed != null && committed != input.preferences)) {
                 if (committed?.isEnabled == true) cancelDisabledKind(committed)
@@ -281,9 +285,7 @@ class NotificationViewModel(
                 emptyList()
             }
             gateway.replaceScheduled(desired)
-            if (runtime.committedPreferences == input.preferences) {
-                runtime.committedPreferences = null
-            }
+            runtime.pendingSync = null
             _state.update {
                 it.copy(
                     hasSyncFailure = false,
