@@ -32,7 +32,7 @@ internal fun ShellUiState.toNavigationSnapshot(): List<String> {
         targetId,
         if (quickAddTarget == QuickAddTarget.EVENT) "event" else "collection",
         when {
-            tutorialEntryId == null -> "closed"
+            tutorialEntryId == null || checkingTutorialHistory -> "closed"
             tutorialReplay -> "replay"
             else -> "eligibility"
         },

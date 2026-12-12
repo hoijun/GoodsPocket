@@ -30,56 +30,49 @@ fun TutorialRoute(
     onReturnHome: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (tutorialViewModel == null) {
-        content()
-        return
-    }
-    val state by tutorialViewModel.state.collectAsStateWithLifecycle()
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
     val settings by preferencesViewModel.state.collectAsStateWithLifecycle()
     val targets = rememberTutorialTargets()
-    val plusReady = targets.bounds(TutorialTarget.QuickAdd) != null
-    val ready = shell.destination == AppDestination.Home &&
-        !shell.isQuickAddOpen &&
-        shell.detail == null &&
-        shell.editor == null &&
-        shell.pendingDelete == null &&
-        settings.hasLoaded &&
-        homeReady &&
-        plusReady
-    LaunchedEffect(state.shouldAutoStart, ready) {
-        if (ready && state.shouldAutoStart) tutorialViewModel.startAutomatically()
-    }
-    LaunchedEffect(state.shouldReturnHome) {
-        if (state.shouldReturnHome) {
-            shellViewModel.closeQuickAdd()
-            onReturnHome()
-            shellViewModel.navigate(AppDestination.Home)
-            tutorialViewModel.acknowledgeReturnHome()
+    val interaction = tutorialViewModel?.let {
+        val state by it.state.collectAsStateWithLifecycle()
+        val plusReady = targets.bounds(TutorialTarget.QuickAdd) != null
+        val ready = shell.destination == AppDestination.Home &&
+            !shell.isQuickAddOpen &&
+            shell.detail == null &&
+            shell.editor == null &&
+            shell.pendingDelete == null &&
+            !shell.isNotificationSettingsOpen &&
+            settings.hasLoaded &&
+            homeReady &&
+            plusReady
+        LaunchedEffect(tutorialViewModel, state.shouldAutoStart, ready) {
+            val entryId = shell.tutorialEntryId ?: return@LaunchedEffect
+            if (ready && state.shouldAutoStart && tutorialViewModel.startAutomatically()) {
+                shellViewModel.tutorialStarted(entryId)
+            }
         }
-    }
-    val interaction = TutorialInteraction(
-        state = state,
-        onActionCompleted = tutorialViewModel::onActionCompleted,
-        onSkip = tutorialViewModel::skip,
-        onFinish = tutorialViewModel::finish,
-        onRetrySave = tutorialViewModel::retrySave,
-        onContinue = tutorialViewModel::continueWithoutSaving,
-    )
-    TutorialSystemBackHandler(state.isActive && !shell.isQuickAddOpen) {
-        if (state.hasSaveFailure) {
-            tutorialViewModel.continueWithoutSaving()
-        } else {
-            tutorialViewModel.skip()
+        LaunchedEffect(state.shouldReturnHome) {
+            if (state.shouldReturnHome) {
+                shellViewModel.closeQuickAdd()
+                onReturnHome()
+                shellViewModel.navigate(AppDestination.Home)
+                tutorialViewModel.acknowledgeReturnHome()
+            }
         }
-    }
-    CompositionLocalProvider(
-        LocalTutorialTargets provides targets,
-        LocalTutorialInteraction provides interaction,
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            content()
-            if (!shell.isQuickAddOpen) TutorialWindowOverlay(targets)
+        val actions = TutorialInteraction(
+            state = state,
+            onActionCompleted = tutorialViewModel::onActionCompleted,
+            onSkip = tutorialViewModel::skip,
+            onFinish = tutorialViewModel::finish,
+            onRetrySave = tutorialViewModel::retrySave,
+            onContinue = tutorialViewModel::continueWithoutSaving,
+        )
+        TutorialSystemBackHandler(state.isActive && !shell.isQuickAddOpen) {
+            if (state.hasSaveFailure) {
+                tutorialViewModel.continueWithoutSaving()
+            } else {
+                tutorialViewModel.skip()
+            }
         }
         if (state.hasLoadFailure) {
             AlertDialog(
@@ -96,6 +89,17 @@ fun TutorialRoute(
                     }
                 },
             )
+        }
+        actions
+    }
+    // Keep the same composition slot for restored editors when the history check finishes.
+    CompositionLocalProvider(
+        LocalTutorialTargets provides targets.takeIf { interaction != null },
+        LocalTutorialInteraction provides interaction,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            if (!shell.isQuickAddOpen) TutorialWindowOverlay(targets)
         }
     }
 }

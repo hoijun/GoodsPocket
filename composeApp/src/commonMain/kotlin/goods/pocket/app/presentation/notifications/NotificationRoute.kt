@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import goods.pocket.app.domain.notification.ReminderMessages
 import goods.pocket.app.presentation.i18n.LocalAppLanguageCode
 import goods.pocket.app.presentation.i18n.tr
+import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.navigation.ShellViewModel
 import goods.pocket.app.presentation.notifications.NotificationViewModel
 import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
@@ -53,7 +54,7 @@ internal fun NotificationRoute(
     val tutorialBusy = tutorial?.let {
         it.isActive ||
             it.isLoading ||
-            it.shouldAutoStart ||
+            (it.shouldAutoStart && shell.destination == AppDestination.Home) ||
             it.hasLoadFailure ||
             it.isSaving ||
             it.shouldReturnHome

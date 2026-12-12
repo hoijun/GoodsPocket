@@ -153,6 +153,22 @@ class TutorialLifecycleTest {
     }
 
     @Test
+    fun closedGuideWithoutPersistedHistoryIsOfferedOnTheNextLaunch() {
+        launchFirstStep()
+        val shell = shellViewModel()
+        compose.runOnIdle { shell.closeTutorial(checkNotNull(shell.tutorialEntry).id) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tutorial_card").assertDoesNotExist()
+        checkNotNull(scenario).moveToState(Lifecycle.State.CREATED)
+        closeActivity()
+        assertFalse(runBlocking { tutorial.hasSeenIntro() })
+
+        launchFirstStep()
+        assertNotSame(shell, shellViewModel())
+        assertFalse(runBlocking { tutorial.hasSeenIntro() })
+    }
+
+    @Test
     fun skippingPersistsHistoryAndDoesNotAutomaticallyRestartInANewSession() {
         launchFirstStep()
         openQuickAdd()

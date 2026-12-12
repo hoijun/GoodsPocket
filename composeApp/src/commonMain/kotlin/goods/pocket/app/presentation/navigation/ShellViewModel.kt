@@ -23,6 +23,7 @@ data class ShellUiState(
     val quickAddSaveKey: String? = null,
     val tutorialEntryId: Long? = null,
     val tutorialReplay: Boolean = false,
+    val checkingTutorialHistory: Boolean = false,
 )
 
 class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String>? = null) :
@@ -86,13 +87,26 @@ class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String
 
     fun openTutorial(replay: Boolean = false): Long {
         val requestId = nextEntryId++
-        updateNavigation { it.copy(tutorialEntryId = requestId, tutorialReplay = replay) }
+        updateNavigation {
+            it.copy(
+                tutorialEntryId = requestId,
+                tutorialReplay = replay,
+                checkingTutorialHistory = false,
+            )
+        }
         return requestId
+    }
+
+    fun tutorialStarted(entryId: Long) {
+        if (tutorialEntry?.id != entryId) return
+        updateNavigation { it.copy(checkingTutorialHistory = false) }
     }
 
     fun closeTutorial(entryId: Long) {
         if (tutorialEntry?.id != entryId) return
-        updateNavigation { it.copy(tutorialEntryId = null, tutorialReplay = false) }
+        updateNavigation {
+            it.copy(tutorialEntryId = null, tutorialReplay = false, checkingTutorialHistory = false)
+        }
     }
 
     fun back() {
@@ -234,7 +248,9 @@ class ShellViewModel(private val ids: IdGenerator, restoredSnapshot: List<String
             editorSaveKey = restored.editor?.let {
                 restored.editorSaveKey ?: ids.generate("editor")
             },
-            tutorialEntryId = restored.tutorialEntryId?.let { nextEntryId++ },
+            // Closing the guide for one session does not prove its history was persisted.
+            tutorialEntryId = nextEntryId++,
+            checkingTutorialHistory = restored.tutorialEntryId == null,
         )
     }
 

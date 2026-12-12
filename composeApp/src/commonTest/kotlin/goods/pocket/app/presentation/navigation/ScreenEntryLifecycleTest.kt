@@ -151,6 +151,25 @@ class ScreenEntryLifecycleTest {
     }
 
     @Test
+    fun restoredHostRechecksHistoryWithoutDiscardingTheOpenDraft() = withShell { shell, _ ->
+        shell.closeTutorial(checkNotNull(shell.tutorialEntry).id)
+        shell.openQuickAdd()
+        val saved = shell.snapshot()
+        shell.restore(saved)
+        val check = checkNotNull(shell.tutorialEntry)
+        assertTrue(shell.state.value.isQuickAddOpen)
+        assertEquals(saved, shell.snapshot())
+
+        shell.closeQuickAdd()
+        shell.tutorialStarted(check.id)
+        shell.openQuickAdd()
+        shell.restore(shell.snapshot())
+        assertFalse(shell.state.value.isQuickAddOpen)
+        assertEquals(AppDestination.Home, shell.state.value.destination)
+        checkNotNull(shell.tutorialEntry)
+    }
+
+    @Test
     fun quickAddSaveIdentitySurvivesRestoreButChangesForTheNextVisit() = withShell { shell, _ ->
         shell.closeTutorial(checkNotNull(shell.tutorialEntry).id)
         shell.openQuickAdd()
