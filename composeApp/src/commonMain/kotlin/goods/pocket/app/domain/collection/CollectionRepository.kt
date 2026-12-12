@@ -19,16 +19,24 @@ interface CollectionRepository {
 
     suspend fun deleteEntry(id: String)
     suspend fun cancelReservation(id: String, canceledAt: String): ReservationResult
+
+    /** Returns the entry from the same transaction that records receipt. */
     suspend fun receiveReservation(
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult
+    ): ReceiptResult
 }
 
 enum class ReservationResult {
     UPDATED,
     NOT_FOUND,
     NOT_RESERVED,
-    ALREADY_RECEIVED,
+}
+
+sealed interface ReceiptResult {
+    data class Updated(val entry: CollectionEntry) : ReceiptResult
+    data class AlreadyReceived(val entry: CollectionEntry) : ReceiptResult
+    data object NotFound : ReceiptResult
+    data object NotReserved : ReceiptResult
 }

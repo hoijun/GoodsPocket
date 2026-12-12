@@ -8,12 +8,14 @@ import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.repository.RepositoryFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -117,8 +119,7 @@ class CollectionEditTransitionSqlTest {
                 )
             val original = entry(CollectionEntryStatus.RESERVED)
             repository.createEntry(original)
-            assertEquals(
-                ReservationResult.UPDATED,
+            assertIs<ReceiptResult.Updated>(
                 repository.receiveReservation(original.id, "2026-11-29T03:00:00Z", "2026-11-29"),
             )
             val received = assertNotNull(repository.getEntry(original.id))

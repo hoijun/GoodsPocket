@@ -33,8 +33,8 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
-import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventRepository
 import goods.pocket.app.domain.event.EventType
@@ -101,8 +101,7 @@ class PendingObservationUiTest {
 
             compose.waitUntil(10_000) {
                 fixture.collection.state.value.entry(fixture.reserved.id)?.status ==
-                    CollectionEntryStatus.OWNED &&
-                    fixture.collection.state.value.receiptPendingId == null
+                    CollectionEntryStatus.OWNED
             }
             compose.runOnIdle { fixture.collectionGate.release.complete(Unit) }
             compose.waitUntil(10_000) { fixture.collection.state.value.hasLoadFailure }
@@ -207,13 +206,7 @@ private fun ReceivedDetail(fixture: PendingObservationFixture) {
     state.entry(fixture.reserved.id)?.let { entry ->
         CollectionEntryDetailSheet(
             entry = entry,
-            commandState = if (state.receiptPendingId == entry.id) {
-                state.receiptRefresh
-            } else {
-                state.command
-            },
-            actionsEnabled = state.canEdit(entry.id),
-            receiptEnabled = state.receiptPendingId == null,
+            commandState = state.command,
             onDismiss = {},
             onEdit = {},
             onDelete = {},
@@ -330,7 +323,7 @@ private class PendingObservationFixture(context: Context) {
                 id: String,
                 receivedAt: String,
                 receivedDate: String,
-            ): ReservationResult {
+            ): ReceiptResult {
                 receiptWrites.incrementAndGet()
                 return storedEntries.receiveReservation(id, receivedAt, receivedDate)
             }

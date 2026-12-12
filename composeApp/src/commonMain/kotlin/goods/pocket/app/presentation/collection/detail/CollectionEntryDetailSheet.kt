@@ -82,9 +82,6 @@ private val DetailDanger = Color(0xFFFF5A52)
 fun CollectionEntryDetailSheet(
     entry: CollectionEntry,
     commandState: CommandState = CommandState(),
-    actionsEnabled: Boolean = true,
-    receiptEnabled: Boolean = true,
-    canDismiss: Boolean = !commandState.isRunning,
     onRetry: () -> Unit = {},
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
@@ -96,7 +93,7 @@ fun CollectionEntryDetailSheet(
 
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        canDismiss = canDismiss,
+        canDismiss = !commandState.isRunning,
         dragHandle = null,
         shape = RoundedCornerShape(
             topStart = CollectionDetailReferenceMetrics.SheetCornerRadius,
@@ -132,13 +129,10 @@ fun CollectionEntryDetailSheet(
                     footer = {
                         CollectionDetailFooter(
                             entry = entry,
-                            isEnabled = actionsEnabled && !commandState.isRunning,
-                            receiptEnabled = receiptEnabled,
-                            onEdit = { if (!commandState.isRunning) onEdit() },
-                            onDelete = { if (!commandState.isRunning) onDelete() },
-                            onMarkReceived = onMarkReceived?.let { action ->
-                                { if (!commandState.isRunning) action() }
-                            },
+                            isEnabled = !commandState.isRunning,
+                            onEdit = onEdit,
+                            onDelete = onDelete,
+                            onMarkReceived = onMarkReceived,
                         )
                     },
                 ) {
@@ -197,7 +191,6 @@ private fun CollectionDetailContent(entry: CollectionEntry) {
 private fun CollectionDetailFooter(
     entry: CollectionEntry,
     isEnabled: Boolean,
-    receiptEnabled: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMarkReceived: (() -> Unit)?,
@@ -210,7 +203,7 @@ private fun CollectionDetailFooter(
         if (entry.status == CollectionEntryStatus.RESERVED && onMarkReceived != null) {
             Button(
                 onClick = onMarkReceived,
-                enabled = isEnabled && receiptEnabled,
+                enabled = isEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = CollectionDetailReferenceMetrics.ActionHeight),

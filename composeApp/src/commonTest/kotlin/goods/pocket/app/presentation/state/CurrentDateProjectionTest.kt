@@ -6,6 +6,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.collection.collectionRecencyOrder
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
@@ -236,7 +237,7 @@ private class ProjectionCollections(entries: List<CollectionEntry>) : Collection
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult = unexpectedWrite()
+    ): ReceiptResult = unexpectedWrite()
 
     private fun unexpectedWrite(): Nothing {
         writeAttempts++

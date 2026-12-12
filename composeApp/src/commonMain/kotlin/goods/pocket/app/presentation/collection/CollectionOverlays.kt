@@ -49,25 +49,8 @@ internal fun CollectionOverlays(
             CollectionEntryDetailSheet(
                 entry = entry,
                 completionFeedback = completionFeedback,
-                commandState = if (collection.receiptPendingId ==
-                    entry.id
-                ) {
-                    collection.receiptRefresh
-                } else {
-                    collection.command
-                },
-                actionsEnabled = collection.canEdit(entry.id),
-                receiptEnabled = collection.receiptPendingId == null,
-                canDismiss = !collection.command.isRunning,
-                onRetry = {
-                    if (collection.receiptPendingId ==
-                        entry.id
-                    ) {
-                        collectionViewModel.retryReceiptRefresh()
-                    } else {
-                        collectionViewModel.command.retry()
-                    }
-                },
+                commandState = collection.command,
+                onRetry = collectionViewModel.command::retry,
                 onDismiss = {
                     if (!collection.command.isRunning) {
                         collectionViewModel.command.cancel()

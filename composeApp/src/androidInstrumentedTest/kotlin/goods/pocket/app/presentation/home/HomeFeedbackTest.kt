@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
@@ -206,5 +207,5 @@ private class HomeFeedbackRepository : CollectionRepository {
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult = error("Read-only fixture")
+    ): ReceiptResult = error("Read-only fixture")
 }

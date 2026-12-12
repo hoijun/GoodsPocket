@@ -202,31 +202,16 @@ class FeatureViewModelsTest {
     }
 
     @Test
-    fun receiptRefreshFailureBlocksStaleEditingAndRetriesOnlyRead() = runTest {
+    fun editingAfterReceiptUsesTheCommittedEntryWhileObservationIsDelayed() = runTest {
         val reserved = entry().copy(
             status = CollectionEntryStatus.RESERVED,
             releaseDate = "2026-10-08",
             reservationStore = "Store",
         )
         val backing = InMemoryCollectionRepository(listOf(reserved))
-        var receipts = 0
-        var readFails = true
         val repository = object : CollectionRepository by backing {
             override fun observeEntries(): Flow<List<CollectionEntry>> = flow {
-                emit(backing.getEntries())
                 awaitCancellation()
-            }
-            override suspend fun receiveReservation(
-                id: String,
-                receivedAt: String,
-                receivedDate: String,
-            ): goods.pocket.app.domain.collection.ReservationResult {
-                receipts++
-                return backing.receiveReservation(id, receivedAt, receivedDate)
-            }
-            override suspend fun getEntry(id: String): CollectionEntry? {
-                if (readFails && receipts > 0) error("refresh unavailable")
-                return backing.getEntry(id)
             }
         }
         val holder =
@@ -240,25 +225,7 @@ class FeatureViewModelsTest {
         runCurrent()
         holder.markReceived(reserved.id) {}
         runCurrent()
-        assertFalse(holder.state.value.canEdit(reserved.id))
-        holder.save(
-            CollectionDraft(
-                "Wrong stale edit",
-                "goods",
-                CollectionEntryStatus.RESERVED,
-                reservationStore = "Store",
-                releaseDate = "2026-10-08",
-            ),
-            reserved.id,
-        ) {
-        }
-        runCurrent()
-        assertEquals(CollectionEntryStatus.OWNED, backing.getEntry(reserved.id)?.status)
-        readFails = false
-        holder.retryReceiptRefresh()
-        runCurrent()
-        assertEquals(1, receipts)
-        assertTrue(holder.state.value.canEdit(reserved.id))
+        assertEquals(backing.getEntry(reserved.id), holder.state.value.entry(reserved.id))
         assertEquals(CollectionEntryStatus.OWNED, holder.state.value.entry(reserved.id)?.status)
         assertNotNull(holder.state.value.entry(reserved.id)?.reservation?.receivedAt)
         holder.save(
@@ -267,6 +234,7 @@ class FeatureViewModelsTest {
         ) {
         }
         runCurrent()
+        assertEquals("Edited after receipt", backing.getEntry(reserved.id)?.name)
         assertEquals(CollectionEntryStatus.OWNED, backing.getEntry(reserved.id)?.status)
         assertNotNull(backing.getEntry(reserved.id)?.reservation?.receivedAt)
     }

@@ -8,8 +8,8 @@ import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
-import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.presentation.collection.editor.collectionEditorDraft
@@ -17,6 +17,7 @@ import goods.pocket.app.testing.CollectionFeatureFixture
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -55,8 +56,8 @@ class ReceiptPurchaseStoreSqlTest {
                         ).copy(purchaseStore = purchaseStore)
                         repository.createEntry(original)
 
-                        assertEquals(ReservationResult.UPDATED, receive(original.id))
-                        val received = assertNotNull(repository.getEntry(original.id))
+                        val result = assertIs<ReceiptResult.Updated>(receive(original.id))
+                        val received = result.entry
                         val wanted = original.copy(
                             status = CollectionEntryStatus.OWNED,
                             purchaseDate = clock.currentDate(),
@@ -67,7 +68,7 @@ class ReceiptPurchaseStoreSqlTest {
                             updatedAt = clock.currentTimestamp(),
                         )
                         assertEquals(wanted, received)
-                        assertEquals(ReservationResult.ALREADY_RECEIVED, receive(original.id))
+                        assertEquals(ReceiptResult.AlreadyReceived(wanted), receive(original.id))
                         assertEquals(wanted, repository.getEntry(original.id))
                         expected += wanted
                     }
@@ -116,8 +117,8 @@ class ReceiptPurchaseStoreSqlTest {
                 val original = reserved("edit-store")
                 repository.createEntry(original)
                 val receive = MarkPreorderReceivedUseCase(repository, clock)
-                assertEquals(ReservationResult.UPDATED, receive(original.id))
-                val received = assertNotNull(repository.getEntry(original.id))
+                val result = assertIs<ReceiptResult.Updated>(receive(original.id))
+                val received = result.entry
                 assertEquals(
                     original.reservationStore,
                     collectionEditorDraft(received).purchaseStore,

@@ -1,7 +1,6 @@
 package goods.pocket.app.presentation.collection
 
 import goods.pocket.app.domain.collection.CollectionEntry
-import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.common.async.CommandState
 
 data class CollectionUiState(
@@ -11,12 +10,8 @@ data class CollectionUiState(
     val isLoading: Boolean = true,
     val hasLoadFailure: Boolean = false,
     val command: CommandState = CommandState(),
-    val receiptRefresh: CommandState = CommandState(),
-    val receiptPendingId: String? = null,
     val hasLoaded: Boolean = false,
     val summaryCurrencyCode: String = "KRW",
 ) {
-    fun canEdit(id: String): Boolean = receiptPendingId != id && !command.isRunning
-
     fun entry(id: String): CollectionEntry? = entries.firstOrNull { it.id == id }
 }

@@ -11,6 +11,7 @@ import goods.pocket.app.data.repository.SqlSettingsRepository
 import goods.pocket.app.db.GoodsPocketDatabase
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.event.Event
@@ -22,6 +23,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -261,11 +263,11 @@ class SqlRepositoryTest {
         assertTrue(collections.getEntries().isEmpty())
         assertEquals(12000L, collections.getAllEntries().single().reservation?.totalPrice)
         assertEquals(
-            ReservationResult.NOT_RESERVED,
+            ReceiptResult.NotReserved,
             collections.receiveReservation("entry-1", "2026-10-05T00:00:00Z", "2026-10-05"),
         )
         assertEquals(
-            ReservationResult.NOT_FOUND,
+            ReceiptResult.NotFound,
             collections.receiveReservation("missing", "2026-10-05T00:00:00Z", "2026-10-05"),
         )
         driver.close()
@@ -431,8 +433,7 @@ class SqlRepositoryTest {
             assertTrue(repository.getEntries().isEmpty())
             val entry = reservedEntry()
             repository.createEntry(entry)
-            assertEquals(
-                ReservationResult.UPDATED,
+            assertIs<ReceiptResult.Updated>(
                 repository.receiveReservation(entry.id, "2026-10-04T10:00:00Z", "2026-10-04"),
             )
             val received = repository.getEntry(entry.id)
@@ -440,7 +441,7 @@ class SqlRepositoryTest {
             assertEquals(entry.reservation?.totalPrice, received?.reservation?.totalPrice)
             assertEquals("2026-10-04T10:00:00Z", received?.reservation?.receivedAt)
             assertEquals(
-                ReservationResult.ALREADY_RECEIVED,
+                ReceiptResult.AlreadyReceived(assertNotNull(received)),
                 repository.receiveReservation(entry.id, "2026-10-05T10:00:00Z", "2026-10-05"),
             )
             driver.close()

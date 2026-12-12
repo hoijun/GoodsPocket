@@ -94,22 +94,13 @@ class PendingSavesTest {
     }
 
     @Test
-    fun receiptRefreshDoesNotReplaceAnotherSuccessfulEdit() = runTest {
+    fun receiptAndAnotherEditStayVisibleWhenListReadsFail() = runTest {
         val reserved = entry("reserved").copy(status = CollectionEntryStatus.RESERVED)
         val other = entry("other")
         val backing = InMemoryCollectionRepository(listOf(reserved, other))
         val reads = SaveReadStream(listOf(reserved, other))
-        var refreshFails = true
         val repository = object : CollectionRepository by backing {
             override fun observeEntries(): Flow<List<CollectionEntry>> = reads.observe()
-
-            override suspend fun getEntry(id: String): CollectionEntry? {
-                val entry = backing.getEntry(id)
-                if (refreshFails && entry?.reservation?.receivedAt != null) {
-                    error("receipt read unavailable")
-                }
-                return entry
-            }
         }
         val holder = CollectionFeatureFixture(
             repository,
@@ -123,12 +114,8 @@ class PendingSavesTest {
         runCurrent()
         holder.markReceived(reserved.id) {}
         runCurrent()
-        assertTrue(holder.state.value.receiptRefresh.hasFailure)
+        assertTrue(holder.state.value.hasLoadFailure)
         holder.save(collectionEditorDraft(other).copy(name = "Other saved"), other.id) {}
-        runCurrent()
-
-        refreshFails = false
-        holder.retryReceiptRefresh()
         runCurrent()
 
         assertEquals(CollectionEntryStatus.OWNED, holder.state.value.entry(reserved.id)?.status)

@@ -13,6 +13,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.event.Event
@@ -25,6 +26,7 @@ import goods.pocket.app.testing.EventFeatureFixture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -240,8 +242,7 @@ class MutationReadRecoverySqlTest {
             )
             runCurrent()
             assertEquals(CollectionEntryStatus.RESERVED, holder.state.value.entry(entry.id)?.status)
-            assertEquals(
-                ReservationResult.UPDATED,
+            assertIs<ReceiptResult.Updated>(
                 backing.receiveReservation(entry.id, clock.currentTimestamp(), clock.currentDate()),
             )
 

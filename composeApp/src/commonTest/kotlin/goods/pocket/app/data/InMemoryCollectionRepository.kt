@@ -3,6 +3,7 @@ package goods.pocket.app.data
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.collection.collectionRecencyOrder
@@ -80,25 +81,20 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult {
-        val entry = getEntry(id) ?: return ReservationResult.NOT_FOUND
-        if (entry.reservation?.receivedAt != null) return ReservationResult.ALREADY_RECEIVED
-        if (entry.status != CollectionEntryStatus.RESERVED ||
-            entry.canceledAt != null
-        ) {
-            return ReservationResult.NOT_RESERVED
+    ): ReceiptResult {
+        val entry = getEntry(id) ?: return ReceiptResult.NotFound
+        if (entry.reservation?.receivedAt != null) return ReceiptResult.AlreadyReceived(entry)
+        if (entry.status != CollectionEntryStatus.RESERVED || entry.canceledAt != null) {
+            return ReceiptResult.NotReserved
         }
-        applyReservationTransition(
-            entry.copy(
-                status = CollectionEntryStatus.OWNED,
-                purchaseDate = entry.purchaseDate ?: receivedDate,
-                purchaseStore = entry.purchaseStore ?: entry.reservationStore,
-                reservation = (entry.reservation ?: ReservationDetails()).copy(
-                    receivedAt = receivedAt,
-                ),
-                updatedAt = receivedAt,
-            ),
+        val received = entry.copy(
+            status = CollectionEntryStatus.OWNED,
+            purchaseDate = entry.purchaseDate ?: receivedDate,
+            purchaseStore = entry.purchaseStore ?: entry.reservationStore,
+            reservation = (entry.reservation ?: ReservationDetails()).copy(receivedAt = receivedAt),
+            updatedAt = receivedAt,
         )
-        return ReservationResult.UPDATED
+        applyReservationTransition(received)
+        return ReceiptResult.Updated(received)
     }
 }

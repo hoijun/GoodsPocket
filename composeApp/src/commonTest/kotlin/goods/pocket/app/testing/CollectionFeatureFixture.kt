@@ -54,7 +54,7 @@ class CollectionFeatureFixture(
     fun save(draft: CollectionDraft, entryId: String? = null, onSuccess: (String) -> Unit) {
         if (command.state.value.isRunning) return
         val original = entryId?.let { tab.state.value.entry(it) }
-        if (entryId != null && (original == null || !tab.state.value.canEdit(entryId))) return
+        if (entryId != null && original == null) return
         if (activeEditor.value == null ||
             editingId != entryId ||
             (entryId == null && creationCompleted)
@@ -73,7 +73,6 @@ class CollectionFeatureFixture(
     fun resetFilters(segment: CollectionSegment = CollectionSegment.OWNED) =
         tab.resetFilters(segment)
     fun retryLoad() = tab.retryLoad()
-    fun retryReceiptRefresh() = tab.retryReceiptRefresh()
 
     fun markReceived(id: String, onSuccess: () -> Unit) {
         closeEditor()

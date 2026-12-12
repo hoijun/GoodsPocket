@@ -5,14 +5,15 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
-import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.repository.RepositoryFailure
 import goods.pocket.app.domain.repository.RepositoryOperation
 import goods.pocket.app.domain.service.AppClock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 
 class ReceiveReservationTest {
@@ -26,7 +27,7 @@ class ReceiveReservationTest {
         val original = entry()
         val repository = InMemoryCollectionRepository(listOf(original))
         val useCase = MarkPreorderReceivedUseCase(repository, clock)
-        assertEquals(ReservationResult.UPDATED, useCase(original.id))
+        val received = assertIs<ReceiptResult.Updated>(useCase(original.id)).entry
         assertEquals(
             original.copy(
                 status = CollectionEntryStatus.OWNED,
@@ -34,9 +35,10 @@ class ReceiveReservationTest {
                 updatedAt = "2026-10-03T15:05:00Z",
                 reservation = original.reservation?.copy(receivedAt = "2026-10-03T15:05:00Z"),
             ),
-            repository.getEntry(original.id),
+            received,
         )
-        assertEquals(ReservationResult.ALREADY_RECEIVED, useCase(original.id))
+        assertEquals(ReceiptResult.AlreadyReceived(received), useCase(original.id))
+        assertEquals(received, repository.getEntry(original.id))
     }
 
     @Test
@@ -48,9 +50,9 @@ class ReceiveReservationTest {
             ),
         )
         val useCase = MarkPreorderReceivedUseCase(repository, clock)
-        assertEquals(ReservationResult.NOT_FOUND, useCase("missing"))
-        assertEquals(ReservationResult.NOT_RESERVED, useCase("owned"))
-        assertEquals(ReservationResult.NOT_RESERVED, useCase("canceled"))
+        assertEquals(ReceiptResult.NotFound, useCase("missing"))
+        assertEquals(ReceiptResult.NotReserved, useCase("owned"))
+        assertEquals(ReceiptResult.NotReserved, useCase("canceled"))
     }
 
     @Test
@@ -63,7 +65,7 @@ class ReceiveReservationTest {
                 id: String,
                 receivedAt: String,
                 receivedDate: String,
-            ): ReservationResult = throw RepositoryFailure(RepositoryOperation.WRITE, cause)
+            ): ReceiptResult = throw RepositoryFailure(RepositoryOperation.WRITE, cause)
         }
         val failure =
             assertFailsWith<RepositoryFailure> {

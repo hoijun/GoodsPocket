@@ -6,10 +6,9 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
-import goods.pocket.app.presentation.collection.CollectionSegment
-import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.common.async.FeatureCommand
 import goods.pocket.app.presentation.common.async.FeatureObservation
 import goods.pocket.app.presentation.common.async.refreshAfterSave
@@ -33,40 +32,23 @@ class CollectionViewModel(
         FeatureObservation(viewModelScope, emptyList<CollectionEntry>(), repository::observeEntries)
     private val query = MutableStateFlow("")
     private val segment = MutableStateFlow(CollectionSegment.OWNED)
-    private val receiptPendingId = MutableStateFlow<String?>(null)
-    private val receiptRefresh = FeatureCommand(viewModelScope)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
-    private val operations =
-        combine(command.state, receiptRefresh.state, receiptPendingId, currencyCode) {
-                write,
-                read,
-                id,
-                currency,
-            ->
-            CollectionOperations(write, read, id, currency ?: "KRW")
-        }
     val state: StateFlow<CollectionUiState> = combine(
         content.state,
         query,
         segment,
-        operations,
-    ) {
-            data,
-            query,
-            segment,
-            operations,
-        ->
+        command.state,
+        currencyCode,
+    ) { data, query, segment, command, currency ->
         CollectionUiState(
-            data.value,
-            query,
-            segment,
-            data.isLoading,
-            data.hasFailure,
-            operations.write,
-            operations.receiptRead,
-            operations.receiptId,
+            entries = data.value,
+            query = query,
+            segment = segment,
+            isLoading = data.isLoading,
+            hasLoadFailure = data.hasFailure,
+            command = command,
             hasLoaded = data.hasLoaded,
-            summaryCurrencyCode = operations.currencyCode,
+            summaryCurrencyCode = currency ?: "KRW",
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, CollectionUiState())
 
@@ -85,8 +67,6 @@ class CollectionViewModel(
 
     fun retryLoad() = content.retry()
 
-    fun retryReceiptRefresh() = receiptRefresh.retry()
-
     fun acceptSaved(entry: CollectionEntry, isNew: Boolean = false) {
         content.refreshAfterSave(entry, CollectionEntry::id)
         if (isNew) {
@@ -101,34 +81,23 @@ class CollectionViewModel(
     }
 
     fun markReceived(id: String, onSuccess: () -> Unit) {
-        if (receiptPendingId.value != null) return
-        var received = false
+        var received: CollectionEntry? = null
         command.run(onSuccess = {
-            if (received) {
-                refreshReceivedEntry(id)
+            received?.let { entry ->
+                acceptSaved(entry)
+                segment.value = CollectionSegment.OWNED
                 onSuccess()
             }
         }) {
-            received = when (receive(id)) {
-                ReservationResult.UPDATED, ReservationResult.ALREADY_RECEIVED -> true
-                ReservationResult.NOT_FOUND, ReservationResult.NOT_RESERVED -> false
+            received = when (val result = receive(id)) {
+                is ReceiptResult.Updated -> result.entry
+                is ReceiptResult.AlreadyReceived -> result.entry
+                ReceiptResult.NotFound, ReceiptResult.NotReserved -> null
             }
-        }
-    }
-
-    private fun refreshReceivedEntry(id: String) {
-        receiptPendingId.value = id
-        receiptRefresh.run(onSuccess = {
-            receiptPendingId.value = null
-            segment.value = CollectionSegment.OWNED
-        }) {
-            val refreshed = checkNotNull(repository.getEntry(id))
-            acceptSaved(refreshed)
         }
     }
 
     fun deleteEntry(id: String, onSuccess: () -> Unit) {
-        if (receiptPendingId.value == id) return
         command.run(onSuccess = {
             removeFromList(id)
             onSuccess()
@@ -138,7 +107,6 @@ class CollectionViewModel(
     }
 
     fun cancelReservation(id: String, onSuccess: () -> Unit) {
-        if (receiptPendingId.value == id) return
         val timestamp = clock.currentTimestamp()
         var removed = false
         command.run(onSuccess = {
@@ -152,7 +120,7 @@ class CollectionViewModel(
         }) {
             removed = when (repository.cancelReservation(id, timestamp)) {
                 ReservationResult.UPDATED, ReservationResult.NOT_FOUND -> true
-                ReservationResult.NOT_RESERVED, ReservationResult.ALREADY_RECEIVED -> false
+                ReservationResult.NOT_RESERVED -> false
             }
         }
     }
@@ -161,10 +129,3 @@ class CollectionViewModel(
         content.retry(content.state.value.value.filterNot { it.id == id })
     }
 }
-
-private data class CollectionOperations(
-    val write: CommandState,
-    val receiptRead: CommandState,
-    val receiptId: String?,
-    val currencyCode: String,
-)

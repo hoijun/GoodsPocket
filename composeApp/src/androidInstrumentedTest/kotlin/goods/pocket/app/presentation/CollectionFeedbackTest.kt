@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.presentation.collection.CollectionRoute
@@ -169,5 +170,5 @@ private class FeedbackRepository : CollectionRepository {
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult = error("Read-only fixture")
+    ): ReceiptResult = error("Read-only fixture")
 }

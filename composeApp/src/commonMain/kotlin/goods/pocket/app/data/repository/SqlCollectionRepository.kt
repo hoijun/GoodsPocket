@@ -5,6 +5,7 @@ import goods.pocket.app.db.Collection_entry
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.collection.CollectionRepository
+import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.collection.allowedEditStatuses
 import goods.pocket.app.domain.collection.collectionRecencyOrder
@@ -108,21 +109,18 @@ class SqlCollectionRepository(
         id: String,
         receivedAt: String,
         receivedDate: String,
-    ): ReservationResult = repositoryWrite {
+    ): ReceiptResult = repositoryWrite {
         local.transaction {
-            val row = getEntry(id)
-                ?: return@transaction ReservationResult.NOT_FOUND
-            if (row.received_at !=
-                null
-            ) {
-                return@transaction ReservationResult.ALREADY_RECEIVED
+            val row = getEntry(id) ?: return@transaction ReceiptResult.NotFound
+            if (row.received_at != null) {
+                return@transaction ReceiptResult.AlreadyReceived(row.toDomain())
             }
             if (row.status != "RESERVED" || row.canceled_at != null) {
-                return@transaction ReservationResult.NOT_RESERVED
+                return@transaction ReceiptResult.NotReserved
             }
             require(receivedDate.isIsoCalendarDate()) { "Invalid receipt date" }
             receiveReservation(id, receivedAt, receivedDate)
-            ReservationResult.UPDATED
+            ReceiptResult.Updated(checkNotNull(getEntry(id)).toDomain())
         }
     }
 }
