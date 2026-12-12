@@ -16,8 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 class EventsViewModel(
     private val repository: EventRepository,
@@ -28,14 +26,14 @@ class EventsViewModel(
     private val content =
         FeatureObservation(viewModelScope, emptyList<Event>(), repository::observeEvents)
     private val filter = MutableStateFlow<EventType?>(null)
-    private val savedEvents = MutableStateFlow<Map<String, PendingSavedContent<Event>>>(emptyMap())
+    private val savedEvents = PendingSavedContent(viewModelScope, content)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
     val state: kotlinx.coroutines.flow.StateFlow<EventsUiState> = combine(
         content.state,
         filter,
         command.state,
         date,
-        savedEvents,
+        savedEvents.values,
     ) {
             data,
             type,
@@ -50,7 +48,7 @@ class EventsViewModel(
             data.isLoading,
             data.hasFailure,
             command,
-            saved.mapValues { it.value.value },
+            saved,
             hasLoaded = data.hasLoaded,
         )
     }.stateIn(
@@ -58,21 +56,6 @@ class EventsViewModel(
         SharingStarted.Eagerly,
         EventsUiState(currentDate = clock.currentDate()),
     )
-
-    init {
-        viewModelScope.launch {
-            combine(content.state, savedEvents) { observed, saved ->
-                saved.filterValues { pending ->
-                    observed.version > pending.observationVersion ||
-                        observed.value.any { it == pending.value }
-                }
-            }.collect { acknowledged ->
-                savedEvents.update { pending ->
-                    pending.filterNot { (id, saved) -> acknowledged[id] == saved }
-                }
-            }
-        }
-    }
 
     fun updateType(type: EventType?) {
         filter.value = type
@@ -82,22 +65,22 @@ class EventsViewModel(
 
     fun acceptSaved(id: String, event: Event?, isNew: Boolean = false) {
         if (event != null) {
-            savedEvents.update {
-                it + (id to PendingSavedContent(event, content.state.value.version))
-            }
-            content.retry()
+            savedEvents.accept(id, event)
         } else {
-            savedEvents.update { it - id }
-            content.retry(content.state.value.value.filterNot { it.id == id })
+            removeFromList(id)
         }
         if (isNew) filter.value = null
     }
 
     fun delete(id: String, onSuccess: () -> Unit) {
         command.run(onSuccess = {
-            savedEvents.update { it - id }
-            content.retry(content.state.value.value.filterNot { it.id == id })
+            removeFromList(id)
             onSuccess()
         }) { repository.deleteEvent(id) }
+    }
+
+    private fun removeFromList(id: String) {
+        savedEvents.discard(id)
+        content.retry(content.state.value.value.filterNot { it.id == id })
     }
 }

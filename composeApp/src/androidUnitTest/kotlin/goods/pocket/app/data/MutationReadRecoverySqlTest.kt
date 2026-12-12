@@ -77,7 +77,7 @@ class MutationReadRecoverySqlTest {
             assertTrue(holder.state.value.hasLoadFailure)
 
             var completions = 0
-            holder.delete(entry.id, reserved = false) { completions++ }
+            holder.deleteEntry(entry.id) { completions++ }
             runCurrent()
 
             assertEquals(1, completions)
@@ -138,7 +138,7 @@ class MutationReadRecoverySqlTest {
             runCurrent()
             assertNotNull(holder.state.value.entry(entry.id))
 
-            holder.delete(entry.id, reserved = true) {}
+            holder.cancelReservation(entry.id) {}
             runCurrent()
 
             assertTrue(holder.state.value.entries.isEmpty())
@@ -245,7 +245,7 @@ class MutationReadRecoverySqlTest {
                 backing.receiveReservation(entry.id, clock.currentTimestamp(), clock.currentDate()),
             )
 
-            holder.delete(entry.id, reserved = true) {}
+            holder.cancelReservation(entry.id) {}
             runCurrent()
 
             assertNotNull(holder.state.value.entry(entry.id))

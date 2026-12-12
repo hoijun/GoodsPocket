@@ -154,9 +154,14 @@ internal fun CollectionOverlays(
         else -> Unit
     }
     val pending = shell.pendingDelete
-    val entryId = when (pending) {
-        is PendingDelete.ItemDelete -> pending.itemId
-        is PendingDelete.PreorderCancel -> pending.preorderId
+    val onSuccess = { shellViewModel.navigate(AppDestination.Collection) }
+    val onConfirm: () -> Unit = when (pending) {
+        is PendingDelete.ItemDelete -> {
+            { collectionViewModel.deleteEntry(pending.itemId, onSuccess) }
+        }
+        is PendingDelete.PreorderCancel -> {
+            { collectionViewModel.cancelReservation(pending.preorderId, onSuccess) }
+        }
         else -> return
     }
     val isPreorder = pending is PendingDelete.PreorderCancel
@@ -188,11 +193,7 @@ internal fun CollectionOverlays(
                 shellViewModel.dismissDelete()
             }
         },
-        onConfirm = {
-            collectionViewModel.delete(entryId, isPreorder) {
-                shellViewModel.navigate(AppDestination.Collection)
-            }
-        },
+        onConfirm = onConfirm,
     )
 }
 

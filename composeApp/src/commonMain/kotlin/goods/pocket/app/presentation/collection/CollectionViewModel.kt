@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 class CollectionViewModel(
     private val repository: CollectionRepository,
@@ -35,8 +33,7 @@ class CollectionViewModel(
         FeatureObservation(viewModelScope, emptyList<CollectionEntry>(), repository::observeEntries)
     private val query = MutableStateFlow("")
     private val segment = MutableStateFlow(CollectionSegment.OWNED)
-    private val savedEntries =
-        MutableStateFlow<Map<String, PendingSavedContent<CollectionEntry>>>(emptyMap())
+    private val savedEntries = PendingSavedContent(viewModelScope, content)
     private val receiptPendingId = MutableStateFlow<String?>(null)
     private val receiptRefresh = FeatureCommand(viewModelScope)
     val command: FeatureCommand = FeatureCommand(viewModelScope)
@@ -54,7 +51,7 @@ class CollectionViewModel(
         query,
         segment,
         operations,
-        savedEntries,
+        savedEntries.values,
     ) {
             data,
             query,
@@ -69,28 +66,13 @@ class CollectionViewModel(
             data.isLoading,
             data.hasFailure,
             operations.write,
-            saved.mapValues { it.value.value },
+            saved,
             operations.receiptRead,
             operations.receiptId,
             hasLoaded = data.hasLoaded,
             summaryCurrencyCode = operations.currencyCode,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, CollectionUiState())
-
-    init {
-        viewModelScope.launch {
-            combine(content.state, savedEntries) { observed, saved ->
-                saved.filterValues { pending ->
-                    observed.version > pending.observationVersion ||
-                        observed.value.any { it == pending.value }
-                }
-            }.collect { acknowledged ->
-                savedEntries.update { pending ->
-                    pending.filterNot { (id, saved) -> acknowledged[id] == saved }
-                }
-            }
-        }
-    }
 
     fun updateQuery(value: String) {
         query.value = value
@@ -110,10 +92,7 @@ class CollectionViewModel(
     fun retryReceiptRefresh() = receiptRefresh.retry()
 
     fun acceptSaved(entry: CollectionEntry, isNew: Boolean = false) {
-        savedEntries.update {
-            it + (entry.id to PendingSavedContent(entry, content.state.value.version))
-        }
-        content.retry()
+        savedEntries.accept(entry.id, entry)
         if (isNew) {
             resetFilters(
                 if (entry.status == CollectionEntryStatus.RESERVED) {
@@ -130,17 +109,7 @@ class CollectionViewModel(
         var received = false
         command.run(onSuccess = {
             if (received) {
-                receiptPendingId.value = id
-                receiptRefresh.run(onSuccess = {
-                    receiptPendingId.value = null
-                    segment.value = CollectionSegment.OWNED
-                }) {
-                    val refreshed = checkNotNull(repository.getEntry(id))
-                    savedEntries.update {
-                        it + (id to PendingSavedContent(refreshed, content.state.value.version))
-                    }
-                    content.retry()
-                }
+                refreshReceivedEntry(id)
                 onSuccess()
             }
         }) {
@@ -151,27 +120,51 @@ class CollectionViewModel(
         }
     }
 
-    fun delete(id: String, reserved: Boolean, onSuccess: () -> Unit) {
+    private fun refreshReceivedEntry(id: String) {
+        receiptPendingId.value = id
+        receiptRefresh.run(onSuccess = {
+            receiptPendingId.value = null
+            segment.value = CollectionSegment.OWNED
+        }) {
+            val refreshed = checkNotNull(repository.getEntry(id))
+            savedEntries.accept(id, refreshed)
+        }
+    }
+
+    fun deleteEntry(id: String, onSuccess: () -> Unit) {
         if (receiptPendingId.value == id) return
-        val timestamp = clock.currentTimestamp()
-        var removed = !reserved
         command.run(onSuccess = {
-            savedEntries.update { it - id }
-            val entries = content.state.value.value
-            content.retry(if (removed) entries.filterNot { it.id == id } else entries)
+            removeFromList(id)
             onSuccess()
         }) {
-            if (reserved) {
-                val result = repository.cancelReservation(
-                    id,
-                    timestamp,
-                )
-                removed = result == ReservationResult.UPDATED ||
-                    result == ReservationResult.NOT_FOUND
+            repository.deleteEntry(id)
+        }
+    }
+
+    fun cancelReservation(id: String, onSuccess: () -> Unit) {
+        if (receiptPendingId.value == id) return
+        val timestamp = clock.currentTimestamp()
+        var removed = false
+        command.run(onSuccess = {
+            if (removed) {
+                removeFromList(id)
             } else {
-                repository.deleteEntry(id)
+                // A reservation received in the meantime still belongs in the collection.
+                savedEntries.discard(id)
+                content.retry()
+            }
+            onSuccess()
+        }) {
+            removed = when (repository.cancelReservation(id, timestamp)) {
+                ReservationResult.UPDATED, ReservationResult.NOT_FOUND -> true
+                ReservationResult.NOT_RESERVED, ReservationResult.ALREADY_RECEIVED -> false
             }
         }
+    }
+
+    private fun removeFromList(id: String) {
+        savedEntries.discard(id)
+        content.retry(content.state.value.value.filterNot { it.id == id })
     }
 }
 

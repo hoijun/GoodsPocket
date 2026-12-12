@@ -161,7 +161,7 @@ class PendingSavesTest {
         holder.save(collectionEditorDraft(second).copy(name = "Second saved"), second.id) {}
         runCurrent()
 
-        holder.delete(first.id, reserved = false) {}
+        holder.deleteEntry(first.id) {}
         runCurrent()
 
         assertNull(holder.state.value.entry(first.id))

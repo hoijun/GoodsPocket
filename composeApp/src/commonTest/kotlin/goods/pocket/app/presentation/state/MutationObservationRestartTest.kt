@@ -63,7 +63,7 @@ class MutationObservationRestartTest {
         runCurrent()
         assertEquals(listOf(entry), holder.state.value.entries)
 
-        holder.delete(entry.id, reserved = false) {}
+        holder.deleteEntry(entry.id) {}
         runCurrent()
 
         assertTrue(oldReadCancelled)

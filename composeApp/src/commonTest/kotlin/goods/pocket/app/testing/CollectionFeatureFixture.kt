@@ -80,9 +80,14 @@ class CollectionFeatureFixture(
         tab.markReceived(id, onSuccess)
     }
 
-    fun delete(id: String, reserved: Boolean, onSuccess: () -> Unit) {
+    fun deleteEntry(id: String, onSuccess: () -> Unit) {
         closeEditor()
-        tab.delete(id, reserved, onSuccess)
+        tab.deleteEntry(id, onSuccess)
+    }
+
+    fun cancelReservation(id: String, onSuccess: () -> Unit) {
+        closeEditor()
+        tab.cancelReservation(id, onSuccess)
     }
 
     private fun replaceEditor(id: String?) {
