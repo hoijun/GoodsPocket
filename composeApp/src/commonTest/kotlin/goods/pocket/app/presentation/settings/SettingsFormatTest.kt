@@ -36,13 +36,16 @@ class SettingsFormatTest {
         runCurrent()
         holder.openFormatEditor(SettingsFormat.DATE)
         holder.selectFormat("dd/MM/yyyy")
-        holder.saveFormat()
+        var savedCount = 0
+        holder.saveFormat { savedCount++ }
         runCurrent()
+        assertEquals(0, savedCount)
         assertTrue(holder.state.value.command.hasFailure)
         assertEquals("dd/MM/yyyy", holder.state.value.formatEditor?.selectedValue)
         assertEquals("yyyy-MM-dd", repository.stored.value.dateFormat)
         holder.command.retry()
         runCurrent()
+        assertEquals(1, savedCount)
         assertEquals("dd/MM/yyyy", repository.stored.value.dateFormat)
         assertEquals("KRW", repository.stored.value.currencyCode)
         assertNull(holder.state.value.formatEditor)

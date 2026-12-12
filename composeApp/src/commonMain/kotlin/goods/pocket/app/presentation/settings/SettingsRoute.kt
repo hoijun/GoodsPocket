@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    onPreferencesSaved: () -> Unit = {},
     onReplayTutorial: () -> Unit = {},
 ) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
@@ -26,7 +27,7 @@ fun SettingsRoute(
         state = state,
         appVersion = installedAppVersion(),
         onOpenLicenses = { showLicenses = true },
-        onLanguageChange = viewModel::updateLanguage,
+        onLanguageChange = { viewModel.updateLanguage(it, onPreferencesSaved) },
         onEditFormat = viewModel::openFormatEditor,
         onRetryLoad = viewModel::retryLoad,
         onRetrySave = viewModel.command::retry,
@@ -40,7 +41,7 @@ fun SettingsRoute(
             editor = editor,
             command = state.command,
             onSelect = viewModel::selectFormat,
-            onSave = viewModel::saveFormat,
+            onSave = { viewModel.saveFormat(onPreferencesSaved) },
             onRetry = viewModel.command::retry,
             onDismiss = viewModel::dismissFormatEditor,
         )

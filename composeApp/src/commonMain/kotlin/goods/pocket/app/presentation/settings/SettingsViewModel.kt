@@ -42,13 +42,11 @@ class SettingsViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
-    fun updateLanguage(languageCode: String) {
+    fun updateLanguage(languageCode: String, onSaved: () -> Unit = {}) {
         if (!content.state.value.hasLoaded) return
         if (languageCode !in setOf("ko", "en")) return
         val preferences = content.state.value.value.copy(languageCode = languageCode)
-        command.run(onSuccess = { content.retry(preferences) }) {
-            repository.updateAppPreferences(preferences)
-        }
+        savePreferences(preferences, onSaved)
     }
 
     fun openFormatEditor(format: SettingsFormat) {
@@ -78,7 +76,7 @@ class SettingsViewModel(
         formatEditor.value = null
     }
 
-    fun saveFormat() {
+    fun saveFormat(onSaved: () -> Unit = {}) {
         if (!content.state.value.hasLoaded || command.state.value.isRunning) return
         val editor = formatEditor.value ?: return
         if (editor.selectedValue !in editor.format.values) return
@@ -87,9 +85,16 @@ class SettingsViewModel(
             SettingsFormat.CURRENCY -> current.copy(currencyCode = editor.selectedValue)
             SettingsFormat.DATE -> current.copy(dateFormat = editor.selectedValue)
         }
+        savePreferences(preferences) {
+            formatEditor.value = null
+            onSaved()
+        }
+    }
+
+    private fun savePreferences(preferences: AppPreference, onSaved: () -> Unit) {
         command.run(onSuccess = {
             content.retry(preferences)
-            formatEditor.value = null
+            onSaved()
         }) {
             repository.updateAppPreferences(preferences)
         }
