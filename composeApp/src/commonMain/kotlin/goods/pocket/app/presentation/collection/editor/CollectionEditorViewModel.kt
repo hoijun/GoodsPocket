@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionRepository
-import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.allowedEditStatuses
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
@@ -39,65 +38,17 @@ class CollectionEditorViewModel(
         original: CollectionEntry? = null,
         onSuccess: (CollectionEntry) -> Unit,
     ) {
-        if (!draft.canSubmit || state.value.isRunning || creationConflict.value != null) return
-        val entryId = original?.id
-        val creationCurrency = currencyCode.value
-        if (entryId == null && creationCurrency == null) return
-        val existing = original
-        if (existing != null && draft.status !in existing.status.allowedEditStatuses()) return
-        val id = entryId ?: creationId
-        val now = clock.currentTimestamp()
-        val entry = (
-            existing ?: CollectionEntry(
-                id = id,
-                name = draft.name.trim(),
-                category = draft.category.trim(),
-                status = draft.status,
-                currencyCode = checkNotNull(creationCurrency),
-                createdAt = now,
-                updatedAt = now,
-            )
-            ).copy(
-            name = draft.name.trim(),
-            category = draft.category.trim(),
-            status = draft.status,
-            seriesName = draft.seriesName.trim().ifBlank { null },
-            characterName = draft.characterName.trim().ifBlank { null },
-            purchaseStore = draft.purchaseStore.trim().ifBlank { null },
-            purchasePrice = if (!draft.isReserved && existing?.reservation == null) {
-                draft.priceAmount
-            } else {
-                existing?.purchasePrice
-            },
-            purchaseDate = if (!draft.isReserved) {
-                draft.purchaseDate.trim().ifBlank { null }
-            } else {
-                existing?.purchaseDate
-            },
-            storageLocationId = draft.storageLocationId.trim().ifBlank { null },
-            relatedLink = draft.relatedLink.trim().ifBlank { null },
-            releaseDate = if (draft.isReserved) draft.releaseDate.trim() else existing?.releaseDate,
-            reservationStore = if (draft.isReserved) {
-                draft.reservationStore.trim()
-            } else {
-                existing?.reservationStore
-            },
-            reservation = if (draft.isReserved || existing?.reservation != null) {
-                (existing?.reservation ?: ReservationDetails()).copy(
-                    totalPrice = draft.priceAmount,
-                    orderDate = if (draft.isReserved) {
-                        draft.orderDate.trim().ifBlank { null }
-                    } else {
-                        existing?.reservation?.orderDate
-                    },
-                )
-            } else {
-                null
-            },
-            note = draft.note.trim().ifBlank { null },
-            updatedAt = now,
+        if (state.value.isRunning || creationConflict.value != null) return
+        if (!draft.canSubmit(original)) return
+        if (original != null && draft.status !in original.status.allowedEditStatuses()) return
+        val currency = original?.currencyCode ?: currencyCode.value ?: return
+        val entry = draft.toEntry(
+            original = original,
+            id = original?.id ?: creationId,
+            currencyCode = currency,
+            now = clock.currentTimestamp(),
         )
-        if (existing == null) {
+        if (original == null) {
             create(entry, onSuccess)
         } else {
             command.run(onSuccess = { onSuccess(entry) }) { repository.updateEntry(entry) }

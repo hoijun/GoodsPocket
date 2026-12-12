@@ -25,4 +25,16 @@ data class EventDraft(
 
     val canSubmit: Boolean
         get() = title.isNotBlank() && targetDate.trim().isIsoCalendarDate()
+
+    internal fun toEvent(original: Event?, id: String, now: String): Event = Event(
+        id = id,
+        title = title.trim(),
+        targetDate = targetDate.trim(),
+        eventType = eventType,
+        locationOrStore = locationOrStore.trim().ifBlank { null },
+        memo = memo.trim().ifBlank { null },
+        relatedEntryId = relatedEntryId,
+        createdAt = original?.createdAt ?: now,
+        updatedAt = now,
+    )
 }

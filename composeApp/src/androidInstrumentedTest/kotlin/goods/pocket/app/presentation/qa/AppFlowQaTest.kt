@@ -158,6 +158,7 @@ class AppFlowQaTest {
             .performScrollTo().assertIsDisplayed()
         val original = runBlocking { fixture.entries.getAllEntries().single() }
         assertEquals(CollectionEntryStatus.RESERVED, original.status)
+        assertNull(original.purchaseStore)
         assertEquals("2028-02-29", original.releaseDate)
         assertEquals(AppFlowQaFixture.TODAY, original.reservation?.orderDate)
         compose.onNodeWithText("Edit").performClick()
@@ -436,6 +437,7 @@ class AppFlowQaTest {
         openQuickAdd()
         input("Item name", name)
         input("Category", "Figure")
+        input("Store", "Previous purchase store")
         compose.onNode(
             tabMatcher("Reserved") and hasAnyAncestor(isDialog()),
         ).performScrollTo().performClick()

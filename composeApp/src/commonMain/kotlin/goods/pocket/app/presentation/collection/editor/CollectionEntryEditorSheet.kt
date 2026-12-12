@@ -98,7 +98,7 @@ fun CollectionEntryEditorSheet(
         mutableStateOf(collectionEditorDraft(entry))
     }
     val isEditable = !commandState.isRunning
-    val canSubmit = isEditable && draft.canSubmit
+    val canSubmit = isEditable && draft.canSubmit(entry)
     val submit: () -> Unit = { if (canSubmit) onSave(draft) }
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
@@ -254,9 +254,8 @@ fun CollectionEntryEditorSheet(
                         color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                     )
                 }
-                val date = if (draft.isReserved) draft.orderDate else draft.purchaseDate
                 EditorField(
-                    date,
+                    draft.spendingDate,
                     tr(
                         if (draft.isReserved) {
                             Res.string.collection_order_date_input
@@ -276,7 +275,7 @@ fun CollectionEntryEditorSheet(
                     },
                     enabled = isEditable,
                 )
-                CalendarDateFeedback(date)
+                draft.changedSpendingDate(entry)?.let { CalendarDateFeedback(it) }
                 EditorField(
                     draft.storageLocationId,
                     tr(Res.string.collection_storage_input),

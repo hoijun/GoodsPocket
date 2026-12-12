@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,11 +44,16 @@ class CollectionRecordEditorTest {
 
     private fun verifyEditor(status: CollectionEntryStatus, dateLabel: String) {
         var saved: CollectionDraft? = null
+        val original = entry().copy(
+            status = status,
+            purchaseDate = "2026-04-31",
+            reservation = ReservationDetails(orderDate = "2026-04-31", totalPrice = 24000L),
+        )
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
                     CollectionEntryEditorSheet(
-                        entry = entry().copy(status = status),
+                        entry = original,
                         onDismiss = {},
                         onSave = { saved = it },
                     )
@@ -55,6 +61,7 @@ class CollectionRecordEditorTest {
             }
         }
         compose.onNodeWithContentDescription("가격").performScrollTo().performTextReplacement("27000")
+        compose.onNodeWithText("변경사항 저장").assertIsEnabled()
         val date = compose.onNodeWithContentDescription(dateLabel)
         date.performScrollTo().performTextReplacement("2026-02-30")
         compose.onNodeWithText("변경사항 저장").assertIsNotEnabled()

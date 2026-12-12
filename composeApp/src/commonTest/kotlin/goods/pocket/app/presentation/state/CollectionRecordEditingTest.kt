@@ -22,6 +22,73 @@ import kotlinx.coroutines.test.runTest
 
 class CollectionRecordEditingTest {
     @Test
+    fun switchingQuickAddToReservedUsesTheReservationStoreOnReceipt() = runTest {
+        val repository = InMemoryCollectionRepository()
+        val holder = CollectionFeatureFixture(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids,
+            backgroundScope,
+        )
+        val owned = CollectionDraft(name = "Figure", category = "goods", purchaseStore = "Shop A")
+        val reserved = owned.copy(
+            status = CollectionEntryStatus.RESERVED,
+            releaseDate = "2026-12-01",
+            reservationStore = "Shop B",
+        )
+
+        holder.save(reserved) {}
+        runCurrent()
+        val saved = repository.getAllEntries().single()
+        assertEquals(CollectionEntryStatus.RESERVED, saved.status)
+        assertNull(saved.purchaseStore)
+        assertEquals("Shop B", saved.reservationStore)
+
+        holder.markReceived(saved.id) {}
+        runCurrent()
+        val received = repository.getAllEntries().single()
+        assertEquals(saved.id, received.id)
+        assertEquals(CollectionEntryStatus.OWNED, received.status)
+        assertEquals("Shop B", received.purchaseStore)
+        assertEquals(saved.reservationStore, received.reservationStore)
+        assertEquals(clock.currentTimestamp(), received.reservation?.receivedAt)
+    }
+
+    @Test
+    fun editingANotePreservesLegacySpendingDatesButRejectsChangedInvalidDates() = runTest {
+        val owned = entry().copy(purchaseDate = "2026-02-30")
+        val reserved = entry().copy(
+            id = "reserved",
+            status = CollectionEntryStatus.RESERVED,
+            reservation = ReservationDetails(orderDate = " legacy "),
+        )
+        val repository = InMemoryCollectionRepository(listOf(owned, reserved))
+        val holder = CollectionFeatureFixture(
+            repository,
+            MarkPreorderReceivedUseCase(repository, clock),
+            clock,
+            ids,
+            backgroundScope,
+        )
+        runCurrent()
+        for (original in listOf(owned, reserved)) {
+            val draft = collectionEditorDraft(original).copy(note = "New memo")
+            val invalid = draft.copy(purchaseDate = "2026-04-31", orderDate = "2026-04-31")
+            holder.save(invalid, original.id) {}
+            runCurrent()
+            assertEquals(original, repository.getEntry(original.id))
+
+            holder.save(draft, original.id) {}
+            runCurrent()
+            assertEquals(
+                original.copy(note = "New memo", updatedAt = clock.currentTimestamp()),
+                repository.getEntry(original.id),
+            )
+        }
+    }
+
+    @Test
     fun creationWaitsForSavedCurrencyPreferenceToLoad() = runTest {
         val repository = InMemoryCollectionRepository()
         val currency = MutableStateFlow<String?>(null)
@@ -116,13 +183,23 @@ class CollectionRecordEditingTest {
                 )
             runCurrent()
             holder.save(
-                collectionEditorDraft(original).copy(price = "24000", orderDate = "2026-07-15"),
+                collectionEditorDraft(original).copy(
+                    price = "24000",
+                    orderDate = "2026-07-15",
+                    purchaseStore = "New store",
+                ),
                 original.id,
             ) {
             }
             runCurrent()
             val saved = assertNotNull(repository.getEntry(original.id))
             assertEquals(24000L, saved.recordedPrice)
+            val expectedStore = if (status == CollectionEntryStatus.RESERVED) {
+                original.purchaseStore
+            } else {
+                "New store"
+            }
+            assertEquals(expectedStore, saved.purchaseStore)
             assertEquals(
                 reservation.copy(
                     totalPrice = 24000L,

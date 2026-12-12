@@ -1,5 +1,6 @@
 package goods.pocket.app.presentation.collection.editor
 
+import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.service.isIsoCalendarDate
 
@@ -29,15 +30,24 @@ data class CollectionDraft(
         get() = price.isBlank() ||
             (price.trim().all { it in '0'..'9' } && priceAmount != null)
 
+    internal val spendingDate: String
+        get() = if (isReserved) orderDate else purchaseDate
+
+    // Null preserves the stored date exactly, including legacy text. A blank edit clears it.
+    internal fun changedSpendingDate(original: CollectionEntry?): String? {
+        val stored = if (isReserved) original?.reservation?.orderDate else original?.purchaseDate
+        return spendingDate.takeUnless { it == stored }
+    }
+
     val canSubmit: Boolean
-        get() = name.isNotBlank() &&
-            category.isNotBlank() &&
-            isPriceValid &&
-            (if (isReserved) orderDate else purchaseDate).let { date ->
-                date.isBlank() || date.trim().isIsoCalendarDate()
-            } &&
-            (
-                !isReserved ||
-                    (reservationStore.isNotBlank() && releaseDate.trim().isIsoCalendarDate())
-                )
+        get() = canSubmit(original = null)
+
+    internal fun canSubmit(original: CollectionEntry?): Boolean {
+        if (name.isBlank() || category.isBlank() || !isPriceValid) return false
+        if (isReserved && (reservationStore.isBlank() || !releaseDate.trim().isIsoCalendarDate())) {
+            return false
+        }
+        val date = changedSpendingDate(original)
+        return date.isNullOrBlank() || date.trim().isIsoCalendarDate()
+    }
 }

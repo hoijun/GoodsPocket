@@ -33,33 +33,16 @@ class EventEditorViewModel(
 
     fun save(draft: EventDraft, original: Event? = null, onSuccess: (String, Event?) -> Unit) {
         if (!draft.canSubmit || state.value.isRunning || creationConflict.value != null) return
-        val eventId = original?.id
-        val existing = original
-        val id = eventId ?: creationId
-        val now = clock.currentTimestamp()
-        val event = (
-            existing ?: Event(
-                id = id,
-                title = draft.title.trim(),
-                targetDate = draft.targetDate.trim(),
-                eventType = draft.eventType,
-                createdAt = now,
-                updatedAt = now,
-            )
-            ).copy(
-            title = draft.title.trim(),
-            targetDate = draft.targetDate.trim(),
-            eventType = draft.eventType,
-            locationOrStore = draft.locationOrStore.trim().ifBlank { null },
-            memo = draft.memo.trim().ifBlank { null },
-            relatedEntryId = draft.relatedEntryId,
-            updatedAt = now,
+        val event = draft.toEvent(
+            original = original,
+            id = original?.id ?: creationId,
+            now = clock.currentTimestamp(),
         )
-        if (existing == null) {
+        if (original == null) {
             create(event, onSuccess)
         } else {
             var saved: Event? = null
-            command.run(onSuccess = { onSuccess(id, saved) }) {
+            command.run(onSuccess = { onSuccess(event.id, saved) }) {
                 saved = repository.updateEventDetails(event)
             }
         }
