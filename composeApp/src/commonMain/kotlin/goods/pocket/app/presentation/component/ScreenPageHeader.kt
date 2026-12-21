@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +46,7 @@ internal fun ScreenPageHeader(
         if (onBack != null) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                modifier = Modifier.align(Alignment.CenterStart).size(48.dp).testTag("page_back"),
             ) {
                 Icon(
                     painterResource(Res.drawable.ic_back),

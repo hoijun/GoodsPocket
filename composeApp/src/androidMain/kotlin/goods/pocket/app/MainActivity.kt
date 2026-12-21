@@ -6,6 +6,10 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import goods.pocket.app.data.initializeAndroidDatabaseContext
 import goods.pocket.app.data.notification.AndroidNotificationPermissionHost
@@ -32,7 +36,12 @@ class MainActivity : ComponentActivity() {
         publishReminderTarget(intent)
 
         setContent {
-            App()
+            // QA 실행기가 접근성 설명과 별개로 Compose 터치 영역을 찾도록 한다.
+            if (packageName.endsWith(".qa")) {
+                Box(Modifier.semantics { testTagsAsResourceId = true }) { App() }
+            } else {
+                App()
+            }
         }
     }
 

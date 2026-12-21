@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -175,14 +176,14 @@ private fun SettingsLanguageSegment(
                 selected = selectedLanguageCode == koreanCode,
                 onClick = { onLanguageChange(koreanCode) },
                 isEnabled = isEnabled,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("settings_language_$koreanCode"),
             )
             SettingsLanguageOptionTouchTarget(
                 label = englishLabel,
                 selected = selectedLanguageCode == englishCode,
                 onClick = { onLanguageChange(englishCode) },
                 isEnabled = isEnabled,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("settings_language_$englishCode"),
             )
         }
     }
