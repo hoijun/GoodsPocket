@@ -69,6 +69,7 @@ import goodspocket.composeapp.generated.resources.notification_save_failed
 import goodspocket.composeapp.generated.resources.notification_saving
 import goodspocket.composeapp.generated.resources.notification_schedule_limit
 import goodspocket.composeapp.generated.resources.notification_settings_title
+import goodspocket.composeapp.generated.resources.notification_settings_unavailable
 import goodspocket.composeapp.generated.resources.notification_status_both
 import goodspocket.composeapp.generated.resources.notification_status_events
 import goodspocket.composeapp.generated.resources.notification_status_load_failed
@@ -98,21 +99,27 @@ fun NotificationSettingsSheet(
     var edited by rememberSaveable(saver = NotificationDraftSaver) {
         mutableStateOf<NotificationDraft?>(null)
     }
+
     val draft = edited ?: NotificationDraft(state.preferences)
     var submitted by remember { mutableStateOf<NotificationPreferences?>(null) }
+
     fun edit(next: NotificationDraft) {
         if (next == draft) return
+
         edited = next
         onDraftChanged()
     }
 
     val hour = draft.hour
     val minute = draft.minute
+
     val hasTimeError = hour == null || minute == null
     val hasDayError =
         (draft.reservationsEnabled || draft.eventsEnabled) && !draft.dayBefore && !draft.dayOf
+
     val isEditable = state.hasLoaded && !state.isSaving
     val canSave = isEditable && !hasTimeError && !hasDayError
+
     val submit: () -> Unit = {
         if (canSave) {
             val preferences = NotificationPreferences(
@@ -123,6 +130,7 @@ fun NotificationSettingsSheet(
                 hour = hour,
                 minute = minute,
             )
+
             if (state.hasSaveFailure && submitted == preferences) {
                 onRetrySave()
             } else {
@@ -131,7 +139,9 @@ fun NotificationSettingsSheet(
             }
         }
     }
+
     val background = Color(GoodsPocketVisualTokens.BACKGROUND)
+
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
         canDismiss = !state.isSaving,
@@ -213,6 +223,9 @@ fun NotificationSettingsSheet(
                             tr(Res.string.notification_permission_denied),
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        if (state.hasSettingsOpenFailure) {
+                            NotificationFeedback(tr(Res.string.notification_settings_unavailable))
+                        }
                         TextButton(onClick = onOpenSystemSettings, enabled = !state.isSaving) {
                             Text(tr(Res.string.notification_open_system_settings))
                         }

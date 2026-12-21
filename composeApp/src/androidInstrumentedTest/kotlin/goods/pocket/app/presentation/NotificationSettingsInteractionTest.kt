@@ -82,6 +82,48 @@ class NotificationSettingsInteractionTest {
     }
 
     @Test
+    fun failedSettingsLaunchKeepsEditedHourAndAllowsRetry() {
+        val state = mutableStateOf(
+            NotificationSettingsUiState(
+                hasLoaded = true,
+                permission = NotificationPermission.DENIED,
+            ),
+        )
+
+        var attempts = 0
+        compose.setContent {
+            GoodsPocketTheme {
+                ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                    NotificationSettingsSheet(
+                        state = state.value,
+                        onSave = { error("Unexpected save") },
+                        onRetryLoad = {},
+                        onRetrySave = {},
+                        onRetrySync = {},
+                        onOpenSystemSettings = {
+                            attempts++
+                            state.value = state.value.copy(hasSettingsOpenFailure = attempts == 1)
+                        },
+                        onDismiss = { error("Unexpected dismissal") },
+                    )
+                }
+            }
+        }
+
+        scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
+            .performTextReplacement("11")
+        formText("시스템 설정 열기").performClick()
+
+        val message = "시스템 설정을 열지 못했어요. 다시 시도해 주세요."
+
+        formText(message).assertExists()
+        formText("시스템 설정 열기").performClick()
+        compose.onNodeWithText(message).assertDoesNotExist()
+        compose.onNodeWithText("11").assertExists()
+        compose.runOnIdle { assertEquals(2, attempts) }
+    }
+
+    @Test
     fun unrelatedSyncUpdatesPreserveUnsavedTime() {
         val state = mutableStateOf(NotificationSettingsUiState(hasLoaded = true))
         compose.setContent {

@@ -2,6 +2,7 @@ package goods.pocket.app.presentation.notifications
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import goods.pocket.app.domain.notification.NotificationFailure
 import goods.pocket.app.domain.notification.NotificationGateway
 import goods.pocket.app.domain.notification.NotificationPermission
 import goods.pocket.app.domain.notification.NotificationPreferences
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
-/** Save, retry and acknowledgment state belongs to one notification settings screen. */
+/** 저장과 재시도 결과는 알림 설정 화면이 닫힐 때까지 유지한다. */
 class NotificationSettingsViewModel(
     private val repository: NotificationPreferencesRepository,
     private val gateway: NotificationGateway,
@@ -41,6 +42,7 @@ class NotificationSettingsViewModel(
             isSaving = editor.isSaving,
             hasLoadFailure = runtime.hasLoadFailure,
             hasSaveFailure = editor.hasSaveFailure,
+            hasSettingsOpenFailure = editor.hasSettingsOpenFailure,
             hasSyncFailure = runtime.hasSyncFailure,
             scheduledCount = runtime.scheduledCount,
             totalReminderCount = runtime.totalReminderCount,
@@ -54,6 +56,7 @@ class NotificationSettingsViewModel(
             runtime.state.collect { result ->
                 val pending = pendingSave ?: return@collect
                 if (!pending.hasWritten) return@collect
+
                 when {
                     result.syncRevision > pending.afterRevision &&
                         result.synchronizedPreferences == pending.preferences -> {
@@ -73,22 +76,29 @@ class NotificationSettingsViewModel(
 
     fun savePreferences(preferences: NotificationPreferences) {
         if (!runtime.state.value.hasLoaded || editor.value.isSaving) return
+
         pendingSave = null
         editor.update { it.copy(isSaving = true, hasSaveFailure = false) }
+
         val submittedRevision = draftRevision
+
         viewModelScope.launch { persist(preferences, submittedRevision) }
     }
 
     fun onDraftChanged() {
-        // A queued edit can arrive while the write is still waiting for the runtime lock.
+        // 런타임 잠금을 기다리는 동안에도 편집 입력이 도착할 수 있다.
         draftRevision++
+
         if (pendingSave?.hasWritten != true) return
+
         clearPendingSave()
     }
 
     fun retrySave() {
         if (editor.value.isSaving) return
+
         val pending = pendingSave ?: return
+
         if (pending.hasWritten) {
             retrySync()
         } else {
@@ -106,7 +116,17 @@ class NotificationSettingsViewModel(
         runtime.requestSync()
     }
 
-    fun openSystemSettings() = gateway.openSystemSettings()
+    fun openSystemSettings() {
+        viewModelScope.launch {
+            try {
+                gateway.openSystemSettings()
+                editor.update { it.copy(hasSettingsOpenFailure = false) }
+            } catch (failure: NotificationFailure) {
+                reportNotificationFailure("open settings", failure)
+                editor.update { it.copy(hasSettingsOpenFailure = true) }
+            }
+        }
+    }
 
     private suspend fun persist(preferences: NotificationPreferences, submittedRevision: Long) {
         try {
@@ -118,23 +138,28 @@ class NotificationSettingsViewModel(
                     afterRevision = state.syncRevision,
                     afterAttempt = state.syncAttempt,
                 )
+
                 pendingSave = pending
                 require(preferences.isValid)
                 if (!requestPermissionIfNeeded(current = state.preferences, next = preferences)) {
                     clearPendingSave()
                     return@withLock
                 }
+
                 repository.update(preferences)
+
                 if (submittedRevision == draftRevision) {
                     pendingSave = pending.copy(hasWritten = true)
                 } else {
                     clearPendingSave()
                 }
+
                 runtime.preferencesSaved(preferences)
             }
         } catch (exception: CancellationException) {
             throw exception
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            reportNotificationFailure("save", failure)
             editor.update { it.copy(isSaving = false, hasSaveFailure = true) }
         }
     }
@@ -149,20 +174,26 @@ class NotificationSettingsViewModel(
         next: NotificationPreferences,
     ): Boolean {
         val permission = gateway.permission()
-        runtime.mutableState.update { it.copy(permission = permission) }
+
+        runtime.setPermission(permission)
+
         val enablesNewKind = (next.reservationsEnabled && !current.reservationsEnabled) ||
             (next.eventsEnabled && !current.eventsEnabled)
+
         val needsFirstRequest = next.isEnabled && permission == NotificationPermission.NOT_REQUESTED
+
         if (!enablesNewKind && !needsFirstRequest) return true
 
         val requested = gateway.requestPermission()
-        runtime.mutableState.update { it.copy(permission = requested) }
+        runtime.setPermission(requested)
+
         return requested == NotificationPermission.GRANTED
     }
 
     private data class EditorState(
         val isSaving: Boolean = false,
         val hasSaveFailure: Boolean = false,
+        val hasSettingsOpenFailure: Boolean = false,
         val saveRevision: Int = 0,
     )
 

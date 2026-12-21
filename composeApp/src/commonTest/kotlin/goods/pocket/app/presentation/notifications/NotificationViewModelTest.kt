@@ -964,6 +964,31 @@ class NotificationViewModelTest {
         assertEquals(1, fixture.editor.state.value.saveRevision)
     }
 
+    @Test
+    fun settingsOpenFailureCanBeRetriedWithoutSavingOrRequestingPermission() = runTest {
+        val fixture = Fixture(backgroundScope)
+        fixture.gateway.currentPermission = NotificationPermission.DENIED
+        fixture.gateway.settingsUnavailable = true
+        runCurrent()
+
+        val initial = fixture.editor.state.value
+
+        assertEquals(NotificationPermission.DENIED, initial.permission)
+        fixture.editor.openSystemSettings()
+        runCurrent()
+
+        assertEquals(initial.copy(hasSettingsOpenFailure = true), fixture.editor.state.value)
+
+        fixture.gateway.settingsUnavailable = false
+        fixture.editor.openSystemSettings()
+        runCurrent()
+
+        assertEquals(initial, fixture.editor.state.value)
+        assertEquals(2, fixture.gateway.settingsAttempts)
+        assertEquals(0, fixture.gateway.requests)
+        assertEquals(0, fixture.preferences.writes)
+    }
+
     private class Fixture(
         private val scope: CoroutineScope,
         initial: NotificationPreferences = NotificationPreferences(),
@@ -1108,7 +1133,15 @@ private class NotificationGatewayFake : NotificationGateway {
         replacementGate?.await()
         scheduled = reminders
     }
-    override fun openSystemSettings() = Unit
+
+    var settingsUnavailable = false
+    var settingsAttempts = 0
+
+    override suspend fun openSystemSettings() {
+        settingsAttempts++
+
+        if (settingsUnavailable) throw fixtureFailure()
+    }
 }
 
 private class NotificationEventsFake : EventRepository {

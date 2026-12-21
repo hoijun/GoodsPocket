@@ -17,6 +17,7 @@
     <string name="notification_time_error">시는 0–23, 분은 0–59 사이의 숫자로 입력해 주세요.</string>
     <string name="notification_system_delay">기기의 절전 모드나 시스템 상황에 따라 알림이 늦어질 수 있어요.</string>
     <string name="notification_permission_denied">시스템에서 알림이 꺼져 있어요. 알림을 받으려면 시스템 설정에서 권한을 허용해 주세요.</string>
+    <string name="notification_settings_unavailable">시스템 설정을 열지 못했어요. 다시 시도해 주세요.</string>
     <string name="notification_open_system_settings">시스템 설정 열기</string>
     <string name="notification_loading">알림 설정을 불러오는 중이에요.</string>
     <string name="notification_load_failed">알림 설정을 불러오지 못했어요.</string>

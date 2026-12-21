@@ -39,8 +39,6 @@ import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_main_queue
 
 class IosNotificationGateway : NotificationGateway {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
@@ -130,16 +128,24 @@ class IosNotificationGateway : NotificationGateway {
         }
     }
 
-    override fun openSystemSettings() {
-        dispatch_async(dispatch_get_main_queue()) {
-            val url = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString)
-            if (url != null) {
-                UIApplication.sharedApplication.openURL(
-                    url = url,
-                    options = emptyMap<Any?, Any>(),
-                    completionHandler = null,
-                )
-            }
+    override suspend fun openSystemSettings() = withContext(Dispatchers.Main) {
+        val url = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString)
+            ?: throw NotificationFailure(IllegalStateException("Invalid settings URL"))
+
+        suspendCancellableCoroutine<Unit> { continuation ->
+            UIApplication.sharedApplication.openURL(
+                url = url,
+                options = emptyMap<Any?, Any>(),
+                completionHandler = { opened ->
+                    if (opened) {
+                        continuation.resume(Unit)
+                    } else {
+                        continuation.resumeWithException(
+                            NotificationFailure(IllegalStateException("Settings unavailable")),
+                        )
+                    }
+                },
+            )
         }
     }
 

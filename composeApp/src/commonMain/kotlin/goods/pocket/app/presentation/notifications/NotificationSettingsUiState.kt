@@ -10,6 +10,7 @@ data class NotificationSettingsUiState(
     val isSaving: Boolean = false,
     val hasLoadFailure: Boolean = false,
     val hasSaveFailure: Boolean = false,
+    val hasSettingsOpenFailure: Boolean = false,
     val hasSyncFailure: Boolean = false,
     val scheduledCount: Int = 0,
     val totalReminderCount: Int = 0,

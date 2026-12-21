@@ -221,7 +221,7 @@ private class TutorialNotificationGateway : NotificationGateway {
         NotificationPermission.GRANTED
     override suspend fun cancelScheduled(kind: ReminderKind): Int = 0
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) = Unit
-    override fun openSystemSettings() = Unit
+    override suspend fun openSystemSettings() = Unit
     fun publish(target: ReminderTarget) {
         check(targets.trySend(target).isSuccess)
     }

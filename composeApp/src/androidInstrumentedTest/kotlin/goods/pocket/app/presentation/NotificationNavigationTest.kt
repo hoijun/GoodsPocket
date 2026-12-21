@@ -447,7 +447,7 @@ private class NavigationNotificationGateway : NotificationGateway {
         check(!failScheduling)
         scheduled = reminders
     }
-    override fun openSystemSettings() = Unit
+    override suspend fun openSystemSettings() = Unit
     fun publish(target: ReminderTarget) {
         check(targets.trySend(target).isSuccess)
     }

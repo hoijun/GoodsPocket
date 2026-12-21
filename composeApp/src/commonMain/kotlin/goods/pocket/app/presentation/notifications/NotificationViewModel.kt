@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.withLock
@@ -56,7 +55,6 @@ class NotificationViewModel(
     private val runtime: NotificationRuntime = NotificationRuntime(),
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) : ViewModel(scope) {
-    private val _state = runtime.mutableState
     val state: StateFlow<NotificationRuntimeState> = runtime.state
     private val _pendingOpen = MutableStateFlow<ReminderTarget?>(null)
     val pendingOpen: StateFlow<ReminderTarget?> = _pendingOpen.asStateFlow()
@@ -66,7 +64,7 @@ class NotificationViewModel(
     private var observation: Job? = null
 
     init {
-        _state.update { it.copy(schedulingLimit = gateway.schedulingLimit) }
+        runtime.setSchedulingLimit(gateway.schedulingLimit)
         viewModelScope.launch {
             while (true) {
                 select<Unit> {
@@ -74,7 +72,7 @@ class NotificationViewModel(
                         when (request) {
                             NotificationRuntimeRequest.RELOAD -> startObservation()
                             NotificationRuntimeRequest.SYNC -> {
-                                if (_state.value.hasLoadFailure) startObservation()
+                                if (state.value.hasLoadFailure) startObservation()
                                 synchronize()
                             }
                         }
@@ -88,12 +86,13 @@ class NotificationViewModel(
             try {
                 gateway.openedTargets.collect { target ->
                     _pendingOpen.value = target
-                    _state.update { it.copy(openProblem = NotificationOpenProblem.NONE) }
+                    runtime.setOpenProblem(NotificationOpenProblem.NONE)
                 }
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (_: Exception) {
-                _state.update { it.copy(openProblem = NotificationOpenProblem.FAILED) }
+            } catch (failure: Exception) {
+                reportNotificationFailure("open stream", failure)
+                runtime.setOpenProblem(NotificationOpenProblem.FAILED)
             }
         }
     }
@@ -110,34 +109,43 @@ class NotificationViewModel(
 
     suspend fun resolvePendingOpen(): ReminderTarget? {
         val target = _pendingOpen.value ?: return null
+
         return try {
             val exists = when (target.kind) {
                 ReminderKind.RESERVATION -> {
                     val entry = collection.getEntry(target.id)
+
                     entry != null && entry.canceledAt == null
                 }
                 ReminderKind.EVENT -> events.getEvents().any { it.id == target.id }
             }
+
             if (!_pendingOpen.compareAndSet(target, null)) return null
+
             val problem = if (exists) {
                 NotificationOpenProblem.NONE
             } else {
                 NotificationOpenProblem.MISSING
             }
-            _state.update { it.copy(openProblem = problem) }
+
+            runtime.setOpenProblem(problem)
+
             if (exists) target else null
         } catch (exception: CancellationException) {
             throw exception
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            reportNotificationFailure("resolve target", failure)
+
             if (_pendingOpen.value == target) {
-                _state.update { it.copy(openProblem = NotificationOpenProblem.FAILED) }
+                runtime.setOpenProblem(NotificationOpenProblem.FAILED)
             }
+
             null
         }
     }
 
     fun dismissOpenProblem() {
-        _state.update { it.copy(openProblem = NotificationOpenProblem.NONE) }
+        runtime.setOpenProblem(NotificationOpenProblem.NONE)
     }
 
     fun discardPendingOpen() {
@@ -153,15 +161,10 @@ class NotificationViewModel(
                 observePreferences()
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                reportNotificationFailure("load", failure)
                 latestInput.value = null
-                _state.update {
-                    it.copy(
-                        hasLoadFailure = true,
-                        syncAttempt = it.syncAttempt + 1,
-                        hasSyncFailure = it.hasSyncFailure || runtime.pendingSync != null,
-                    )
-                }
+                runtime.loadFailed()
             }
         }
     }
@@ -173,7 +176,7 @@ class NotificationViewModel(
             }
         }
 
-        // A save can complete before the database observer delivers the previous selection.
+        // 새 설정을 저장한 뒤 이전 값이 늦게 도착할 수 있다.
         val preferences = state.filter { it.hasLoaded && !it.hasLoadFailure }
             .map { it.preferences }
             .distinctUntilChanged()
@@ -201,12 +204,13 @@ class NotificationViewModel(
     private suspend fun onMissingMessages(preferences: NotificationPreferences) {
         runtime.operations.withLock {
             val input = ReminderInput(preferences, messages = null)
+
             when (runtime.pendingSync) {
                 null -> acceptInput(input)
                 preferences -> {
-                    // A saved opt-out already requested its own sync. Keep this input for retry.
+                    // 알림 해제 시 동기화를 이미 요청했으므로 재시도할 입력만 유지한다.
                     latestInput.value = input
-                    reportSyncFailure()
+                    runtime.syncFailed()
                 }
                 else -> Unit
             }
@@ -221,14 +225,17 @@ class NotificationViewModel(
             NotificationPreferences::reservationsEnabled,
             collection::observeAllEntries,
         )
+
         val schedules = preferences.observeWhenEnabled(
             NotificationPreferences::eventsEnabled,
             events::observeEvents,
         )
+
         combine(preferences, entries, schedules) { prefs, goods, events ->
-            // A changed selection and its first data snapshot can arrive in either order.
+            // 설정과 해당 데이터의 첫 결과가 도착하는 순서는 일정하지 않다.
             if (prefs.reservationsEnabled != (goods != null)) return@combine null
             if (prefs.eventsEnabled != (events != null)) return@combine null
+
             ReminderInput(prefs, copy, goods.orEmpty(), events.orEmpty())
         }.filterNotNull().collect(::acceptInput)
     }
@@ -248,25 +255,31 @@ class NotificationViewModel(
 
     private suspend fun synchronize() = runtime.operations.withLock {
         val committed = runtime.pendingSync
-        val current = _state.value
+        val current = state.value
+
         val input = if (current.hasLoaded && !current.preferences.isEnabled) {
             ReminderInput(current.preferences, messages = null)
         } else {
             latestInput.value
         }
+
         try {
             if (input == null || (committed != null && committed != input.preferences)) {
                 if (committed?.isEnabled == true) cancelDisabledKind(committed)
                 return@withLock
             }
+
             if (input.preferences.isEnabled && input.messages == null) {
-                // Removing a kind needs no translated text. Keep the other native requests intact.
+                // 해제한 종류만 제거하고 다른 예약은 번역이 준비될 때까지 유지한다.
                 cancelDisabledKind(input.preferences)
-                if (committed != null) reportSyncFailure()
+                if (committed != null) runtime.syncFailed()
                 return@withLock
             }
+
             val permission = gateway.permission()
-            _state.update { it.copy(permission = permission) }
+
+            runtime.setPermission(permission)
+
             val plan = if (input.messages != null) {
                 BuildReminderPlanUseCase()(
                     entries = input.entries,
@@ -279,28 +292,25 @@ class NotificationViewModel(
             } else {
                 emptyList()
             }
+
             val desired = if (permission == NotificationPermission.GRANTED) {
                 plan.take(gateway.schedulingLimit.coerceAtLeast(0))
             } else {
                 emptyList()
             }
+
             gateway.replaceScheduled(desired)
-            runtime.pendingSync = null
-            _state.update {
-                it.copy(
-                    hasSyncFailure = false,
-                    scheduledCount = desired.size,
-                    totalReminderCount = plan.size,
-                    schedulingLimit = gateway.schedulingLimit,
-                    syncRevision = it.syncRevision + 1,
-                    syncAttempt = it.syncAttempt + 1,
-                    synchronizedPreferences = input.preferences,
-                )
-            }
+            runtime.syncSucceeded(
+                preferences = input.preferences,
+                scheduled = desired.size,
+                total = plan.size,
+                limit = gateway.schedulingLimit,
+            )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (_: Exception) {
-            reportSyncFailure()
+        } catch (failure: Exception) {
+            reportNotificationFailure("sync", failure)
+            runtime.syncFailed()
         }
     }
 
@@ -310,12 +320,10 @@ class NotificationViewModel(
             !preferences.reservationsEnabled -> ReminderKind.RESERVATION
             else -> return
         }
-        val remaining = gateway.cancelScheduled(disabled)
-        _state.update { it.copy(scheduledCount = remaining, totalReminderCount = remaining) }
-    }
 
-    private fun reportSyncFailure() {
-        _state.update { it.copy(hasSyncFailure = true, syncAttempt = it.syncAttempt + 1) }
+        val remaining = gateway.cancelScheduled(disabled)
+
+        runtime.kindCancelled(remaining)
     }
 
     private data class LocalizedMessages(val languageCode: String, val messages: ReminderMessages)

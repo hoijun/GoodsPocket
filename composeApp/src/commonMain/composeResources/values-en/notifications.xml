@@ -17,6 +17,7 @@
     <string name="notification_time_error">Enter an hour from 0–23 and a minute from 0–59.</string>
     <string name="notification_system_delay">Power saving and system conditions may delay reminders.</string>
     <string name="notification_permission_denied">System notifications are off. Allow notifications in system settings to receive reminders.</string>
+    <string name="notification_settings_unavailable">Could not open system settings. Try again.</string>
     <string name="notification_open_system_settings">Open system settings</string>
     <string name="notification_loading">Loading notification settings.</string>
     <string name="notification_load_failed">Could not load notification settings.</string>

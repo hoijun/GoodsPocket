@@ -16,5 +16,5 @@ interface NotificationGateway {
     /** Removes only this kind and returns the number of app reminders still pending. */
     suspend fun cancelScheduled(kind: ReminderKind): Int
 
-    fun openSystemSettings()
+    suspend fun openSystemSettings()
 }

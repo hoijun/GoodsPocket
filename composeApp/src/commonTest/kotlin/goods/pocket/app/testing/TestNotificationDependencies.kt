@@ -30,5 +30,5 @@ class TestNotificationGateway : NotificationGateway {
         error("Native permission must not be requested in an unrelated feature test")
     override suspend fun cancelScheduled(kind: ReminderKind): Int = 0
     override suspend fun replaceScheduled(reminders: List<ScheduledReminder>) = Unit
-    override fun openSystemSettings() = Unit
+    override suspend fun openSystemSettings() = Unit
 }
