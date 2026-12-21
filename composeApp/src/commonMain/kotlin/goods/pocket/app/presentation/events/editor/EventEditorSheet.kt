@@ -114,7 +114,12 @@ fun EventEditorSheet(
                 topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(15.dp),
                 footer = {
-                    FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
+                    FeatureFeedback(
+                        commandState.isRunning,
+                        commandState.hasFailure,
+                        submit,
+                        retryEnabled = canSubmit,
+                    )
                     Button(
                         onClick = submit,
                         enabled = canSubmit,

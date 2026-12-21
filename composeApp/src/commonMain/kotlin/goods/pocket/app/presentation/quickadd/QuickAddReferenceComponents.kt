@@ -122,13 +122,18 @@ internal fun QuickAddReferenceSheet(
                         footer = {
                             if (retryInFooter) {
                                 Box(Modifier.fillMaxWidth().padding(bottom = 17.dp)) {
-                                    FeatureFeedback(false, true, onSubmit)
+                                    FeatureFeedback(
+                                        isLoading = false,
+                                        hasFailure = true,
+                                        onRetry = onSubmit,
+                                        retryEnabled = canSubmit,
+                                    )
                                 }
                                 return@SheetFormBody
                             }
                             Button(
                                 onClick = onSubmit,
-                                enabled = canSubmit && tutorialAllows(),
+                                enabled = canSubmit,
                                 modifier = Modifier.fillMaxWidth().tutorialSemantics().padding(
                                     start = 19.dp,
                                     end = 19.dp,
@@ -155,6 +160,7 @@ internal fun QuickAddReferenceSheet(
                                 commandState.isRunning,
                                 commandState.hasFailure,
                                 onSubmit,
+                                retryEnabled = canSubmit,
                             )
                         }
                         content()

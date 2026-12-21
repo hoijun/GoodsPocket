@@ -81,17 +81,16 @@ fun QuickAddSheet(
         mutableStateOf(EventDraft())
     }
     val tutorial = LocalTutorialInteraction.current
-    val formEditable = tutorialAllows()
     val isCollection = target == QuickAddTarget.COLLECTION_ENTRY
     val isEditable = !commandState.isRunning
-    val canSubmit = isEditable &&
-        if (isCollection) {
-            collectionCreationEnabled && entry.canSubmit
-        } else {
-            event.canSubmit
-        }
+    val draftReady = if (isCollection) {
+        collectionCreationEnabled && entry.canSubmit
+    } else {
+        event.canSubmit
+    }
+    val canSubmit = isEditable && tutorialAllows() && draftReady
     val submit: () -> Unit = {
-        if (canSubmit && formEditable) {
+        if (canSubmit) {
             if (isCollection) {
                 onSubmitCollectionEntry(entry)
             } else {

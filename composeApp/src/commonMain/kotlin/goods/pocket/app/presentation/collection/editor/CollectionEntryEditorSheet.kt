@@ -127,7 +127,12 @@ fun CollectionEntryEditorSheet(
                 topPadding = 1.dp,
                 verticalArrangement = Arrangement.spacedBy(13.dp),
                 footer = {
-                    FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
+                    FeatureFeedback(
+                        commandState.isRunning,
+                        commandState.hasFailure,
+                        submit,
+                        retryEnabled = canSubmit,
+                    )
                     Button(
                         onClick = submit,
                         enabled = canSubmit,

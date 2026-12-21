@@ -17,7 +17,12 @@ import goodspocket.composeapp.generated.resources.action_retry
 import goodspocket.composeapp.generated.resources.error_operation_failed
 
 @Composable
-fun FeatureFeedback(isLoading: Boolean, hasFailure: Boolean, onRetry: () -> Unit) {
+fun FeatureFeedback(
+    isLoading: Boolean,
+    hasFailure: Boolean,
+    onRetry: () -> Unit,
+    retryEnabled: Boolean = true,
+) {
     if (isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (hasFailure) {
         Row(
@@ -26,7 +31,9 @@ fun FeatureFeedback(isLoading: Boolean, hasFailure: Boolean, onRetry: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(tr(Res.string.error_operation_failed), Modifier.weight(1f))
-            TextButton(onClick = onRetry) { Text(tr(Res.string.action_retry)) }
+            TextButton(onClick = onRetry, enabled = retryEnabled) {
+                Text(tr(Res.string.action_retry))
+            }
         }
     }
 }
