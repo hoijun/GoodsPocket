@@ -218,10 +218,12 @@ class QuickAddEventRetryTest {
             assertEquals(emptyList(), runBlocking { events.getEvents() })
 
             if (editBeforeRetry) {
+                name.performScrollTo().performTextReplacement("")
+                retry.revealQuickAddRetry().assertIsNotEnabled()
                 name.performScrollTo().performTextReplacement("수정한 배송")
                 date.performScrollTo().performTextReplacement("2026-10-01")
             }
-            retry.revealQuickAddRetry().performClick()
+            retry.revealQuickAddRetry().assertIsEnabled().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }

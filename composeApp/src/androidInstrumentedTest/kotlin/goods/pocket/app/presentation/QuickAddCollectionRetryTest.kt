@@ -244,11 +244,13 @@ class QuickAddCollectionRetryTest {
             assertEquals(emptyList(), runBlocking { entries.getAllEntries() })
 
             if (editBeforeRetry) {
+                name.performScrollTo().performTextReplacement("")
+                retry.revealQuickAddRetry().assertIsNotEnabled()
                 name.performScrollTo().performTextReplacement("수정한 키링")
                 category.performScrollTo().performTextReplacement("수정한 분류")
                 price.performScrollTo().performTextReplacement("15000")
             }
-            retry.revealQuickAddRetry().performClick()
+            retry.revealQuickAddRetry().assertIsEnabled().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }

@@ -80,8 +80,10 @@ class ReservedEditorFeedbackTest {
             assertEquals("배송 확인", submittedNote)
         }
 
+        category.performScrollTo().performTextReplacement("")
+        compose.onNodeWithText("다시 시도").assertIsNotEnabled()
         category.performScrollTo().performTextReplacement("아크릴")
-        compose.onNodeWithText("다시 시도").performClick()
+        compose.onNodeWithText("다시 시도").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals("아크릴", submittedCategory) }
 
         compose.runOnIdle { command.value = CommandState(isRunning = true) }

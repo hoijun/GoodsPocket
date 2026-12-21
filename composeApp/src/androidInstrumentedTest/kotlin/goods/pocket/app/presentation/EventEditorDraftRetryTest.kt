@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -60,10 +61,11 @@ class EventEditorDraftRetryTest {
         compose.onNodeWithText("변경사항 저장").performClick()
         title.performScrollTo().performTextReplacement("수정한 초안")
         date.performScrollTo().performTextReplacement("2027-02-29")
-        compose.onNodeWithText("다시 시도").performClick()
+        val retry = compose.onNodeWithText("다시 시도")
+        retry.assertIsNotEnabled().performClick()
         compose.runOnIdle { assertEquals(1, submissions.size) }
         date.performTextReplacement("2028-02-29")
-        compose.onNodeWithText("다시 시도").performClick()
+        retry.assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(2, submissions.size)
             assertEquals(EventDraft("수정한 초안", "2028-02-29", EventType.RELEASE), submissions.last())
