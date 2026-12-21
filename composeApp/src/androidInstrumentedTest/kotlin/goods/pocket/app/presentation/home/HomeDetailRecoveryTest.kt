@@ -111,18 +111,27 @@ class HomeDetailRecoveryTest {
                 assertEquals(0, fixture.writes)
             }
             val editors = listOf(
-                ActiveEditor.CollectionEntryEditor("missing-entry") to
-                    fixture.session.collection.command,
-                ActiveEditor.EventEditor("missing-event") to fixture.session.events.command,
+                ActiveEditor.CollectionEntryEditor("missing-entry"),
+                ActiveEditor.EventEditor("missing-event"),
             )
-            editors.forEach { (editor, command) ->
+
+            editors.forEach { editor ->
                 var attempts = 0
+                val command = compose.runOnIdle {
+                    fixture.session.shell.showEditor(editor)
+                    when (editor) {
+                        is ActiveEditor.CollectionEntryEditor ->
+                            checkNotNull(fixture.session.collectionEditor()).command
+                        is ActiveEditor.EventEditor ->
+                            checkNotNull(fixture.session.eventEditor()).command
+                    }
+                }
+
                 compose.runOnIdle {
                     command.run {
                         attempts++
                         error("Fixture failed editor write")
                     }
-                    fixture.session.shell.showEditor(editor)
                 }
                 compose.waitUntil(10_000) { command.state.value.hasFailure }
                 compose.onNodeWithText("This item could not be found.").assertIsDisplayed()
