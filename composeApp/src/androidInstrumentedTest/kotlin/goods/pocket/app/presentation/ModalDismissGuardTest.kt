@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -264,7 +263,7 @@ class ModalDismissGuardTest(private val kind: String) {
             command.value = CommandState(hasFailure = true)
         }
         if (kind.startsWith("quick-")) {
-            compose.onNodeWithText("다시 시도").performScrollTo()
+            compose.onNodeWithText("다시 시도").revealQuickAddRetry()
         }
         compose.onNodeWithText("다시 시도").assertIsDisplayed()
     }

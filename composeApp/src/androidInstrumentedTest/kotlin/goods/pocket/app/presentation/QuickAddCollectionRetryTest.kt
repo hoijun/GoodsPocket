@@ -226,7 +226,7 @@ class QuickAddCollectionRetryTest {
                 failFirstWrite.complete(Unit)
             }
             val retry = compose.onNodeWithText("다시 시도")
-            retry.performScrollTo().assertExists()
+            retry.revealQuickAddRetry().assertExists()
             name.assertTextEquals("키링")
             category.assertTextEquals("악세서리")
             compose.onNodeWithContentDescription("가격").assertTextEquals("12000")
@@ -248,7 +248,7 @@ class QuickAddCollectionRetryTest {
                 category.performScrollTo().performTextReplacement("수정한 분류")
                 price.performScrollTo().performTextReplacement("15000")
             }
-            retry.performScrollTo().performClick()
+            retry.revealQuickAddRetry().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }

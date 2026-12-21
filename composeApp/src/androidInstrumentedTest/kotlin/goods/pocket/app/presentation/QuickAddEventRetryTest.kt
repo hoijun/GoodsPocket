@@ -211,7 +211,7 @@ class QuickAddEventRetryTest {
                 failFirstWrite.complete(Unit)
             }
             val retry = compose.onNodeWithText("다시 시도")
-            retry.performScrollTo().assertExists()
+            retry.revealQuickAddRetry().assertExists()
             name.assertTextEquals("Dispatch")
             date.assertTextEquals("2026-09-21")
             delivery.assertIsSelected()
@@ -221,7 +221,7 @@ class QuickAddEventRetryTest {
                 name.performScrollTo().performTextReplacement("수정한 배송")
                 date.performScrollTo().performTextReplacement("2026-10-01")
             }
-            retry.performScrollTo().performClick()
+            retry.revealQuickAddRetry().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }

@@ -76,7 +76,7 @@ class EventOptionalFieldsUiTest {
         val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         compose.onNode(hasText("오프라인 행사") and tabRole).performScrollTo().performClick()
         compose.onNodeWithText("저장").performClick()
-        compose.onNodeWithText("다시 시도").performScrollTo().performClick()
+        compose.onNodeWithText("다시 시도").revealQuickAddRetry().performClick()
         compose.runOnIdle {
             assertEquals(2, submissions.size)
             assertEquals(submissions.first(), submissions.last())
