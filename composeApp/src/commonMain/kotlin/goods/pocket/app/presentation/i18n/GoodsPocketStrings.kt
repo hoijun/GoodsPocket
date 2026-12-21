@@ -2,7 +2,9 @@ package goods.pocket.app.presentation.i18n
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
@@ -49,7 +51,13 @@ fun ProvideLocalizedResources(
     dateFormat: String,
     content: @Composable () -> Unit,
 ) {
-    val appliedLanguageCode = ApplyAppLanguage(languageCode)
+    // 리소스가 기본 언어를 읽기 전에 플랫폼에 선택한 언어를 적용한다.
+    val applied by produceState<String?>(null, languageCode) {
+        value = applyResourceLocale(languageCode)
+    }
+
+    val appliedLanguageCode = applied ?: return
+
     CompositionLocalProvider(
         LocalAppLanguageCode provides appliedLanguageCode,
         LocalCurrencyCode provides currencyCode,
@@ -61,8 +69,7 @@ fun ProvideLocalizedResources(
     }
 }
 
-@Composable
-expect fun ApplyAppLanguage(languageCode: String): String
+internal expect fun applyResourceLocale(languageCode: String): String
 
 @Composable
 fun tr(resource: StringResource, vararg args: Any): String = stringResource(resource, *args)
