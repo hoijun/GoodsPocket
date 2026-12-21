@@ -102,6 +102,7 @@ fun QuickAddSheet(
     QuickAddReferenceSheet(
         fieldSpacing = if (isCollection) 10.dp else 9.dp,
         canSubmit = canSubmit,
+        commandState = commandState,
         canDismiss =
         isEditable &&
             tutorial?.state?.isSaving != true &&
@@ -109,7 +110,6 @@ fun QuickAddSheet(
         onDismiss = onDismiss,
         onSubmit = submit,
     ) {
-        FeatureFeedback(commandState.isRunning, commandState.hasFailure, submit)
         if (isCollection && !collectionCreationEnabled) {
             FeatureFeedback(preferencesLoading, preferencesLoadFailed, onRetryPreferences)
         }

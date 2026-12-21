@@ -48,6 +48,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import goods.pocket.app.presentation.common.async.CommandState
+import goods.pocket.app.presentation.component.FeatureFeedback
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
@@ -75,6 +77,7 @@ private val QuickAddOrange = Color(0xFFFF7445)
 @Composable
 internal fun QuickAddReferenceSheet(
     canSubmit: Boolean,
+    commandState: CommandState,
     canDismiss: Boolean,
     fieldSpacing: Dp,
     onDismiss: () -> Unit,
@@ -85,6 +88,7 @@ internal fun QuickAddReferenceSheet(
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val keyboardHeight = WindowInsets.ime.getBottom(density)
+    val retryInFooter = commandState.hasFailure && keyboardHeight > 0
     val statusBarHeight = WindowInsets.statusBars.getTop(density)
     val availableHeight = with(density) { (windowHeight - keyboardHeight - statusBarHeight).toDp() }
     HandleOnlyBottomSheet(
@@ -116,6 +120,12 @@ internal fun QuickAddReferenceSheet(
                         topPadding = 0.dp,
                         verticalArrangement = Arrangement.spacedBy(fieldSpacing),
                         footer = {
+                            if (retryInFooter) {
+                                Box(Modifier.fillMaxWidth().padding(bottom = 17.dp)) {
+                                    FeatureFeedback(false, true, onSubmit)
+                                }
+                                return@SheetFormBody
+                            }
                             Button(
                                 onClick = onSubmit,
                                 enabled = canSubmit && tutorialAllows(),
@@ -140,6 +150,13 @@ internal fun QuickAddReferenceSheet(
                             }
                         },
                     ) {
+                        if (!retryInFooter) {
+                            FeatureFeedback(
+                                commandState.isRunning,
+                                commandState.hasFailure,
+                                onSubmit,
+                            )
+                        }
                         content()
                     }
                 }
