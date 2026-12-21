@@ -163,24 +163,25 @@ tasks.matching {
 }
 
 abstract class CheckArchitecture : DefaultTask() {
-    @get:InputDirectory
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val sources: DirectoryProperty
+    abstract val sources: ConfigurableFileCollection
 
     @TaskAction
     fun checkSources() {
-        val root = sources.get().asFile
         val violations = mutableListOf<String>()
         val importPattern = Regex("^import\\s+([\\w.*]+)")
-        root.walkTopDown().filter { it.extension == "kt" }.forEach { file ->
-            val path = file.relativeTo(root).invariantSeparatorsPath
+        sources.asFileTree.visit {
+            if (isDirectory) return@visit
+            val path = relativePath.pathString
+            val layer = path.substringAfter("/kotlin/goods/pocket/app/", "")
             val lines = file.readLines()
             if (lines.size > 600) violations += "$path exceeds 600 lines (${lines.size})"
             lines.forEachIndexed { index, line ->
                 val dependency =
                     importPattern.find(line)?.groupValues?.get(1) ?: return@forEachIndexed
                 val forbidden = when {
-                    path.startsWith("domain/") -> listOf(
+                    layer.startsWith("domain/") -> listOf(
                         "goods.pocket.app.data.",
                         "goods.pocket.app.presentation.",
                         "goods.pocket.app.di.",
@@ -194,12 +195,12 @@ abstract class CheckArchitecture : DefaultTask() {
                         "com.google.firebase.",
                         "io.github.jan.supabase.",
                     )
-                    path.startsWith("presentation/") -> listOf(
+                    layer.startsWith("presentation/") -> listOf(
                         "goods.pocket.app.data.",
                         "goods.pocket.app.db.",
                         "app.cash.sqldelight.",
                     )
-                    path.startsWith("data/") -> listOf("goods.pocket.app.presentation.")
+                    layer.startsWith("data/") -> listOf("goods.pocket.app.presentation.")
                     else -> emptyList()
                 }
                 if (forbidden.any(dependency::startsWith)) {
@@ -213,8 +214,12 @@ abstract class CheckArchitecture : DefaultTask() {
 
 val checkArchitecture by tasks.registering(CheckArchitecture::class) {
     group = "verification"
-    description = "Checks shared Kotlin layer imports and production file sizes."
-    sources.set(layout.projectDirectory.dir("src/commonMain/kotlin/goods/pocket/app"))
+    description = "Checks Kotlin layer imports and file sizes in production source sets."
+    sources.from(
+        fileTree("src") {
+            include("*Main/kotlin/**/*.kt")
+        },
+    )
 }
 
 tasks.named("check") {
