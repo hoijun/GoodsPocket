@@ -28,6 +28,7 @@ import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.GoodsPocketApp
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
+import goods.pocket.app.presentation.scrollAboveFooter
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -260,8 +261,8 @@ class AppFlowQaTest {
         input("Scheduled Date", "2028-04-31")
         compose.onNodeWithText("Save Changes").assertIsNotEnabled()
         input("Scheduled Date", "2028-03-02")
-        compose.onNode(tabMatcher("Delivery") and hasAnyAncestor(isDialog()))
-            .performScrollTo().performClick()
+        val delivery = compose.onNode(tabMatcher("Delivery") and hasAnyAncestor(isDialog()))
+        compose.scrollAboveFooter(delivery).performClick().assertIsSelected()
         compose.onNodeWithText("Save Changes").assertIsEnabled().performClick()
         waitForText("Edit")
         val edited = runBlocking { fixture.events.getEvents().single() }
@@ -341,8 +342,8 @@ class AppFlowQaTest {
         waitForText("Edit")
         val original = runBlocking { fixture.events.getEvents().single() }
         compose.onNodeWithText("Edit").performClick()
-        compose.onNode(tabMatcher("Offline") and hasAnyAncestor(isDialog()))
-            .performScrollTo().performClick()
+        val offline = compose.onNode(tabMatcher("Offline") and hasAnyAncestor(isDialog()))
+        compose.scrollAboveFooter(offline).performClick().assertIsSelected()
         compose.onNodeWithText("Save Changes").performClick()
         waitForText("Edit")
         val edited = original.copy(eventType = EventType.OFFLINE_EVENT)

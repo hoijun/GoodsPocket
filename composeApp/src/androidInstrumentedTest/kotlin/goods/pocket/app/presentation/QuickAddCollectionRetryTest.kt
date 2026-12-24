@@ -90,7 +90,7 @@ class QuickAddCollectionRetryTest {
             }
 
             submitConflict()
-            compose.onNodeWithText("Cancel").performClick()
+            compose.cancelCreationConflict("Save as new item")
             name.assertTextEquals("Changed")
             assertEquals(listOf(original), runBlocking { fixture.entries.getAllEntries() })
             submitConflict()
@@ -226,7 +226,7 @@ class QuickAddCollectionRetryTest {
                 failFirstWrite.complete(Unit)
             }
             val retry = compose.onNodeWithText("다시 시도")
-            retry.revealQuickAddRetry().assertExists()
+            retry.assertQuickAddRetryVisible()
             name.assertTextEquals("키링")
             category.assertTextEquals("악세서리")
             compose.onNodeWithContentDescription("가격").assertTextEquals("12000")
@@ -245,12 +245,12 @@ class QuickAddCollectionRetryTest {
 
             if (editBeforeRetry) {
                 name.performScrollTo().performTextReplacement("")
-                retry.revealQuickAddRetry().assertIsNotEnabled()
+                retry.assertQuickAddRetryVisible().assertIsNotEnabled()
                 name.performScrollTo().performTextReplacement("수정한 키링")
                 category.performScrollTo().performTextReplacement("수정한 분류")
                 price.performScrollTo().performTextReplacement("15000")
             }
-            retry.revealQuickAddRetry().assertIsEnabled().performClick()
+            retry.assertQuickAddRetryVisible().assertIsEnabled().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("수정")).fetchSemanticsNodes().isNotEmpty()
             }

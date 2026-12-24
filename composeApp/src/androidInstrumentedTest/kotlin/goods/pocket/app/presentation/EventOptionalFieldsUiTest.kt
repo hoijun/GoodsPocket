@@ -71,12 +71,12 @@ class EventOptionalFieldsUiTest {
         compose.onNodeWithContentDescription(
             "메모",
         ).performScrollTo().performTextReplacement("입장권 지참")
-        compose.onNodeWithContentDescription("연결된 굿즈").performScrollTo().performClick()
+        compose.scrollAboveFooter(compose.onNodeWithContentDescription("연결된 굿즈")).performClick()
         compose.onNodeWithText("연결할 피규어 · 보유 중").performClick()
         val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         compose.onNode(hasText("오프라인 행사") and tabRole).performScrollTo().performClick()
         compose.onNodeWithText("저장").performClick()
-        compose.onNodeWithText("다시 시도").revealQuickAddRetry().performClick()
+        compose.onNodeWithText("다시 시도").assertQuickAddRetryVisible().performClick()
         compose.runOnIdle {
             assertEquals(2, submissions.size)
             assertEquals(submissions.first(), submissions.last())
@@ -111,7 +111,7 @@ class EventOptionalFieldsUiTest {
             "장소 / 스토어",
         ).performScrollTo().performTextReplacement("")
         compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("")
-        compose.onNodeWithContentDescription("연결된 굿즈").performScrollTo().performClick()
+        compose.scrollAboveFooter(compose.onNodeWithContentDescription("연결된 굿즈")).performClick()
         compose.onNodeWithText("연결 안 함").performClick()
         compose.onNodeWithText("변경사항 저장").performClick()
         compose.runOnIdle {

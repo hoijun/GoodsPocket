@@ -37,6 +37,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import goods.pocket.app.domain.collection.CollectionEntry
@@ -146,6 +148,12 @@ class CollectionVisualRegressionTest {
         assertEquals(count.left, bounds.left)
         search.performTouchInput { click(Offset(20.dp.toPx(), center.y)) }
         search.assertIsFocused().assertTextEquals("NoMatch")
+        // 다음 화면의 뒤로가기가 검색 키보드에 전달되지 않도록 입력을 끝낸다.
+        compose.runOnIdle {
+            val window = compose.activity.window
+            WindowCompat.getInsetsController(window, window.decorView)
+                .hide(WindowInsetsCompat.Type.ime())
+        }
     }
 
     @Test

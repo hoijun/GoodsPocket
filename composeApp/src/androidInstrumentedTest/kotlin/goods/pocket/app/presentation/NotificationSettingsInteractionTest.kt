@@ -2,17 +2,13 @@ package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import goods.pocket.app.domain.notification.NotificationPermission
 import goods.pocket.app.domain.notification.NotificationPreferences
@@ -21,7 +17,6 @@ import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.notifications.NotificationSettingsSheet
 import goods.pocket.app.presentation.notifications.NotificationSettingsUiState
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -46,7 +41,7 @@ class NotificationSettingsInteractionTest {
     fun invalidHourAndMissingReminderDaysBlockSave() {
         var saves = 0
         showSheet(onSave = { saves++ })
-        scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
+        compose.scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
             .performTextReplacement("24")
         compose.onNodeWithText("저장").assertIsNotEnabled()
         compose.onNodeWithContentDescription("시 (0–23)").performTextReplacement("9")
@@ -110,7 +105,7 @@ class NotificationSettingsInteractionTest {
             }
         }
 
-        scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
+        compose.scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
             .performTextReplacement("11")
         formText("시스템 설정 열기").performClick()
 
@@ -133,7 +128,7 @@ class NotificationSettingsInteractionTest {
                 }
             }
         }
-        scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
+        compose.scrollAboveFooter(compose.onNodeWithContentDescription("시 (0–23)"))
             .performTextReplacement("11")
         compose.runOnIdle { state.value = state.value.copy(scheduledCount = 3) }
         compose.onNodeWithContentDescription("시 (0–23)").assertExists()
@@ -251,22 +246,5 @@ class NotificationSettingsInteractionTest {
     }
 
     private fun formText(text: String): SemanticsNodeInteraction =
-        scrollAboveFooter(compose.onNodeWithText(text))
-
-    private fun scrollAboveFooter(node: SemanticsNodeInteraction): SemanticsNodeInteraction {
-        node.performScrollTo()
-        val footerTop = compose.onNodeWithTag(
-            "sheet_form_footer",
-        ).fetchSemanticsNode().boundsInRoot.top
-        val coveredHeight = node.fetchSemanticsNode().boundsInRoot.bottom - footerTop
-        if (coveredHeight > 0f) {
-            compose.onNodeWithTag("sheet_form_scroll")
-                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, coveredHeight + 12f) }
-        }
-        assertTrue(
-            node.fetchSemanticsNode().boundsInRoot.bottom <= footerTop + 1f,
-            "Form control must be above the fixed Save footer before interaction",
-        )
-        return node
-    }
+        compose.scrollAboveFooter(compose.onNodeWithText(text))
 }

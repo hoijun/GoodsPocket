@@ -262,8 +262,10 @@ class ModalDismissGuardTest(private val kind: String) {
             assertEquals(0, dismissals)
             command.value = CommandState(hasFailure = true)
         }
-        if (kind.startsWith("quick-")) {
-            compose.onNodeWithText("다시 시도").revealQuickAddRetry()
+        if (kind != "receipt") {
+            val label = if (kind.startsWith("quick-")) "저장" else "변경사항 저장"
+            compose.onNodeWithText(label).assertDoesNotExist()
+            compose.onNodeWithText("작업을 완료하지 못했어요. 다시 시도해 주세요.").assertIsDisplayed()
         }
         compose.onNodeWithText("다시 시도").assertIsDisplayed()
     }
