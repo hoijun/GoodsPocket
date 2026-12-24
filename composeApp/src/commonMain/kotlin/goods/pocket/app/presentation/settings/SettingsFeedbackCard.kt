@@ -23,12 +23,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import goods.pocket.app.presentation.i18n.tr
-import goodspocket.composeapp.generated.resources.Res
-import goodspocket.composeapp.generated.resources.action_retry
 
 @Composable
-internal fun SettingsFeedbackCard(title: String, showProgress: Boolean, onRetry: () -> Unit) {
+internal fun SettingsFeedbackCard(
+    title: String,
+    showProgress: Boolean,
+    retryLabel: String,
+    onRetry: () -> Unit,
+) {
     SettingsReferenceSurface(modifier = Modifier.padding(top = 3.dp, bottom = 12.dp)) {
         Column(
             modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 18.dp, bottom = 12.dp),
@@ -58,7 +60,7 @@ internal fun SettingsFeedbackCard(title: String, showProgress: Boolean, onRetry:
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = tr(Res.string.action_retry),
+                        text = retryLabel,
                         color = SettingsReferenceColors.SelectedContent,
                         fontSize = 14.sp,
                         lineHeight = 18.sp,

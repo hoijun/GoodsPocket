@@ -174,6 +174,43 @@ class NotificationSettingsInteractionTest {
     }
 
     @Test
+    fun failedReadAndNotificationSaveHaveIndependentRetries() {
+        val state = mutableStateOf(
+            NotificationSettingsUiState(hasLoaded = true, hasLoadFailure = true),
+        )
+
+        var reads = 0
+        var retries = 0
+        compose.setContent {
+            GoodsPocketTheme {
+                ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                    NotificationSettingsSheet(
+                        state = state.value,
+                        onSave = { state.value = state.value.copy(hasSaveFailure = true) },
+                        onRetryLoad = { reads++ },
+                        onRetrySave = { retries++ },
+                        onRetrySync = {},
+                        onOpenSystemSettings = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("저장").performClick()
+        compose.onNodeWithText("다시 시도").assertExists()
+        formText("다시 불러오기").performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals(0, retries)
+        }
+        compose.onNodeWithText("다시 시도").performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals(1, retries)
+        }
+    }
+
+    @Test
     fun reopenedFailedSaveSubmitsOnlyTheVisiblePreferences() {
         var saved: NotificationPreferences? = null
         var retries = 0

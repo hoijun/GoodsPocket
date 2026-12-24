@@ -47,6 +47,7 @@ import goods.pocket.app.presentation.component.boundedDetailSheetHeight
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.action_reload
 import goodspocket.composeapp.generated.resources.action_retry
 import goodspocket.composeapp.generated.resources.action_save
 import goodspocket.composeapp.generated.resources.notification_day_before
@@ -213,7 +214,7 @@ fun NotificationSettingsSheet(
                     )
                     if (state.hasLoadFailure) {
                         TextButton(onClick = onRetryLoad, enabled = !state.isSaving) {
-                            Text(tr(Res.string.action_retry))
+                            Text(tr(Res.string.action_reload))
                         }
                     }
                 }

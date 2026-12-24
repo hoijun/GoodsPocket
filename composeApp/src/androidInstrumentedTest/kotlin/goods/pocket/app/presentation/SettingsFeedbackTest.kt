@@ -61,7 +61,7 @@ class SettingsFeedbackTest {
 
         repository.reads.trySend(Result.failure(IllegalStateException("Fixture read failure")))
         waitForText("설정을 불러오지 못했어요")
-        val retry = compose.onNodeWithText("다시 시도")
+        val retry = compose.onNodeWithText("다시 불러오기")
         val header = compose.onNodeWithText("설정").fetchSemanticsNode().boundsInRoot
         assertTrue(retry.fetchSemanticsNode().boundsInRoot.top >= header.bottom)
         compose.onNodeWithContentDescription("뒤로").assertIsDisplayed().performClick()
@@ -121,6 +121,30 @@ class SettingsFeedbackTest {
         compose.onNodeWithText("다시 시도").assertDoesNotExist()
         compose.onNodeWithText("통화: USD").assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf(updated, updated), repository.attempts) }
+    }
+
+    @Test
+    fun failedReadAndLanguageWriteHaveIndependentRetries() {
+        repository.firstWrite = { error("Fixture write failure") }
+        repository.reads.trySend(Result.success(stored))
+        showSettings()
+        waitForText("통화: USD")
+        repository.reads.trySend(Result.failure(IllegalStateException("Fixture read failure")))
+        waitForText("설정을 불러오지 못했어요")
+        compose.onNodeWithContentDescription("영어").performClick()
+        waitForText("설정을 저장하지 못했어요")
+        compose.onNodeWithText("다시 시도").assertIsDisplayed()
+        compose.onNodeWithText("다시 불러오기").performClick()
+        repository.reads.trySend(Result.success(stored))
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("설정을 불러오지 못했어요")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.runOnIdle { assertEquals(1, repository.attempts.size) }
+        compose.onNodeWithText("다시 시도").performClick()
+        compose.onNodeWithContentDescription("영어").assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(List(2) { stored.copy(languageCode = "en") }, repository.attempts)
+        }
     }
 
     @Test

@@ -12,6 +12,8 @@ import goods.pocket.app.presentation.i18n.AppLanguage
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_back
+import goodspocket.composeapp.generated.resources.action_reload
+import goodspocket.composeapp.generated.resources.action_retry
 import goodspocket.composeapp.generated.resources.nav_settings
 import goodspocket.composeapp.generated.resources.settings_app
 import goodspocket.composeapp.generated.resources.settings_currency
@@ -71,6 +73,7 @@ fun SettingsScreen(
                         },
                     ),
                     showProgress = state.isLoading,
+                    retryLabel = tr(Res.string.action_reload),
                     onRetry = onRetryLoad,
                 )
             }
@@ -87,6 +90,7 @@ fun SettingsScreen(
                             },
                         ),
                         showProgress = state.command.isRunning,
+                        retryLabel = tr(Res.string.action_retry),
                         onRetry = onRetrySave,
                     )
                 }
