@@ -13,6 +13,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -51,9 +52,20 @@ class CollectionSaveQueryTest {
             updatedAt = "2026-11-01T03:00:00Z",
         )
         try {
-            repository.createEntry(original)
+            assertEquals(original, repository.createEntry(original))
             assertEquals(1, lookups)
             assertEquals(original, repository.getEntry(original.id))
+            lookups = 0
+
+            val retryTime = "2026-11-03T03:00:00Z"
+            val retry = original.copy(createdAt = retryTime, updatedAt = retryTime)
+            assertEquals(original, repository.createEntryFromDraft(retry))
+            assertEquals(1, lookups)
+            lookups = 0
+
+            assertNull(repository.createEntryFromDraft(retry.copy(name = "Conflict")))
+            assertEquals(1, lookups)
+            assertEquals(listOf(original), repository.getAllEntries())
             lookups = 0
 
             val edited = original.copy(name = "Edited", createdAt = "2026-11-29T03:00:00Z")

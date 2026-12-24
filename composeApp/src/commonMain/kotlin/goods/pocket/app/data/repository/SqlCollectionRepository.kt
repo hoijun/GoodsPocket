@@ -44,18 +44,20 @@ class SqlCollectionRepository(
         withContext(dispatcher) { local.getEntry(id)?.toDomain() }
     }
 
-    override suspend fun createEntry(entry: CollectionEntry): Unit = repositoryWrite {
-        local.transaction {
-            val stored = getEntry(entry.id)
-            if (stored != null) {
-                // Retrying a completed write may regenerate timestamps but must not rewrite data.
-                require(stored.toDomain().matchesCreation(entry)) { "Collection ID already in use" }
-                return@transaction
+    override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? =
+        repositoryWrite {
+            local.transaction {
+                val stored = getEntry(entry.id)?.toDomain()
+                if (stored != null) {
+                    // 복원한 초안의 재시도는 새로 계산된 시각 대신 저장된 시각을 유지한다.
+                    return@transaction stored.takeIf { it.matchesCreation(entry) }
+                }
+
+                entry.validateDates(null)
+                insert(entry.toRow())
+                entry
             }
-            entry.validateDates(null)
-            insert(entry.toRow(null))
         }
-    }
 
     override suspend fun updateEntry(entry: CollectionEntry): Unit = repositoryWrite {
         local.transaction {
@@ -68,7 +70,7 @@ class SqlCollectionRepository(
                 "Invalid collection edit status transition"
             }
             entry.validateDates(stored)
-            update(entry.toRow(stored))
+            update(entry.toRow())
         }
     }
 

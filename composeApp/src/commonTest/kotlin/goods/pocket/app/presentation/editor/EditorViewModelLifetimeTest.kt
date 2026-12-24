@@ -66,7 +66,7 @@ class EditorViewModelLifetimeTest {
         var completed = false
         val backing = InMemoryCollectionRepository()
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 try {
                     awaitCancellation()
                 } finally {
@@ -129,10 +129,13 @@ class EditorViewModelLifetimeTest {
         val backing = InMemoryCollectionRepository()
         val attemptedIds = mutableListOf<String>()
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun getEntry(id: String): CollectionEntry? =
+                error("Creating an entry must not require a separate read")
+
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 attemptedIds += entry.id
                 if (attemptedIds.size < 3) error("Unavailable")
-                backing.createEntry(entry)
+                return backing.createEntryFromDraft(entry)
             }
         }
         val editor = CollectionEditorViewModel(
@@ -172,10 +175,15 @@ class EditorViewModelLifetimeTest {
         backing.updateEntry(original)
         val attempts = mutableListOf<String>()
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
-                attempts += entry.id
-                if (attempts.size == 1) error("Unavailable")
-                backing.createEntry(entry)
+            override suspend fun getEntry(id: String): CollectionEntry? =
+                error("Creating an entry must not require a separate read")
+
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
+                if (entry.id != original.id) {
+                    attempts += entry.id
+                    if (attempts.size == 1) error("Unavailable")
+                }
+                return backing.createEntryFromDraft(entry)
             }
         }
         val editor = CollectionEditorViewModel(
@@ -196,6 +204,7 @@ class EditorViewModelLifetimeTest {
         editor.save(changed) { completed += it }
         runCurrent()
         assertEquals("Changed", editor.creationConflict.value?.name)
+        assertFalse(editor.state.value.hasFailure)
         editor.dismissCreationConflict()
         editor.saveAsNew { completed += it }
         runCurrent()

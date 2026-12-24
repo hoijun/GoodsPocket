@@ -226,7 +226,8 @@ private class ProjectionCollections(entries: List<CollectionEntry>) : Collection
     override suspend fun getEntry(id: String): CollectionEntry? = entries.value.find { it.id == id }
 
     override suspend fun updateEntry(entry: CollectionEntry): Unit = unexpectedWrite()
-    override suspend fun createEntry(entry: CollectionEntry): Unit = unexpectedWrite()
+    override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? =
+        unexpectedWrite()
 
     override suspend fun deleteEntry(id: String): Unit = unexpectedWrite()
 

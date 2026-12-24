@@ -163,9 +163,9 @@ class HomeDetailRecoveryTest {
                 if (fixture.failRead) error("Collection read unavailable")
                 emitAll(backing.observeEntries())
             }
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 fixture.writes++
-                backing.createEntry(entry)
+                return backing.createEntryFromDraft(entry)
             }
 
             override suspend fun updateEntry(entry: CollectionEntry) {

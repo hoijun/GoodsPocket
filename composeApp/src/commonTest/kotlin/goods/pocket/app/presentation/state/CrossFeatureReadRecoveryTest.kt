@@ -72,7 +72,7 @@ class CrossFeatureReadRecoveryTest {
         runCurrent()
         assertEquals(0, fixture.collections.reads.activeReaders)
         assertEquals(0, fixture.events.reads.activeReaders)
-        fixture.collections.createEntry(crossFeatureEntry("after-close"))
+        checkNotNull(fixture.collections.createEntryFromDraft(crossFeatureEntry("after-close")))
         fixture.events.createEvent(crossFeatureEvent("after-close"))
         session.home.retryLoad()
         session.my.retryLoad()
@@ -241,10 +241,11 @@ private class CrossFeatureCollections(private val backing: InMemoryCollectionRep
     override fun observeAllEntries(): Flow<List<CollectionEntry>> =
         reads.observe().map { it.sortedWith(collectionRecencyOrder) }
 
-    override suspend fun createEntry(entry: CollectionEntry) {
+    override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
         writes++
-        backing.createEntry(entry)
+        val saved = backing.createEntryFromDraft(entry) ?: return null
         reads.publishIfHealthy(backing.getAllEntries())
+        return saved
     }
 }
 

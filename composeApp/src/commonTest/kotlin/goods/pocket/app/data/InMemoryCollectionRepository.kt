@@ -35,17 +35,14 @@ class InMemoryCollectionRepository(initial: List<CollectionEntry> = emptyList())
 
     override suspend fun getEntry(id: String): CollectionEntry? = entries.value.find { it.id == id }
 
-    override suspend fun createEntry(entry: CollectionEntry) {
+    override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
         entries.update { previous ->
             val stored = previous.find { it.id == entry.id }
-            if (stored == null) {
-                (previous + entry).sortedByDescending { it.updatedAt }
-            } else {
-                val retry = entry.copy(createdAt = stored.createdAt, updatedAt = stored.updatedAt)
-                require(retry == stored)
-                previous
-            }
+            if (stored != null) return stored.takeIf { it.matchesCreation(entry) }
+
+            (previous + entry).sortedByDescending { it.updatedAt }
         }
+        return entry
     }
 
     override suspend fun updateEntry(entry: CollectionEntry) {

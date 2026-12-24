@@ -12,6 +12,7 @@ import goods.pocket.app.domain.collection.ReceiptResult
 import goods.pocket.app.domain.collection.ReservationDetails
 import goods.pocket.app.domain.collection.ReservationResult
 import goods.pocket.app.domain.repository.RepositoryFailure
+import goods.pocket.app.domain.repository.RepositoryOperation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,10 +37,14 @@ class CollectionEditTransitionSqlTest {
             val reserved = entry(CollectionEntryStatus.RESERVED)
             val timestamp = "2026-11-02T03:00:00Z"
             repository.createEntry(item)
-            repository.createEntry(item.copy(createdAt = timestamp, updatedAt = timestamp))
-            assertFailsWith<RepositoryFailure> {
+            val retry = item.copy(createdAt = timestamp, updatedAt = timestamp)
+            assertEquals(item, repository.createEntry(retry))
+            val conflict = assertFailsWith<RepositoryFailure> {
                 repository.createEntry(item.copy(name = "Collision"))
             }
+
+            assertEquals(RepositoryOperation.WRITE, conflict.operation)
+            assertIs<IllegalArgumentException>(conflict.cause)
             assertEquals(listOf(item), repository.getAllEntries())
 
             repository.deleteEntry(item.id)

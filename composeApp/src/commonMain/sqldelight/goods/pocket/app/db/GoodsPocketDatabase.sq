@@ -80,7 +80,6 @@ UPDATE collection_entry SET
     note = :note, updated_at = :updated_at, currency_code = :currency_code,
     canceled_at = :canceled_at, has_reservation = :has_reservation,
     order_date = :order_date, total_price = :total_price,
-    deposit_price = :deposit_price, remaining_price = :remaining_price,
     shipping_fee = :shipping_fee, reservation_number = :reservation_number,
     received_at = :received_at WHERE id = :id;
 

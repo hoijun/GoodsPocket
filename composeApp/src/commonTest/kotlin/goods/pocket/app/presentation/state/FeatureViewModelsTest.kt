@@ -278,10 +278,10 @@ class FeatureViewModelsTest {
         val attempted = mutableListOf<CollectionEntry>()
         var fails = true
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 attempted += entry
                 if (fails) error("offline")
-                backing.createEntry(entry)
+                return backing.createEntryFromDraft(entry)
             }
         }
         val holder =
@@ -317,9 +317,12 @@ class FeatureViewModelsTest {
                     if (writes == 0) emit(emptyList())
                     error("read unavailable")
                 }
-                override suspend fun createEntry(entry: CollectionEntry) {
+
+                override suspend fun createEntryFromDraft(
+                    entry: CollectionEntry,
+                ): CollectionEntry? {
                     writes++
-                    backing.createEntry(entry)
+                    return backing.createEntryFromDraft(entry)
                 }
             }
             val holder =

@@ -194,9 +194,11 @@ class PendingObservationSqlTest {
                 override fun observeEntries(): Flow<List<CollectionEntry>> =
                     delivery.observe(collections.observeEntries())
 
-                override suspend fun createEntry(entry: CollectionEntry) {
+                override suspend fun createEntryFromDraft(
+                    entry: CollectionEntry,
+                ): CollectionEntry? {
                     saves++
-                    collections.createEntry(entry)
+                    return collections.createEntryFromDraft(entry)
                 }
 
                 override suspend fun updateEntry(entry: CollectionEntry) {

@@ -50,10 +50,10 @@ class FeatureViewModelRetentionTest {
         val generatedIds = mutableListOf<String>()
         var closes = 0
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 writes++
                 gate.await()
-                backing.createEntry(entry)
+                return backing.createEntryFromDraft(entry)
             }
         }
         val fixtures = fixtureFactory(repository) { prefix ->
@@ -127,10 +127,10 @@ class FeatureViewModelRetentionTest {
         var canceled = false
         var closes = 0
         val repository = object : CollectionRepository by backing {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 try {
                     gate.await()
-                    backing.createEntry(entry)
+                    return backing.createEntryFromDraft(entry)
                 } finally {
                     canceled = true
                 }

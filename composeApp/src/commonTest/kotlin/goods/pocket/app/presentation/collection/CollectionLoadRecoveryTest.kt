@@ -39,9 +39,9 @@ class CollectionLoadRecoveryTest {
                 emit(listOf(entry))
             }
 
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 writes++
-                backing.createEntry(entry)
+                return backing.createEntryFromDraft(entry)
             }
 
             override suspend fun updateEntry(entry: CollectionEntry) {

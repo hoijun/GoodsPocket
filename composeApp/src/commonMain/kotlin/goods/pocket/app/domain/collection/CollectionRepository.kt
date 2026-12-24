@@ -1,5 +1,7 @@
 package goods.pocket.app.domain.collection
 
+import goods.pocket.app.domain.repository.RepositoryFailure
+import goods.pocket.app.domain.repository.RepositoryOperation
 import kotlinx.coroutines.flow.Flow
 
 interface CollectionRepository {
@@ -11,8 +13,15 @@ interface CollectionRepository {
     suspend fun getAllEntries(): List<CollectionEntry>
     suspend fun getEntry(id: String): CollectionEntry?
 
-    /** Repeating the same create request is safe. Never replace a different stored record. */
-    suspend fun createEntry(entry: CollectionEntry)
+    /** 같은 요청은 저장된 원본을 반환하고 다른 내용으로 ID가 충돌하면 쓰기 실패로 처리한다. */
+    suspend fun createEntry(entry: CollectionEntry): CollectionEntry =
+        createEntryFromDraft(entry) ?: throw RepositoryFailure(
+            RepositoryOperation.WRITE,
+            IllegalArgumentException("Collection ID already in use"),
+        )
+
+    /** 새 항목 또는 이미 저장된 원본을 반환한다. 같은 ID의 내용이 다르면 덮어쓰지 않고 null을 반환한다. */
+    suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry?
 
     /** Only a live, existing record can be edited. */
     suspend fun updateEntry(entry: CollectionEntry)

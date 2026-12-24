@@ -126,13 +126,13 @@ class QuickAddCollectionRetryTest {
         val failFirstWrite = CompletableDeferred<Unit>()
         val attempts = mutableListOf<CollectionEntry>()
         val repository = object : CollectionRepository by entries {
-            override suspend fun createEntry(entry: CollectionEntry) {
+            override suspend fun createEntryFromDraft(entry: CollectionEntry): CollectionEntry? {
                 attempts.add(entry)
                 if (attempts.size == 1) {
                     failFirstWrite.await()
                     error("Simulated write failure")
                 }
-                entries.createEntry(entry)
+                return entries.createEntryFromDraft(entry)
             }
         }
         val clock = object : AppClock {

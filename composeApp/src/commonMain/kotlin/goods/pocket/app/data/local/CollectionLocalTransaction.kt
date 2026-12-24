@@ -35,8 +35,6 @@ class CollectionLocalTransaction internal constructor(
             has_reservation = row.has_reservation,
             order_date = row.order_date,
             total_price = row.total_price,
-            deposit_price = row.deposit_price,
-            remaining_price = row.remaining_price,
             shipping_fee = row.shipping_fee,
             reservation_number = row.reservation_number,
             received_at = row.received_at,

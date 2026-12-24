@@ -68,17 +68,12 @@ class CollectionEditorViewModel(
     }
 
     private fun create(entry: CollectionEntry, onSuccess: (CollectionEntry) -> Unit) {
-        var saved = entry
+        var saved: CollectionEntry? = null
+
         command.run(onSuccess = {
-            if (_creationConflict.value == null) onSuccess(saved)
+            saved?.let(onSuccess) ?: run { _creationConflict.value = entry }
         }) {
-            // A background checkpoint can outlive a successful write. Never replay it as an edit.
-            val stored = repository.getEntry(entry.id)
-            when {
-                stored == null -> repository.createEntry(entry)
-                stored.matchesCreation(entry) -> saved = stored
-                else -> _creationConflict.value = entry
-            }
+            saved = repository.createEntryFromDraft(entry)
         }
     }
 }
