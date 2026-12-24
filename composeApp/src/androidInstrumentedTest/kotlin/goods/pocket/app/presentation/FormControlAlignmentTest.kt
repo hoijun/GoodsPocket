@@ -12,7 +12,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.component.EditorField
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.events.editor.EventLinkedEntryPicker
@@ -39,6 +42,8 @@ class FormControlAlignmentTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val loaded = CollectionUiState(isLoading = false, hasLoaded = true)
+
     @Test
     fun singleLineInputsAndLinkedGoodsUseMatchingMinimumHeightAndGrowWithFonts() {
         val fontScale = mutableStateOf(1f)
@@ -52,7 +57,7 @@ class FormControlAlignmentTest {
                         Column(Modifier.fillMaxWidth()) {
                             QuickAddField("굿즈", "빠른 입력", {})
                             EditorField("굿즈", "편집 입력", {})
-                            EventLinkedEntryPicker(emptyList(), null, true, {})
+                            EventLinkedEntryPicker(loaded, null, true, {}) {}
                         }
                     }
                 }
@@ -89,7 +94,7 @@ class FormControlAlignmentTest {
                             EditorField("가나다", "편집 입력", {})
                             EditorField("", "라마바", {})
                             QuickAddSegments(listOf("보유", "예약"), 0, {}, outlined = true)
-                            EventLinkedEntryPicker(emptyList(), null, true, {})
+                            EventLinkedEntryPicker(loaded, null, true, {}) {}
                         }
                     }
                 }
@@ -111,12 +116,12 @@ class FormControlAlignmentTest {
     @Test
     fun emptyCollectionShowsGuidanceWithoutAnActivePicker() {
         val canceled = entry("canceled", "취소된 굿즈").copy(canceledAt = "canceled")
-        val entries = mutableStateOf(emptyList<CollectionEntry>())
+        val collection = mutableStateOf(loaded)
         var selections = 0
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
-                    EventLinkedEntryPicker(entries.value, null, true, { selections++ })
+                    EventLinkedEntryPicker(collection.value, null, true, {}) { selections++ }
                 }
             }
         }
@@ -127,7 +132,7 @@ class FormControlAlignmentTest {
             compose.onNodeWithText("연결 안 함").assertDoesNotExist()
         }
         assertEmptyPicker()
-        compose.runOnIdle { entries.value = listOf(canceled) }
+        compose.runOnIdle { collection.value = loaded.copy(entries = listOf(canceled)) }
         assertEmptyPicker()
         compose.runOnIdle { assertEquals(0, selections) }
     }
@@ -138,7 +143,7 @@ class FormControlAlignmentTest {
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
-                    EventLinkedEntryPicker(emptyList(), selectedId.value, true) {
+                    EventLinkedEntryPicker(loaded, selectedId.value, true, {}) {
                         selectedId.value = it
                     }
                 }
@@ -163,9 +168,10 @@ class FormControlAlignmentTest {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
                     EventLinkedEntryPicker(
-                        listOf(active, canceled),
+                        loaded.copy(entries = listOf(active, canceled)),
                         selectedId.value,
                         enabled.value,
+                        onRetry = {},
                     ) {
                         selected += it
                         selectedId.value = it
@@ -187,19 +193,35 @@ class FormControlAlignmentTest {
     }
 
     @Test
-    fun linkedGoodsKeepsDropdownInteractionAndSingleSelection() {
+    fun linkedGoodsKeepsDropdownInteractionAndSingleSelection() = compose.withTouchMode(true) {
+        verifyLinkedGoodsSelection()
+    }
+
+    @Test
+    fun linkedGoodsMovesFocusOffTheNameInKeyboardMode() = compose.withTouchMode(false) {
+        verifyLinkedGoodsSelection()
+    }
+
+    private fun verifyLinkedGoodsSelection() {
+        val collection = loaded.copy(entries = listOf(entry("direct", "바로 선택")))
         val chosen = mutableStateOf<String?>(null)
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
-                    EventLinkedEntryPicker(listOf(entry("direct", "바로 선택")), chosen.value, true) {
-                        chosen.value = it
+                    Column {
+                        QuickAddField("행사", "이벤트 이름", {})
+                        EventLinkedEntryPicker(collection, chosen.value, true, {}) {
+                            chosen.value = it
+                        }
                     }
                 }
             }
         }
+        val name = compose.onNodeWithContentDescription("이벤트 이름")
+        name.performClick().assertIsFocused()
         compose.onNodeWithText("바로 선택 · 보유 중").assertDoesNotExist()
         compose.onNodeWithContentDescription("연결된 굿즈").performClick()
+        name.assertIsNotFocused()
         compose.onNodeWithText("바로 선택 · 보유 중").performClick()
         compose.runOnIdle { assertEquals("direct", chosen.value) }
         compose.onNodeWithContentDescription("연결된 굿즈").performClick()
@@ -209,12 +231,12 @@ class FormControlAlignmentTest {
 
     @Test
     fun manyLinkedGoodsKeepCurrentLabelAndAllowClearingThroughMenu() {
-        val entries = List(8) { entry("item-$it", "굿즈 $it") }
+        val collection = loaded.copy(entries = List(8) { entry("item-$it", "굿즈 $it") })
         val chosen = mutableStateOf<String?>("item-7")
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
-                    EventLinkedEntryPicker(entries, chosen.value, true) { chosen.value = it }
+                    EventLinkedEntryPicker(collection, chosen.value, true, {}) { chosen.value = it }
                 }
             }
         }

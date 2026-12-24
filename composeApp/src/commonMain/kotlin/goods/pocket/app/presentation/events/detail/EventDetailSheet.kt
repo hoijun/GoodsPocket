@@ -19,18 +19,21 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
@@ -42,6 +45,9 @@ import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
 import goodspocket.composeapp.generated.resources.action_delete
 import goodspocket.composeapp.generated.resources.action_edit
+import goodspocket.composeapp.generated.resources.action_reload
+import goodspocket.composeapp.generated.resources.collection_load_failed
+import goodspocket.composeapp.generated.resources.collection_loading
 import goodspocket.composeapp.generated.resources.detail_location
 import goodspocket.composeapp.generated.resources.detail_related_item
 import goodspocket.composeapp.generated.resources.detail_related_preorder
@@ -60,10 +66,11 @@ fun EventDetailSheet(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    entries: List<CollectionEntry> = emptyList(),
+    collection: CollectionUiState = CollectionUiState(),
+    onRetryCollection: () -> Unit = {},
     completionFeedback: @Composable () -> Unit = {},
 ) {
-    val fields = remember(event, entries) { eventDetailFields(event, entries) }
+    val fields = eventDetailFields(event, collection)
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.sheetWindowInsets(),
@@ -141,7 +148,11 @@ fun EventDetailSheet(
                 )
                 Spacer(Modifier.height(12.dp))
                 fields.forEachIndexed { index, field ->
-                    EventDetailMetadata(field, isFirst = index == 0)
+                    EventDetailMetadata(
+                        field = field,
+                        isFirst = index == 0,
+                        onRetryCollection = onRetryCollection,
+                    )
                     if (index < fields.lastIndex) HorizontalDivider(color = Color(0xFFEFEDEC))
                 }
             }
@@ -150,11 +161,18 @@ fun EventDetailSheet(
 }
 
 @Composable
-private fun EventDetailMetadata(field: EventDetailField, isFirst: Boolean) {
+private fun EventDetailMetadata(
+    field: EventDetailField,
+    isFirst: Boolean,
+    onRetryCollection: () -> Unit,
+) {
     val label = when (field.kind) {
         EventDetailFieldKind.TARGET_DATE -> Res.string.detail_target_date
         EventDetailFieldKind.RELATED_PREORDER -> Res.string.detail_related_preorder
-        EventDetailFieldKind.RELATED_ITEM -> Res.string.detail_related_item
+        EventDetailFieldKind.RELATED_ITEM,
+        EventDetailFieldKind.RELATED_LOADING,
+        EventDetailFieldKind.RELATED_LOAD_FAILED,
+        -> Res.string.detail_related_item
         EventDetailFieldKind.LOCATION -> Res.string.detail_location
         EventDetailFieldKind.MEMO -> Res.string.field_note
     }
@@ -172,19 +190,27 @@ private fun EventDetailMetadata(field: EventDetailField, isFirst: Boolean) {
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(
-            if (field.kind ==
-                EventDetailFieldKind.TARGET_DATE
-            ) {
-                formatDate(field.value)
-            } else {
-                field.value
-            },
-            Modifier.weight(1f),
-            color = EventDetailInk,
-            fontSize = 13.25.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.sp,
-        )
+        val failed = field.kind == EventDetailFieldKind.RELATED_LOAD_FAILED
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = when (field.kind) {
+                    EventDetailFieldKind.TARGET_DATE -> formatDate(field.value)
+                    EventDetailFieldKind.RELATED_LOADING -> tr(Res.string.collection_loading)
+                    EventDetailFieldKind.RELATED_LOAD_FAILED ->
+                        tr(Res.string.collection_load_failed)
+                    else -> field.value
+                },
+                modifier = Modifier.semantics { if (failed) liveRegion = LiveRegionMode.Polite },
+                color = EventDetailInk,
+                fontSize = 13.25.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.sp,
+            )
+            if (failed) {
+                TextButton(onClick = onRetryCollection) {
+                    Text(tr(Res.string.action_reload), color = EventDetailInk)
+                }
+            }
+        }
     }
 }

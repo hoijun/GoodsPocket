@@ -3,7 +3,8 @@ package goods.pocket.app.presentation.events
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.presentation.collection.CollectionUiState
+import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.component.DeleteConfirmationDialog
 import goods.pocket.app.presentation.component.DetailLoadFeedbackSheet
 import goods.pocket.app.presentation.component.OverlayCompletionFeedback
@@ -27,7 +28,7 @@ import goodspocket.composeapp.generated.resources.feedback_saved
 internal fun EventOverlays(
     shellViewModel: ShellViewModel,
     eventsViewModel: EventsViewModel,
-    entries: List<CollectionEntry>,
+    collectionViewModel: () -> CollectionViewModel,
     completion: OverlayCompletionState,
     editorViewModel: EventEditorViewModel?,
 ) {
@@ -42,10 +43,17 @@ internal fun EventOverlays(
     }
     when (val detail = shell.detail) {
         is ActiveDetail.EventDetail -> events.event(detail.eventId)?.let { event ->
+            val collection = if (event.relatedEntryId.isNullOrBlank()) {
+                CollectionUiState()
+            } else {
+                collectionViewModel().state.collectAsStateWithLifecycle().value
+            }
+
             EventDetailSheet(
                 event = event,
                 completionFeedback = completionFeedback,
-                entries = entries,
+                collection = collection,
+                onRetryCollection = { collectionViewModel().retryLoad() },
                 onDismiss = shellViewModel::closeDetail,
                 onEdit = { shellViewModel.showEditor(ActiveEditor.EventEditor(event.id)) },
                 onDelete = { shellViewModel.requestDelete(PendingDelete.EventDelete(event.id)) },
@@ -62,10 +70,13 @@ internal fun EventOverlays(
         is ActiveEditor.EventEditor -> if (editorViewModel != null) {
             val editorState by editorViewModel.state.collectAsStateWithLifecycle()
             events.event(editor.eventId)?.let { event ->
+                val collection = collectionViewModel()
+
                 EventEditorSheet(
                     visitKey = checkNotNull(shell.editorSaveKey),
                     event = event,
-                    entries = entries,
+                    collection = collection.state.collectAsStateWithLifecycle().value,
+                    onRetryCollection = collection::retryLoad,
                     commandState = editorState,
                     onDismiss = {
                         if (!editorState.isRunning &&

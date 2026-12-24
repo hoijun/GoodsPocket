@@ -254,13 +254,12 @@ private fun AppContent() {
                             navigation.editor is ActiveEditor.EventEditor ||
                             navigation.pendingDelete is PendingDelete.EventDelete
                         ) {
-                            val entries by collection().state.collectAsStateWithLifecycle()
                             val editor = shell.editorEntry?.let { entry ->
                                 screenModel<EventEditorViewModel>(entry) {
                                     owner.koin.get { parametersOf(null) }
                                 }
                             }
-                            EventOverlays(shell, events(), entries.entries, completion, editor)
+                            EventOverlays(shell, events(), ::collection, completion, editor)
                         }
                         shell.quickAddEntry?.let { entry ->
                             key(navigation.quickAddSaveKey) {
@@ -283,9 +282,10 @@ private fun AppContent() {
                                 val eventEditor = screenModel<EventEditorViewModel>(entry) {
                                     owner.koin.get { parametersOf(eventId.value) }
                                 }
-                                val entries by collection().state.collectAsStateWithLifecycle()
+
                                 QuickAddRoute(
-                                    shell, date, entries.entries, preferences, tutorial,
+                                    shell, navigation.quickAddTarget, entry.id, date,
+                                    ::collection, preferences, tutorial,
                                     collectionEditor, eventEditor,
                                     onCollectionIdChanged = { collectionId.value = it },
                                     onEventIdChanged = { eventId.value = it },

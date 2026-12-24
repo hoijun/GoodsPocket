@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.event.Event
+import goods.pocket.app.presentation.collection.CollectionUiState
+import goods.pocket.app.presentation.collection.CollectionViewModel
 import goods.pocket.app.presentation.collection.editor.CollectionEditorViewModel
 import goods.pocket.app.presentation.events.editor.EventEditorViewModel
 import goods.pocket.app.presentation.i18n.tr
@@ -26,93 +28,98 @@ import goodspocket.composeapp.generated.resources.quick_add_save_as_new_event
 @Composable
 internal fun QuickAddRoute(
     shellViewModel: ShellViewModel,
+    target: QuickAddTarget,
+    quickAddEntryId: Long,
     dateViewModel: CurrentDateViewModel,
-    entries: List<CollectionEntry>,
+    collectionViewModel: () -> CollectionViewModel,
     preferencesViewModel: AppPreferencesViewModel,
     tutorialViewModel: TutorialViewModel?,
-    collectionEditor: CollectionEditorViewModel?,
-    eventEditor: EventEditorViewModel?,
+    collectionEditor: CollectionEditorViewModel,
+    eventEditor: EventEditorViewModel,
     onCollectionSaved: (CollectionEntry) -> Unit,
     onEventSaved: (String, Event?) -> Unit,
     onCollectionIdChanged: (String) -> Unit = {},
     onEventIdChanged: (String) -> Unit = {},
 ) {
-    val shell by shellViewModel.state.collectAsStateWithLifecycle()
-    val quickAddEntryId = shell.quickAddEntryId
     val currentDate by dateViewModel.date.collectAsStateWithLifecycle()
     val settings by preferencesViewModel.state.collectAsStateWithLifecycle()
-    if (shell.isQuickAddOpen) {
-        val command = if (shell.quickAddTarget ==
-            QuickAddTarget.COLLECTION_ENTRY
-        ) {
-            collectionEditor?.command ?: return
-        } else {
-            eventEditor?.command ?: return
-        }
-        val commandState by command.state.collectAsStateWithLifecycle()
-        QuickAddSheet(
-            target = shell.quickAddTarget,
-            initialDate = currentDate,
-            collectionCreationEnabled = settings.hasLoaded,
-            preferencesLoading = settings.isLoading,
-            preferencesLoadFailed = settings.hasLoadFailure,
-            onRetryPreferences = preferencesViewModel::retryLoad,
-            entries = entries,
-            commandState = commandState,
-            onTargetChange = {
-                if (!commandState.isRunning &&
-                    shellViewModel.state.value.quickAddEntryId == quickAddEntryId
-                ) {
-                    command.cancel()
-                    shellViewModel.selectQuickAddTarget(it)
-                }
-            },
-            onDismiss = {
-                if (!commandState.isRunning &&
-                    shellViewModel.state.value.quickAddEntryId == quickAddEntryId
-                ) {
-                    command.cancel()
-                    shellViewModel.closeQuickAdd(quickAddEntryId)
-                    tutorialViewModel?.onQuickAddDismissed()
-                }
-            },
-            onSubmitCollectionEntry = { draft ->
-                collectionEditor?.save(draft, onSuccess = onCollectionSaved)
-            },
-            onSubmitEvent = { draft ->
-                eventEditor?.save(draft, onSuccess = onEventSaved)
-            },
-        )
-        when (shell.quickAddTarget) {
-            QuickAddTarget.COLLECTION_ENTRY -> {
-                val editor = collectionEditor ?: return
-                val conflict by editor.creationConflict.collectAsStateWithLifecycle()
-                if (conflict != null) {
-                    CreationConflictDialog(
-                        message = tr(Res.string.quick_add_creation_conflict),
-                        confirmLabel = tr(Res.string.quick_add_save_as_new),
-                        onDismiss = editor::dismissCreationConflict,
-                        onConfirm = {
-                            editor.saveAsNew(onCollectionSaved)
-                            onCollectionIdChanged(editor.creationId)
-                        },
-                    )
-                }
+    val collection = if (target == QuickAddTarget.EVENT) {
+        collectionViewModel().state.collectAsStateWithLifecycle().value
+    } else {
+        CollectionUiState()
+    }
+
+    val command = when (target) {
+        QuickAddTarget.COLLECTION_ENTRY -> collectionEditor.command
+        QuickAddTarget.EVENT -> eventEditor.command
+    }
+
+    val commandState by command.state.collectAsStateWithLifecycle()
+
+    QuickAddSheet(
+        target = target,
+        initialDate = currentDate,
+        collectionCreationEnabled = settings.hasLoaded,
+        preferencesLoading = settings.isLoading,
+        preferencesLoadFailed = settings.hasLoadFailure,
+        onRetryPreferences = preferencesViewModel::retryLoad,
+        collection = collection,
+        onRetryCollection = { collectionViewModel().retryLoad() },
+        commandState = commandState,
+        onTargetChange = {
+            if (!commandState.isRunning &&
+                shellViewModel.state.value.quickAddEntryId == quickAddEntryId
+            ) {
+                command.cancel()
+                shellViewModel.selectQuickAddTarget(it)
             }
-            QuickAddTarget.EVENT -> {
-                val editor = eventEditor ?: return
-                val conflict by editor.creationConflict.collectAsStateWithLifecycle()
-                if (conflict != null) {
-                    CreationConflictDialog(
-                        message = tr(Res.string.quick_add_event_conflict),
-                        confirmLabel = tr(Res.string.quick_add_save_as_new_event),
-                        onDismiss = editor::dismissCreationConflict,
-                        onConfirm = {
-                            editor.saveAsNew(onEventSaved)
-                            onEventIdChanged(editor.creationId)
-                        },
-                    )
-                }
+        },
+        onDismiss = {
+            if (!commandState.isRunning &&
+                shellViewModel.state.value.quickAddEntryId == quickAddEntryId
+            ) {
+                command.cancel()
+                shellViewModel.closeQuickAdd(quickAddEntryId)
+                tutorialViewModel?.onQuickAddDismissed()
+            }
+        },
+        onSubmitCollectionEntry = { draft ->
+            collectionEditor.save(draft, onSuccess = onCollectionSaved)
+        },
+        onSubmitEvent = { draft ->
+            eventEditor.save(draft, onSuccess = onEventSaved)
+        },
+    )
+
+    when (target) {
+        QuickAddTarget.COLLECTION_ENTRY -> {
+            val conflict by collectionEditor.creationConflict.collectAsStateWithLifecycle()
+
+            if (conflict != null) {
+                CreationConflictDialog(
+                    message = tr(Res.string.quick_add_creation_conflict),
+                    confirmLabel = tr(Res.string.quick_add_save_as_new),
+                    onDismiss = collectionEditor::dismissCreationConflict,
+                    onConfirm = {
+                        collectionEditor.saveAsNew(onCollectionSaved)
+                        onCollectionIdChanged(collectionEditor.creationId)
+                    },
+                )
+            }
+        }
+        QuickAddTarget.EVENT -> {
+            val conflict by eventEditor.creationConflict.collectAsStateWithLifecycle()
+
+            if (conflict != null) {
+                CreationConflictDialog(
+                    message = tr(Res.string.quick_add_event_conflict),
+                    confirmLabel = tr(Res.string.quick_add_save_as_new_event),
+                    onDismiss = eventEditor::dismissCreationConflict,
+                    onConfirm = {
+                        eventEditor.saveAsNew(onEventSaved)
+                        onEventIdChanged(eventEditor.creationId)
+                    },
+                )
             }
         }
     }

@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -29,9 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -40,11 +45,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.component.formPlatformTextStyle
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
+import goodspocket.composeapp.generated.resources.action_reload
+import goodspocket.composeapp.generated.resources.collection_load_failed
+import goodspocket.composeapp.generated.resources.collection_loading
 import goodspocket.composeapp.generated.resources.detail_related_item
 import goodspocket.composeapp.generated.resources.event_link_empty
 import goodspocket.composeapp.generated.resources.event_link_empty_hint
@@ -58,27 +66,38 @@ private data class LinkedGoodsOption(val id: String?, val label: String)
 
 @Composable
 internal fun EventLinkedEntryPicker(
-    entries: List<CollectionEntry>,
+    collection: CollectionUiState,
     selectedEntryId: String?,
     enabled: Boolean,
+    onRetry: () -> Unit,
     onSelected: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var anchorWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val available = remember(entries) { entries.filter { it.canceledAt == null } }
-    val empty = available.isEmpty() && selectedEntryId == null
-    val canOpen = enabled && !empty
-    val label = tr(Res.string.detail_related_item)
-    val options = listOf(LinkedGoodsOption(null, tr(Res.string.event_link_none))) + available.map {
-        LinkedGoodsOption(it.id, "${it.name} · ${it.status.localizedLabel()}")
+    val focusManager = LocalFocusManager.current
+    val pickerFocus = remember { FocusRequester() }
+    val available = collection.entries.mapNotNull { entry ->
+        if (entry.canceledAt != null) return@mapNotNull null
+
+        LinkedGoodsOption(entry.id, "${entry.name} · ${entry.status.localizedLabel()}")
     }
-    val selectedLabel = if (empty) {
-        tr(Res.string.event_link_empty)
-    } else {
-        options.firstOrNull { it.id == selectedEntryId }?.label
+
+    val awaitingEntries = available.isEmpty() && (collection.isLoading || collection.hasLoadFailure)
+    val hasOptions = available.isNotEmpty() || selectedEntryId != null
+    val empty = !awaitingEntries && !hasOptions
+    val canOpen = enabled && hasOptions
+    val label = tr(Res.string.detail_related_item)
+    val options = listOf(LinkedGoodsOption(null, tr(Res.string.event_link_none))) + available
+
+    val selectedLabel = when {
+        awaitingEntries && collection.hasLoadFailure -> tr(Res.string.collection_load_failed)
+        awaitingEntries -> tr(Res.string.collection_loading)
+        empty -> tr(Res.string.event_link_empty)
+        else -> options.firstOrNull { it.id == selectedEntryId }?.label
             ?: tr(Res.string.event_link_unavailable)
     }
+
     val shape = RoundedCornerShape(8.dp)
     val ink = Color(0xFF202838)
     val muted = Color(0xFF8A8F9B)
@@ -104,7 +123,12 @@ internal fun EventLinkedEntryPicker(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)
                     .onSizeChanged { anchorWidth = it.width }
                     .clip(shape).border(1.dp, outline, shape)
-                    .clickable(enabled = canOpen, role = Role.Button) { expanded = true }
+                    .focusRequester(pickerFocus)
+                    .clickable(enabled = canOpen, role = Role.Button) {
+                        // 키보드 모드에서 포커스만 해제하면 첫 입력란이 다시 선택된다.
+                        if (!pickerFocus.requestFocus()) focusManager.clearFocus()
+                        expanded = true
+                    }
                     .semantics { contentDescription = label }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -116,7 +140,7 @@ internal fun EventLinkedEntryPicker(
                     color = if (canOpen) ink else muted,
                     style = textStyle,
                 )
-                if (!empty) {
+                if (hasOptions) {
                     Icon(
                         painterResource(Res.drawable.ic_chevron),
                         contentDescription = null,
@@ -181,7 +205,18 @@ internal fun EventLinkedEntryPicker(
                 }
             }
         }
-        if (empty) {
+        if (collection.hasLoadFailure) {
+            if (!awaitingEntries) {
+                Text(
+                    tr(Res.string.collection_load_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            TextButton(onClick = onRetry, enabled = enabled) {
+                Text(tr(Res.string.action_reload))
+            }
+        } else if (empty) {
             Text(
                 tr(Res.string.event_link_empty_hint),
                 color = muted,

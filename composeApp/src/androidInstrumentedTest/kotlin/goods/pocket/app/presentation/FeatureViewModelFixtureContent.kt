@@ -51,7 +51,6 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
     }
     val preferenceState by preferences.state.collectAsStateWithLifecycle()
     val notificationState by notifications.state.collectAsStateWithLifecycle()
-    val collectionState by collection.state.collectAsStateWithLifecycle()
     val completion = rememberOverlayCompletionState(navigation, shell)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, date, notifications, preferences) {
@@ -83,10 +82,10 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                         events.command.cancel()
                         shell.navigate(destination)
                         when (destination) {
-                            AppDestination.Collection -> tutorial?.onActionCompleted(
+                            AppDestination.Collection -> tutorial.onActionCompleted(
                                 TutorialStep.OpenCollection,
                             )
-                            AppDestination.Events -> tutorial?.onActionCompleted(
+                            AppDestination.Events -> tutorial.onActionCompleted(
                                 TutorialStep.OpenEvents,
                             )
                             else -> Unit
@@ -95,7 +94,7 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                     onQuickAdd = {
                         shell.openQuickAdd()
                         if (shell.state.value.isQuickAddOpen) {
-                            tutorial?.onActionCompleted(TutorialStep.OpenQuickAdd)
+                            tutorial.onActionCompleted(TutorialStep.OpenQuickAdd)
                         }
                     },
                     screen = { destination ->
@@ -141,26 +140,31 @@ fun GoodsPocketApp(fixture: FeatureViewModelFixture) {
                         EventOverlays(
                             shell,
                             events,
-                            collectionState.entries,
+                            { collection },
                             completion,
                             fixture.eventEditor(),
                         )
-                        QuickAddRoute(
-                            shell,
-                            date,
-                            collectionState.entries,
-                            preferences,
-                            tutorial,
-                            fixture.collectionEditor(), fixture.eventEditor(),
-                            onCollectionSaved = {
-                                collection.acceptSaved(it, isNew = true)
-                                showSavedCollectionEntry(shell, completion, it.id)
-                            },
-                            onEventSaved = { id, saved ->
-                                events.acceptSaved(id, saved, isNew = true)
-                                showSavedEvent(shell, completion, id)
-                            },
-                        )
+                        shell.quickAddEntry?.let { entry ->
+                            QuickAddRoute(
+                                shell,
+                                navigation.quickAddTarget,
+                                entry.id,
+                                date,
+                                { collection },
+                                preferences,
+                                tutorial,
+                                checkNotNull(fixture.collectionEditor()),
+                                checkNotNull(fixture.eventEditor()),
+                                onCollectionSaved = {
+                                    collection.acceptSaved(it, isNew = true)
+                                    showSavedCollectionEntry(shell, completion, it.id)
+                                },
+                                onEventSaved = { id, saved ->
+                                    events.acceptSaved(id, saved, isNew = true)
+                                    showSavedEvent(shell, completion, id)
+                                },
+                            )
+                        }
                         val settingsState by settings.state.collectAsStateWithLifecycle()
                         NotificationRoute(
                             notifications,

@@ -2,25 +2,35 @@ package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import goods.pocket.app.domain.collection.CollectionEntry
+import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.designsystem.GoodsPocketImageLockedBottomBar
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.events.detail.EventDetailSheet
 import goods.pocket.app.presentation.i18n.ProvideLocalizedResources
 import goods.pocket.app.presentation.navigation.AppDestination
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -117,6 +127,7 @@ class EventsVisualRegressionTest {
                     createdAt = "2026-03-01",
                     updatedAt = "2026-03-01",
                 ),
+                collection = CollectionUiState(isLoading = false, hasLoaded = true),
                 onDismiss = {},
                 onEdit = {},
                 onDelete = {},
@@ -125,6 +136,67 @@ class EventsVisualRegressionTest {
         fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
         val distance = (top("배송 주소 확인") - top("2026-03-22")) / density
         assertTrue(distance in 132.5f..135.5f, "Expected about 134dp from date to memo: $distance")
+    }
+
+    @Test
+    fun largeTextKeepsFailedLinkRetryReachableAndShowsResolvedPreorder() {
+        val event = Event(
+            id = "delivery",
+            title = "배송 예정",
+            eventType = EventType.DELIVERY,
+            targetDate = "2026-03-22",
+            relatedEntryId = "linked-id",
+            createdAt = "2026-03-01",
+            updatedAt = "2026-03-01",
+        )
+
+        val preorder = CollectionEntry(
+            id = "linked-id",
+            name = "예약 피규어",
+            category = "피규어",
+            status = CollectionEntryStatus.RESERVED,
+            createdAt = "2026-03-01",
+            updatedAt = "2026-03-01",
+        )
+
+        val failure = CollectionUiState(isLoading = false, hasLoadFailure = true)
+        val collection = mutableStateOf(failure)
+        var retries = 0
+        show {
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                EventDetailSheet(
+                    event = event,
+                    collection = collection.value,
+                    onRetryCollection = {
+                        retries++
+                        collection.value = CollectionUiState()
+                    },
+                    onDismiss = {},
+                    onEdit = {},
+                    onDelete = {},
+                )
+            }
+        }
+        repeat(2) {
+            compose.onNodeWithText("linked-id").assertDoesNotExist()
+            compose.onNodeWithText("컬렉션을 불러오지 못했어요").assertExists()
+            compose.scrollAboveFooter(compose.onNodeWithText("다시 불러오기"))
+                .performTouchInput { click() }
+            compose.onNodeWithText("컬렉션을 불러오고 있어요").assertExists()
+            compose.onNodeWithText("다시 불러오기").assertDoesNotExist()
+            if (it == 0) compose.runOnIdle { collection.value = failure }
+        }
+        compose.runOnIdle {
+            assertEquals(2, retries)
+            collection.value = CollectionUiState(
+                entries = listOf(preorder),
+                isLoading = false,
+                hasLoaded = true,
+            )
+        }
+        compose.scrollAboveFooter(compose.onNodeWithText("연결된 예약"))
+        compose.onNodeWithText("예약 피규어").assertIsDisplayed()
+        compose.onNodeWithText("컬렉션을 불러오지 못했어요").assertDoesNotExist()
     }
 
     private fun show(content: @Composable () -> Unit) {

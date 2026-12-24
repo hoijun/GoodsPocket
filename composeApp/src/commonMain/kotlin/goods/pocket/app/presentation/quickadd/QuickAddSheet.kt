@@ -16,9 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.collection.editor.CollectionDraft
 import goods.pocket.app.presentation.collection.editor.CollectionDraftSaver
 import goods.pocket.app.presentation.common.async.CommandState
@@ -68,7 +68,8 @@ fun QuickAddSheet(
     preferencesLoading: Boolean = false,
     preferencesLoadFailed: Boolean = false,
     onRetryPreferences: () -> Unit = {},
-    entries: List<CollectionEntry> = emptyList(),
+    collection: CollectionUiState = CollectionUiState(),
+    onRetryCollection: () -> Unit = {},
     onTargetChange: (QuickAddTarget) -> Unit,
     onDismiss: () -> Unit,
     onSubmitCollectionEntry: (CollectionDraft) -> Unit,
@@ -279,7 +280,8 @@ fun QuickAddSheet(
                 event = event.copy(memo = it)
             }, multiline = true, enabled = isEditable)
             EventLinkedEntryPicker(
-                entries = entries,
+                collection = collection,
+                onRetry = onRetryCollection,
                 selectedEntryId = event.relatedEntryId,
                 enabled = isEditable,
                 onSelected = { event = event.copy(relatedEntryId = it) },

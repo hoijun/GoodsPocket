@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +18,7 @@ import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.events.editor.EventDraft
@@ -41,6 +44,12 @@ class EventOptionalFieldsUiTest {
         updatedAt = "updated",
     )
 
+    private val loaded = CollectionUiState(
+        entries = listOf(entry),
+        isLoading = false,
+        hasLoaded = true,
+    )
+
     @Test
     fun quickAddOffersOfflineEventAndRetainsOptionalFieldsThroughRetry() {
         val command = mutableStateOf(CommandState())
@@ -51,7 +60,7 @@ class EventOptionalFieldsUiTest {
                     QuickAddSheet(
                         target = QuickAddTarget.EVENT,
                         commandState = command.value,
-                        entries = listOf(entry),
+                        collection = loaded,
                         onTargetChange = {},
                         onDismiss = {},
                         onSubmitCollectionEntry = {},
@@ -100,7 +109,7 @@ class EventOptionalFieldsUiTest {
                 GoodsPocketTheme {
                     EventEditorSheet(
                         event = event,
-                        entries = listOf(entry),
+                        collection = loaded,
                         onDismiss = {},
                         onSave = { submitted = it },
                     )
@@ -118,6 +127,133 @@ class EventOptionalFieldsUiTest {
             assertEquals("", submitted?.locationOrStore)
             assertEquals("", submitted?.memo)
             assertNull(submitted?.relatedEntryId)
+        }
+    }
+
+    @Test
+    fun editorKeepsTheExistingLinkAndEditsThroughCollectionRetry() {
+        val event = Event(
+            "event",
+            "팝업 방문",
+            EventType.OFFLINE_EVENT,
+            "2026-12-10",
+            relatedEntryId = entry.id,
+            createdAt = "created",
+            updatedAt = "updated",
+        )
+
+        val collection = mutableStateOf(CollectionUiState(isLoading = false, hasLoadFailure = true))
+        var submitted: EventDraft? = null
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    EventEditorSheet(
+                        event = event,
+                        collection = collection.value,
+                        onRetryCollection = { collection.value = CollectionUiState() },
+                        onDismiss = {},
+                        onSave = { submitted = it },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("입장권")
+        compose.onNodeWithText("연결된 굿즈를 불러올 수 없어요").assertDoesNotExist()
+        compose.scrollAboveFooter(compose.onNodeWithText("다시 불러오기")).performClick()
+        compose.onNodeWithText("컬렉션을 불러오고 있어요").assertExists()
+        compose.runOnIdle {
+            assertNull(submitted)
+            collection.value = loaded
+        }
+        compose.onNodeWithText("연결할 피규어 · 보유 중").assertExists()
+        compose.onNodeWithText("변경사항 저장").performClick()
+        compose.runOnIdle {
+            assertEquals("입장권", submitted?.memo)
+            assertEquals(entry.id, submitted?.relatedEntryId)
+        }
+    }
+
+    @Test
+    fun failedCollectionReadAllowsExplicitUnlinkAndReloadDoesNotUndoIt() {
+        val event = Event(
+            "event",
+            "팝업 방문",
+            EventType.OFFLINE_EVENT,
+            "2026-12-10",
+            relatedEntryId = entry.id,
+            createdAt = "created",
+            updatedAt = "updated",
+        )
+
+        val collection = mutableStateOf(CollectionUiState(isLoading = false, hasLoadFailure = true))
+        val submitted = mutableListOf<EventDraft>()
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    EventEditorSheet(
+                        event = event,
+                        collection = collection.value,
+                        onRetryCollection = { collection.value = loaded },
+                        onDismiss = {},
+                        onSave = { submitted += it },
+                    )
+                }
+            }
+        }
+        val picker = compose.onNodeWithContentDescription("연결된 굿즈")
+        compose.scrollAboveFooter(picker).assertIsEnabled().performClick()
+        compose.onNodeWithText("연결 안 함").performClick()
+        picker.assertIsNotEnabled()
+        compose.onNodeWithText("연결할 굿즈가 없어요").assertDoesNotExist()
+        compose.scrollAboveFooter(compose.onNodeWithText("다시 불러오기")).performClick()
+        compose.onNodeWithText("연결 안 함").assertExists()
+        compose.runOnIdle { assertEquals(0, submitted.size) }
+        compose.onNodeWithText("변경사항 저장").performClick()
+        compose.runOnIdle { assertNull(submitted.single().relatedEntryId) }
+    }
+
+    @Test
+    fun quickAddReloadAndSaveRetryRemainIndependentWhenBothFail() {
+        val collection = mutableStateOf(CollectionUiState(isLoading = false, hasLoadFailure = true))
+        val command = mutableStateOf(CommandState())
+        val submitted = mutableListOf<EventDraft>()
+        var reads = 0
+        compose.setContent {
+            ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    QuickAddSheet(
+                        target = QuickAddTarget.EVENT,
+                        collection = collection.value,
+                        commandState = command.value,
+                        onRetryCollection = {
+                            reads++
+                            collection.value = loaded
+                        },
+                        onTargetChange = {},
+                        onDismiss = {},
+                        onSubmitCollectionEntry = {},
+                        onSubmitEvent = {
+                            submitted += it
+                            command.value = CommandState(hasFailure = true)
+                        },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Event name").performTextReplacement("Pop-up")
+        compose.onNodeWithContentDescription("Target date").performTextReplacement("2026-12-10")
+        compose.onNodeWithText("Save").assertIsEnabled().performClick()
+        compose.onNodeWithText("Retry").assertIsEnabled()
+        compose.scrollAboveFooter(compose.onNodeWithText("Reload")).performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals("Pop-up", submitted.single().title)
+        }
+        compose.onNodeWithText("Retry").performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals(2, submitted.size)
+            assertEquals(submitted.first(), submitted.last())
         }
     }
 

@@ -33,9 +33,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.event.Event
 import goods.pocket.app.domain.event.EventType
+import goods.pocket.app.presentation.collection.CollectionUiState
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.component.CalendarDateFeedback
 import goods.pocket.app.presentation.component.EditorField
@@ -67,7 +67,8 @@ private val EventEditorMuted = Color(0xFF8A8F9B)
 fun EventEditorSheet(
     event: Event,
     commandState: CommandState = CommandState(),
-    entries: List<CollectionEntry> = emptyList(),
+    collection: CollectionUiState = CollectionUiState(),
+    onRetryCollection: () -> Unit = {},
     visitKey: String = event.id,
     onDismiss: () -> Unit,
     onSave: (EventDraft) -> Unit,
@@ -145,7 +146,8 @@ fun EventEditorSheet(
                     enabled = isEditable,
                 )
                 EventLinkedEntryPicker(
-                    entries = entries,
+                    collection = collection,
+                    onRetry = onRetryCollection,
                     selectedEntryId = draft.relatedEntryId,
                     enabled = isEditable,
                     onSelected = { draft = draft.copy(relatedEntryId = it) },
