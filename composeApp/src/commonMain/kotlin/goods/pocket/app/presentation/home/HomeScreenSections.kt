@@ -73,7 +73,7 @@ internal fun HomeRecentGoodsCarousel(
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(
-                    items = activities.take(8),
+                    items = activities,
                     key = ActivityRecord::id,
                 ) { activity ->
                     val model = activity.toRecentGoodsCardModel()
@@ -165,10 +165,7 @@ internal fun HomeMonthlySpendCard(dashboardSummary: HomeSummary, currentDate: St
     val barFractions = dashboardSummary.monthlySpend?.let {
         spendingBarFractions(dashboardSummary.spendingBuckets)
     }
-    HomeWhiteCard(
-        modifier = cardHeight,
-        contentPadding = 0.dp,
-    ) {
+    HomeWhiteCard(modifier = cardHeight) {
         Box(
             modifier = (if (isExpandedText) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                 .padding(start = 13.dp, end = 13.dp, top = 12.dp, bottom = 7.dp),
@@ -279,9 +276,7 @@ internal fun HomeUpcomingScheduleCard(
             title = tr(Res.string.home_upcoming_schedule_title),
             onViewAll = onCardClick,
         )
-        HomeWhiteCard(
-            contentPadding = 0.dp,
-        ) {
+        HomeWhiteCard {
             if (events.isEmpty()) {
                 HomeEmptyStateContent(
                     text = tr(Res.string.home_no_upcoming_events),
@@ -453,7 +448,7 @@ private fun HomeSectionHeader(title: String, onViewAll: () -> Unit) {
     }
 }
 
-private data class RecentGoodsCardModel(val id: String, val title: String, val subtitle: String)
+private data class RecentGoodsCardModel(val title: String, val subtitle: String)
 
 private data class HomeScheduleRowModel(
     val badge: String,
@@ -465,7 +460,6 @@ private data class HomeScheduleRowModel(
 
 @Composable
 private fun ActivityRecord.toRecentGoodsCardModel(): RecentGoodsCardModel = RecentGoodsCardModel(
-    id = id,
     title = title,
     subtitle = seriesName?.takeIf { it.isNotBlank() } ?: tr(Res.string.common_unknown),
 )
@@ -496,10 +490,7 @@ private fun String.toHomeDateLabel(): String {
 
 @Composable
 private fun EmptyStateLine(text: String, onClick: () -> Unit) {
-    HomeWhiteCard(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentPadding = 0.dp,
-    ) {
+    HomeWhiteCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         HomeEmptyStateContent(text = text, onClick = onClick)
     }
 }

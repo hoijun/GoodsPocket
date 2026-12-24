@@ -230,7 +230,6 @@ private fun HomeTodaySummaryCard(dashboardSummary: HomeSummary, onAction: (HomeA
         modifier = Modifier
             .offset(y = (-5).dp)
             .heightIn(min = 98.dp),
-        contentPadding = 0.dp,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
@@ -278,39 +277,18 @@ private fun HomeTodaySummaryCard(dashboardSummary: HomeSummary, onAction: (HomeA
 @Composable
 internal fun HomeWhiteCard(
     modifier: Modifier = Modifier,
-    contentPadding: androidx.compose.ui.unit.Dp = 16.dp,
     containerColor: Color = HomeCardSurface,
-    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val cardContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            content = content,
-        )
-    }
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = containerColor,
-            contentColor = HomeInk,
-            shadowElevation = HomeReferenceMetrics.CardShadowElevation,
-            border = BorderStroke(1.dp, HomeCardBorder),
-            content = cardContent,
-        )
-    } else {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = containerColor,
-            contentColor = HomeInk,
-            shadowElevation = HomeReferenceMetrics.CardShadowElevation,
-            border = BorderStroke(1.dp, HomeCardBorder),
-            content = cardContent,
-        )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        contentColor = HomeInk,
+        shadowElevation = HomeReferenceMetrics.CardShadowElevation,
+        border = BorderStroke(1.dp, HomeCardBorder),
+    ) {
+        Column(content = content)
     }
 }
 

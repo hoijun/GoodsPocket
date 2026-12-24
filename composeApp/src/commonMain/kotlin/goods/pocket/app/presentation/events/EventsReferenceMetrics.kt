@@ -47,7 +47,6 @@ internal object EventsReferenceMetrics {
     val SectionTitleFontSize = 15.sp
     val SectionTitleLineHeight = 19.sp
     val TimelineTitleToCardSpacing = 9.dp
-    val TimelineCardHeight = 132.dp
     val TimelineRowHeight = 66.dp
     val TimelineCardRadius = 10.dp
     val TimelineHorizontalPadding = 15.dp
