@@ -7,15 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +34,8 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
-import goods.pocket.app.presentation.component.boundedDetailSheetHeight
+import goods.pocket.app.presentation.component.sheetContentSize
+import goods.pocket.app.presentation.component.sheetWindowInsets
 import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
@@ -67,26 +64,15 @@ fun EventDetailSheet(
     completionFeedback: @Composable () -> Unit = {},
 ) {
     val fields = remember(event, entries) { eventDetailFields(event, entries) }
-    val sheetHeight = boundedDetailSheetHeight(428.dp)
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        modifier = Modifier.sheetWindowInsets(),
         containerColor = Color.White,
         contentColor = EventDetailInk,
         scrimColor = Color.Black.copy(alpha = 0.57f),
-        tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(
-            Modifier.fillMaxWidth().height(sheetHeight)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
-                ),
-        ) {
+        Column(Modifier.sheetContentSize(428.dp)) {
             SheetDismissHeader(title = tr(Res.string.sheet_event_detail_title))
             completionFeedback()
             SheetFormBody(

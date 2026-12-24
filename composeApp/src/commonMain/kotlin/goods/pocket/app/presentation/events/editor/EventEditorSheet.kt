@@ -12,16 +12,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,8 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -46,12 +39,14 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.common.async.CommandState
 import goods.pocket.app.presentation.component.CalendarDateFeedback
 import goods.pocket.app.presentation.component.EditorField
-import goods.pocket.app.presentation.component.FeatureFeedback
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
+import goods.pocket.app.presentation.component.SheetSubmitButton
 import goods.pocket.app.presentation.component.draftStateSaver
 import goods.pocket.app.presentation.component.formPlatformTextStyle
+import goods.pocket.app.presentation.component.sheetContentSize
+import goods.pocket.app.presentation.component.sheetWindowInsets
 import goods.pocket.app.presentation.i18n.localizedLabel
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
@@ -87,59 +82,30 @@ fun EventEditorSheet(
     val isEditable = !commandState.isRunning
     val canSubmit = isEditable && draft.canSubmit
     val submit: () -> Unit = { if (canSubmit) onSave(draft) }
-    val density = LocalDensity.current
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    val keyboardHeight = WindowInsets.ime.getBottom(density)
-    val statusHeight = WindowInsets.statusBars.getTop(density)
-    val availableHeight = with(density) { (windowHeight - keyboardHeight - statusHeight).toDp() }
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetWindowInsets(),
         canDismiss = isEditable,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
         contentColor = Color(0xFF202838),
         scrimColor = Color.Black.copy(alpha = 0.55f),
-        tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(
-            Modifier.fillMaxWidth().height(
-                availableHeight.coerceAtMost(438.dp),
-            ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
-        ) {
+        Column(Modifier.sheetContentSize(438.dp)) {
             SheetDismissHeader(title = tr(Res.string.editor_event_heading))
             SheetFormBody(
+                hasFailure = commandState.hasFailure,
                 horizontalPadding = 20.dp,
                 topPadding = 0.dp,
                 verticalArrangement = Arrangement.spacedBy(15.dp),
                 footer = {
-                    FeatureFeedback(
-                        commandState.isRunning,
-                        commandState.hasFailure,
-                        submit,
-                        retryEnabled = canSubmit,
-                    )
-                    Button(
-                        onClick = submit,
+                    SheetSubmitButton(
+                        label = tr(Res.string.editor_owned_save),
+                        commandState = commandState,
                         enabled = canSubmit,
-                        modifier = Modifier.fillMaxWidth().padding(
-                            start = 20.dp,
-                            end = 20.dp,
-                            bottom = 21.dp,
-                        ).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = EventEditorOrange,
-                            disabledContainerColor = Color(0xFFFFCDB8),
-                        ),
-                    ) {
-                        Text(
-                            tr(Res.string.editor_owned_save),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                        bottomPadding = 21.dp,
+                        onSubmit = submit,
+                    )
                 },
             ) {
                 EditorField(

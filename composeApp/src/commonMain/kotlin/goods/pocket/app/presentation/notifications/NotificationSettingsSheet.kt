@@ -4,14 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -43,7 +38,8 @@ import goods.pocket.app.presentation.component.EditorField
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
-import goods.pocket.app.presentation.component.boundedDetailSheetHeight
+import goods.pocket.app.presentation.component.sheetContentSize
+import goods.pocket.app.presentation.component.sheetWindowInsets
 import goods.pocket.app.presentation.designsystem.GoodsPocketVisualTokens
 import goods.pocket.app.presentation.i18n.tr
 import goodspocket.composeapp.generated.resources.Res
@@ -145,22 +141,16 @@ fun NotificationSettingsSheet(
 
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetWindowInsets(),
         canDismiss = !state.isSaving,
-        dragHandle = null,
         containerColor = background,
         scrimColor = Color.Black.copy(alpha = 0.48f),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(
-            Modifier.fillMaxWidth().height(boundedDetailSheetHeight(648.dp))
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
-                ),
-        ) {
+        Column(Modifier.sheetContentSize(648.dp)) {
             SheetDismissHeader(title = tr(Res.string.notification_settings_title))
             SheetFormBody(
+                hasFailure = state.hasSaveFailure,
                 topPadding = 1.dp,
                 containerColor = background,
                 verticalArrangement = Arrangement.spacedBy(13.dp),

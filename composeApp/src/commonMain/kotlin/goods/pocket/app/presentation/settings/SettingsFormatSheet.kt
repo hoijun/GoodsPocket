@@ -3,11 +3,9 @@ package goods.pocket.app.presentation.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,21 +46,19 @@ internal fun SettingsFormatSheet(
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
         canDismiss = !command.isRunning,
-        dragHandle = {
-            SheetDismissHeader(
-                title = tr(
-                    when (editor.format) {
-                        SettingsFormat.CURRENCY -> Res.string.settings_currency_title
-                        SettingsFormat.DATE -> Res.string.settings_date_format_title
-                    },
-                ),
-            )
-        },
         containerColor = Color.White,
-        contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
+        SheetDismissHeader(
+            title = tr(
+                when (editor.format) {
+                    SettingsFormat.CURRENCY -> Res.string.settings_currency_title
+                    SettingsFormat.DATE -> Res.string.settings_date_format_title
+                },
+            ),
+        )
+        val scroll = rememberScrollState()
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -93,6 +90,7 @@ internal fun SettingsFormatSheet(
                 }
             }
             if (command.hasFailure) {
+                LaunchedEffect(command.failureVersion) { scroll.scrollTo(scroll.maxValue) }
                 Text(tr(Res.string.settings_save_failed), color = MaterialTheme.colorScheme.error)
             }
             Button(

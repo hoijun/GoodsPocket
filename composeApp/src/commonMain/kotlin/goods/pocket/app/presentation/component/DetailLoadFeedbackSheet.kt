@@ -23,8 +23,8 @@ internal fun DetailLoadFeedbackSheet(
 ) {
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        dragHandle = { SheetDismissHeader(title = tr(Res.string.sheet_detail_title)) },
     ) {
+        SheetDismissHeader(title = tr(Res.string.sheet_detail_title))
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

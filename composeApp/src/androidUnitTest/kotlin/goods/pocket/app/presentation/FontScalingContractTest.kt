@@ -11,27 +11,30 @@ class FontScalingContractTest {
     }
 
     @Test
-    fun editorSheetsReserveNavigationPaddingOnlyWhenKeyboardIsClosed() {
+    fun editorSheetsDelegateKeyboardAndNavigationInsetsToTheDialog() {
         listOf(
-            "collection/editor/CollectionEntryEditorSheet.kt",
-            "events/editor/EventEditorSheet.kt",
-        ).forEach { file ->
+            "collection/editor/CollectionEntryEditorSheet.kt" to "648.dp",
+            "events/editor/EventEditorSheet.kt" to "438.dp",
+        ).forEach { (file, maxHeight) ->
             val source = source(file)
-            assertTrue(
-                source.contains("if (keyboardHeight == 0) Modifier.navigationBarsPadding()"),
-                file,
-            )
+            assertTrue(source.contains(".sheetWindowInsets()"), file)
+            assertTrue(source.contains(".sheetContentSize($maxHeight)"), file)
+            assertFalse(source.contains("WindowInsets.ime"), file)
         }
     }
 
     @Test
     fun editorActionPaintKeepsReferenceSpacingWithoutDisablingMinimumTouchTargets() {
+        val button = source("component/SheetSubmitButton.kt")
+        assertTrue(button.contains(".padding(bottom = bottomPadding).heightIn(min = 48.dp)"))
+        assertFalse(button.contains("LocalMinimumInteractiveComponentSize"))
         listOf(
             "collection/editor/CollectionEntryEditorSheet.kt" to 11,
             "events/editor/EventEditorSheet.kt" to 21,
         ).forEach { (file, bottomPadding) ->
             val source = source(file)
-            assertTrue(source.contains("bottom = $bottomPadding.dp"), file)
+            assertTrue(source.contains("SheetSubmitButton("), file)
+            assertTrue(source.contains("bottomPadding = $bottomPadding.dp"), file)
             assertFalse(source.contains("LocalMinimumInteractiveComponentSize"), file)
         }
     }

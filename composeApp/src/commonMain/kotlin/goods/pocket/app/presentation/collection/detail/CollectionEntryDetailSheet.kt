@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -45,7 +41,8 @@ import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.RelatedLinkAction
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
-import goods.pocket.app.presentation.component.boundedDetailSheetHeight
+import goods.pocket.app.presentation.component.sheetContentSize
+import goods.pocket.app.presentation.component.sheetWindowInsets
 import goods.pocket.app.presentation.i18n.formatCurrency
 import goods.pocket.app.presentation.i18n.formatDate
 import goods.pocket.app.presentation.i18n.localizedCategory
@@ -89,12 +86,10 @@ fun CollectionEntryDetailSheet(
     onMarkReceived: (() -> Unit)? = null,
     completionFeedback: @Composable () -> Unit = {},
 ) {
-    val sheetHeight = boundedDetailSheetHeight(CollectionDetailReferenceMetrics.SheetHeight)
-
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetWindowInsets(),
         canDismiss = !commandState.isRunning,
-        dragHandle = null,
         shape = RoundedCornerShape(
             topStart = CollectionDetailReferenceMetrics.SheetCornerRadius,
             topEnd = CollectionDetailReferenceMetrics.SheetCornerRadius,
@@ -106,18 +101,10 @@ fun CollectionEntryDetailSheet(
         } else {
             Color.Black.copy(alpha = 0.32f)
         },
-        tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(sheetHeight)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
-                ),
+            modifier = Modifier.sheetContentSize(CollectionDetailReferenceMetrics.SheetHeight),
         ) {
             SheetDismissHeader(title = tr(Res.string.sheet_goods_detail_title))
             completionFeedback()

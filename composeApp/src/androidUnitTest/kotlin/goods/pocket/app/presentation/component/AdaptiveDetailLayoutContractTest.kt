@@ -31,18 +31,22 @@ class AdaptiveDetailLayoutContractTest {
     }
 
     @Test
-    fun `both detail sheets bound their height and protect horizontal and bottom safe areas`() {
+    fun `sheet content keeps its height cap and safe areas within the dialog constraints`() {
+        val sizing = presentationSource("component/SheetSizing.kt")
+        assertTrue(sizing.contains(".heightIn(max = maxHeight)"))
+        assertTrue(sizing.contains(".height(contentHeight)"))
+        assertTrue(sizing.contains("WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom"))
+        assertTrue(sizing.contains("WindowInsets.safeDrawing.only(WindowInsetsSides.Top)"))
         listOf(
-            "collection/detail/CollectionEntryDetailSheet.kt",
-            "events/detail/EventDetailSheet.kt",
-        ).forEach { name ->
+            "collection/detail/CollectionEntryDetailSheet.kt" to
+                "CollectionDetailReferenceMetrics.SheetHeight",
+            "events/detail/EventDetailSheet.kt" to "428.dp",
+            "quickadd/QuickAddReferenceComponents.kt" to "648.dp",
+            "notifications/NotificationSettingsSheet.kt" to "648.dp",
+        ).forEach { (name, maxHeight) ->
             val source = presentationSource(name)
-            assertTrue(source.contains("boundedDetailSheetHeight("), name)
-            assertTrue(source.contains("WindowInsets.safeDrawing.only("), name)
-            assertTrue(
-                source.contains("WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom"),
-                name,
-            )
+            assertTrue(source.contains(".sheetWindowInsets()"), name)
+            assertTrue(source.contains(".sheetContentSize($maxHeight)"), name)
         }
     }
 

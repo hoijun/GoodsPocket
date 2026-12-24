@@ -13,18 +13,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +31,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,11 +42,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import goods.pocket.app.presentation.common.async.CommandState
-import goods.pocket.app.presentation.component.FeatureFeedback
 import goods.pocket.app.presentation.component.HandleOnlyBottomSheet
 import goods.pocket.app.presentation.component.SheetDismissHeader
 import goods.pocket.app.presentation.component.SheetFormBody
+import goods.pocket.app.presentation.component.SheetSubmitButton
 import goods.pocket.app.presentation.component.formPlatformTextStyle
+import goods.pocket.app.presentation.component.sheetContentSize
+import goods.pocket.app.presentation.component.sheetWindowInsets
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
 import goods.pocket.app.presentation.tutorial.LocalTutorialTargets
@@ -85,86 +80,43 @@ internal fun QuickAddReferenceSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tutorialActive = LocalTutorialInteraction.current?.state?.isActive == true
-    val density = LocalDensity.current
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    val keyboardHeight = WindowInsets.ime.getBottom(density)
-    val retryInFooter = commandState.hasFailure && keyboardHeight > 0
-    val statusBarHeight = WindowInsets.statusBars.getTop(density)
-    val availableHeight = with(density) { (windowHeight - keyboardHeight - statusBarHeight).toDp() }
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.sheetWindowInsets(),
         canDismiss = canDismiss,
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = Color(0xFFFFFCF8),
         contentColor = QuickAddInk,
         scrimColor = if (tutorialActive) TutorialScrim else Color.Black.copy(alpha = 0.48f),
-        tonalElevation = 0.dp,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         val targets = rememberTutorialTargets()
         CompositionLocalProvider(LocalTutorialTargets provides targets) {
             Box(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.fillMaxWidth().height(
-                        availableHeight.coerceAtMost(648.dp),
-                    ).then(if (keyboardHeight == 0) Modifier.navigationBarsPadding() else Modifier),
-                ) {
+                Column(Modifier.sheetContentSize(648.dp)) {
                     SheetDismissHeader(
                         modifier = Modifier.tutorialTarget(TutorialTarget.QuickAddHeader),
                         title = tr(Res.string.quick_add_title),
                         tutorialTarget = TutorialTarget.QuickAddClose,
                     )
                     SheetFormBody(
+                        hasFailure = commandState.hasFailure,
                         horizontalPadding = 19.dp,
                         topPadding = 0.dp,
                         verticalArrangement = Arrangement.spacedBy(fieldSpacing),
                         footer = {
-                            if (retryInFooter) {
-                                Box(Modifier.fillMaxWidth().padding(bottom = 17.dp)) {
-                                    FeatureFeedback(
-                                        isLoading = false,
-                                        hasFailure = true,
-                                        onRetry = onSubmit,
-                                        retryEnabled = canSubmit,
-                                    )
-                                }
-                                return@SheetFormBody
-                            }
-                            Button(
-                                onClick = onSubmit,
+                            SheetSubmitButton(
+                                label = tr(Res.string.action_save),
+                                commandState = commandState,
                                 enabled = canSubmit,
-                                modifier = Modifier.fillMaxWidth().tutorialSemantics().padding(
-                                    start = 19.dp,
-                                    end = 19.dp,
-                                    bottom = 17.dp,
-                                ).heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(9.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = QuickAddOrange,
-                                    disabledContainerColor = Color(0xFFFFCDB8),
-                                    disabledContentColor = Color.White,
-                                ),
-                            ) {
-                                Text(
-                                    tr(Res.string.action_save),
-                                    fontSize = 15.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        },
-                    ) {
-                        if (!retryInFooter) {
-                            FeatureFeedback(
-                                commandState.isRunning,
-                                commandState.hasFailure,
-                                onSubmit,
-                                retryEnabled = canSubmit,
+                                bottomPadding = 17.dp,
+                                modifier = Modifier.tutorialSemantics(),
+                                horizontalPadding = 19.dp,
+                                cornerRadius = 9.dp,
+                                onSubmit = onSubmit,
                             )
-                        }
-                        content()
-                    }
+                        },
+                        content = content,
+                    )
                 }
                 TutorialWindowOverlay(targets, Modifier.matchParentSize())
             }

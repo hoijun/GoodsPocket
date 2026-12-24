@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,20 +73,18 @@ import org.jetbrains.compose.resources.painterResource
 
 private class HandleDrag(val modifier: Modifier, val close: () -> Unit, val enabled: Boolean)
 private val LocalHandleDrag = staticCompositionLocalOf<HandleDrag> { error("Missing sheet owner") }
-private val LocalHeaderOwnsDrag = staticCompositionLocalOf { false }
 
-/** Body scroll never feeds residual fling velocity into the sheet's expanded anchor. */
+/** 본문 스크롤이 끝나도 시트가 따라 움직이지 않도록 드래그는 헤더에서만 처리한다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HandleOnlyBottomSheet(
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
     canDismiss: Boolean = true,
-    dragHandle: (@Composable () -> Unit)? = { SheetDismissHeader() },
     shape: Shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     scrimColor: Color = Color.Black.copy(alpha = 0.32f),
-    tonalElevation: Dp = 0.dp,
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -106,8 +103,7 @@ internal fun HandleOnlyBottomSheet(
     }
     val drag = Modifier.draggable(
         state = rememberDraggableState { delta ->
-            offset =
-                (offset + delta).coerceIn(0f, height.toFloat())
+            offset = (offset + delta).coerceIn(0f, height.toFloat())
         },
         orientation = Orientation.Vertical,
         enabled = canDismiss,
@@ -123,7 +119,7 @@ internal fun HandleOnlyBottomSheet(
     )
     ModalBottomSheet(
         onDismissRequest = { if (currentCanDismiss) currentDismiss() },
-        modifier = Modifier.offset { IntOffset(0, offset.roundToInt()) }
+        modifier = modifier.offset { IntOffset(0, offset.roundToInt()) }
             .onSizeChanged { height = it.height }.testTag("handle_only_sheet"),
         sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
@@ -139,31 +135,24 @@ internal fun HandleOnlyBottomSheet(
         containerColor = containerColor,
         contentColor = contentColor,
         scrimColor = scrimColor,
-        tonalElevation = tonalElevation,
+        tonalElevation = 0.dp,
         contentWindowInsets = contentWindowInsets,
     ) {
         CompositionLocalProvider(
             LocalHandleDrag provides
                 HandleDrag(drag, { if (currentCanDismiss) currentDismiss() }, canDismiss),
         ) {
-            dragHandle?.invoke()
             content()
         }
     }
 }
 
 @Composable
-internal fun SheetDismissHandle(
-    modifier: Modifier = Modifier,
-    barWidth: Dp = 43.dp,
-    barHeight: Dp = 5.dp,
-    topPadding: Dp = 11.dp,
-) {
+private fun SheetDismissHandle(modifier: Modifier) {
     val drag = LocalHandleDrag.current
     val label = tr(Res.string.sheet_handle_close)
     Box(
         modifier = modifier.size(width = 72.dp, height = 48.dp)
-            .then(if (LocalHeaderOwnsDrag.current) Modifier else drag.modifier)
             .testTag("sheet_dismiss_handle").semantics {
                 contentDescription = label
                 role = Role.Button
@@ -176,7 +165,7 @@ internal fun SheetDismissHandle(
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
-            Modifier.padding(top = topPadding).width(barWidth).height(barHeight)
+            Modifier.padding(top = 11.dp).width(43.dp).height(5.dp)
                 .clip(RoundedCornerShape(3.dp)).background(Color(0xFFC8C9CC)),
         )
     }
@@ -184,35 +173,29 @@ internal fun SheetDismissHandle(
 
 @Composable
 internal fun SheetDismissHeader(
+    title: String,
     modifier: Modifier = Modifier,
-    title: String? = null,
     tutorialTarget: TutorialTarget? = null,
 ) {
     val drag = LocalHandleDrag.current
     Box(
-        modifier.fillMaxWidth().heightIn(min = if (title == null) 48.dp else 72.dp)
+        modifier.fillMaxWidth().heightIn(min = 72.dp)
             .then(drag.modifier).testTag("sheet_header"),
     ) {
-        CompositionLocalProvider(LocalHeaderOwnsDrag provides true) {
-            SheetDismissHandle(Modifier.align(Alignment.TopCenter).tutorialSemantics())
-        }
+        SheetDismissHandle(Modifier.align(Alignment.TopCenter).tutorialSemantics())
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-                .padding(top = if (title == null) 0.dp else 24.dp).heightIn(min = 48.dp),
+                .padding(top = 24.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (title != null) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f).tutorialSemantics(),
-                    color = Color(0xFF202838),
-                    fontSize = 22.sp,
-                    lineHeight = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else {
-                Box(Modifier.weight(1f))
-            }
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f).tutorialSemantics(),
+                color = Color(0xFF202838),
+                fontSize = 22.sp,
+                lineHeight = 27.sp,
+                fontWeight = FontWeight.Bold,
+            )
             IconButton(
                 onClick = drag.close,
                 enabled = drag.enabled && tutorialAllows(tutorialTarget),

@@ -3,11 +3,9 @@ package goods.pocket.app.presentation.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -48,10 +46,9 @@ internal fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
     val libraryListState = rememberLazyListState()
     HandleOnlyBottomSheet(
         onDismissRequest = onDismiss,
-        dragHandle = { SheetDismissHeader(title = tr(Res.string.settings_licenses)) },
         containerColor = Color.White,
-        contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
+        SheetDismissHeader(title = tr(Res.string.settings_licenses))
         var content by remember { mutableStateOf<LicenseContent>(LicenseContent.Loading) }
         var attempt by remember { mutableIntStateOf(0) }
         LaunchedEffect(attempt) {
