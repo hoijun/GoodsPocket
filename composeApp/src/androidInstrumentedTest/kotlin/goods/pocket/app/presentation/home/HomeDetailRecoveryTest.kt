@@ -2,6 +2,7 @@ package goods.pocket.app.presentation.home
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import goods.pocket.app.data.local.CollectionLocalDataSource
 import goods.pocket.app.data.local.EventLocalDataSource
@@ -25,6 +27,9 @@ import goods.pocket.app.domain.collection.CollectionRepository
 import goods.pocket.app.domain.collection.MarkPreorderReceivedUseCase
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
 import goods.pocket.app.domain.dashboard.GetRecentActivitiesUseCase
+import goods.pocket.app.domain.event.Event
+import goods.pocket.app.domain.event.EventRepository
+import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.domain.service.AppClock
 import goods.pocket.app.domain.service.IdGenerator
 import goods.pocket.app.domain.settings.AppPreference
@@ -35,9 +40,11 @@ import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.navigation.ActiveDetail
 import goods.pocket.app.presentation.navigation.ActiveEditor
 import goods.pocket.app.presentation.navigation.AppDestination
+import goods.pocket.app.presentation.scrollAboveFooter
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +52,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +60,89 @@ import org.junit.Test
 class HomeDetailRecoveryTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun eventDetailReloadsOnlyTheMissingLinkWithoutLeavingTheSheet() {
+        withSession(failRead = true, holdRead = true) { fixture ->
+            val event = Event(
+                id = "linked-event",
+                title = "Release day",
+                eventType = EventType.RELEASE,
+                targetDate = clock.currentDate(),
+                relatedEntryId = "home-entry",
+                memo = "Keep the memo",
+                createdAt = clock.currentTimestamp(),
+                updatedAt = clock.currentTimestamp(),
+            )
+
+            runBlocking { fixture.storedEvents.createEvent(event) }
+            compose.waitUntil(10_000) {
+                fixture.session.events.state.value.event(event.id) == event
+            }
+            val detail = ActiveDetail.EventDetail(event.id)
+            compose.runOnIdle {
+                fixture.session.shell.navigate(AppDestination.Events)
+                fixture.session.shell.showDetail(detail)
+            }
+            compose.onNodeWithText("home-entry").assertDoesNotExist()
+            compose.onNodeWithText("Loading your collection").assertIsDisplayed()
+            compose.onNodeWithText("Reload").assertDoesNotExist()
+
+            compose.runOnIdle { fixture.readGate.complete(Unit) }
+            compose.waitUntil(10_000) { fixture.session.collection.state.value.hasLoadFailure }
+            compose.onNodeWithText("home-entry").assertDoesNotExist()
+            compose.onNodeWithText("Couldn’t load your collection").assertIsDisplayed()
+            compose.onNodeWithText("Edit").assertIsEnabled()
+            compose.onNodeWithText("Delete").assertIsEnabled()
+            val (collectionBefore, eventsBefore) = compose.runOnIdle {
+                fixture.failRead = false
+                fixture.collectionSubscriptions to fixture.eventSubscriptions
+            }
+
+            assertTrue(eventsBefore > 0)
+            compose.onNodeWithText("Reload").assertIsDisplayed().performClick()
+
+            compose.waitUntil(10_000) { fixture.session.collection.state.value.hasLoaded }
+            compose.onNodeWithText("Home figure").assertIsDisplayed()
+            compose.onNodeWithText("Keep the memo").assertIsDisplayed()
+            compose.onNodeWithText("Couldn’t load your collection").assertDoesNotExist()
+            compose.onNodeWithText("Reload").assertDoesNotExist()
+            compose.runOnIdle {
+                assertEquals(collectionBefore + 1, fixture.collectionSubscriptions)
+                assertEquals(eventsBefore, fixture.eventSubscriptions)
+                assertEquals(detail, fixture.session.shell.state.value.detail)
+                assertEquals(0, fixture.writes)
+            }
+            assertEquals(listOf(event), runBlocking { fixture.storedEvents.getEvents() })
+        }
+    }
+
+    @Test
+    fun eventLinkRetriesTheFirstCollectionReadWithoutResettingTheDraft() {
+        withSession(failRead = true, holdRead = true) { fixture ->
+            compose.onNodeWithContentDescription("Quick Add").performClick()
+            compose.onNode(hasText("Events") and hasAnyAncestor(isDialog())).performClick()
+            compose.onNodeWithContentDescription("Event name").performTextReplacement("Pop-up")
+            compose.onNodeWithText("No goods to link").assertDoesNotExist()
+            compose.scrollAboveFooter(compose.onNodeWithText("Loading your collection"))
+
+            compose.runOnIdle { fixture.readGate.complete(Unit) }
+            compose.waitUntil(10_000) { fixture.session.collection.state.value.hasLoadFailure }
+            compose.onNodeWithText("No goods to link").assertDoesNotExist()
+            compose.onNodeWithText("Couldn’t load your collection").assertExists()
+            compose.runOnIdle { fixture.failRead = false }
+            compose.scrollAboveFooter(compose.onNodeWithText("Reload")).performClick()
+            compose.waitUntil(10_000) {
+                fixture.session.collection.state.value.entry("home-entry") != null
+            }
+            compose.scrollAboveFooter(compose.onNodeWithContentDescription("Related item"))
+                .performClick()
+            compose.onNodeWithText("Home figure · Owned").performClick()
+            compose.onNodeWithText("Home figure · Owned").assertExists()
+            compose.onNodeWithText("Pop-up").assertExists()
+            compose.runOnIdle { assertEquals(0, fixture.writes) }
+        }
+    }
 
     @Test
     fun recentCardNavigatesAndRecoversWhenOnlyCollectionReadFailed() {
@@ -159,6 +250,7 @@ class HomeDetailRecoveryTest {
         val backing = SqlCollectionRepository(CollectionLocalDataSource(store), Dispatchers.IO)
         val repository = object : CollectionRepository by backing {
             override fun observeEntries() = flow {
+                fixture.collectionSubscriptions++
                 if (fixture.holdRead) fixture.readGate.await()
                 if (fixture.failRead) error("Collection read unavailable")
                 emitAll(backing.observeEntries())
@@ -187,9 +279,15 @@ class HomeDetailRecoveryTest {
             )
             settings.updateAppPreferences(AppPreference(languageCode = "en"))
         }
+        fixture.storedEvents = SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO)
+        val events = object : EventRepository by fixture.storedEvents {
+            override fun observeEvents() = fixture.storedEvents.observeEvents()
+                .onStart { fixture.eventSubscriptions++ }
+        }
+
         fixture.session = FeatureViewModelFixtureFactory(
             repository,
-            SqlEventRepository(EventLocalDataSource(store), Dispatchers.IO),
+            events,
             settings,
             clock,
             ids,
@@ -217,7 +315,10 @@ class HomeDetailRecoveryTest {
 
     private class Fixture(var failRead: Boolean, val holdRead: Boolean) {
         lateinit var session: FeatureViewModelFixture
+        lateinit var storedEvents: SqlEventRepository
         val readGate = CompletableDeferred<Unit>()
+        var collectionSubscriptions = 0
+        var eventSubscriptions = 0
         var writes = 0
     }
 

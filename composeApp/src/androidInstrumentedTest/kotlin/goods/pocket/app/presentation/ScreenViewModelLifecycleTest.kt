@@ -1,9 +1,11 @@
 package goods.pocket.app.presentation
 
-import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -24,7 +26,9 @@ import goods.pocket.app.presentation.notifications.NotificationSettingsViewModel
 import goods.pocket.app.presentation.notifications.NotificationViewModel
 import goods.pocket.app.presentation.settings.SettingsViewModel
 import goods.pocket.app.presentation.tutorial.TutorialViewModel
+import goods.pocket.app.testing.UiCheckpointIsolationRule
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -37,15 +41,49 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ScreenViewModelLifecycleTest {
     @get:Rule
+    val checkpointIsolation = UiCheckpointIsolationRule()
+
+    @get:Rule
     val compose = createEmptyComposeRule()
 
     @Test
+    fun quickAddFromHomeDefersCollectionUntilEventSelection() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val shell = ViewModelProvider(awaitGraph(scenario))[ShellViewModel::class.java]
+            compose.runOnIdle {
+                shell.tutorialEntry?.let { shell.closeTutorial(it.id) }
+                assertEquals(AppDestination.Home, shell.state.value.destination)
+                assertNull(shell.peekScreenEntry(AppDestination.Collection))
+            }
+
+            val quickAdd = hasContentDescription("Quick Add") or hasContentDescription("빠른 추가")
+            compose.onNode(quickAdd).performClick()
+            compose.onNode(hasContentDescription("Item name") or hasContentDescription("굿즈명"))
+                .assertExists()
+            compose.runOnIdle { assertNull(shell.peekScreenEntry(AppDestination.Collection)) }
+            compose.onNode(hasContentDescription("Close") or hasContentDescription("닫기"))
+                .performClick()
+            compose.runOnIdle {
+                assertNull(shell.quickAddEntry)
+                assertNull(shell.peekScreenEntry(AppDestination.Collection))
+            }
+
+            compose.onNode(quickAdd).performClick()
+            compose.onNode(
+                (hasText("Events") or hasText("이벤트")) and hasAnyAncestor(isDialog()),
+            ).performClick()
+            compose.onNode(
+                hasContentDescription("Related item") or hasContentDescription("연결된 굿즈"),
+            ).assertExists()
+            compose.runOnIdle {
+                assertNotNull(shell.peekScreenEntry(AppDestination.Collection))
+                assertNull(shell.peekScreenEntry(AppDestination.Events))
+            }
+        }
+    }
+
+    @Test
     fun tabsSurviveSwitchAndRecreationWhileClosedScreensCancelAndReopenFresh() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        check(context.packageName == "goods.pocket.app.qa")
-        val preferences = context.getSharedPreferences("ui-restoration", Context.MODE_PRIVATE)
-        val previousCheckpoint = preferences.getString("checkpoint-v1", null)
-        check(preferences.edit().remove("checkpoint-v1").commit())
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             val root = awaitGraph(scenario)
@@ -204,13 +242,6 @@ class ScreenViewModelLifecycleTest {
             assertTrue(collectionJob.isCancelled)
         } finally {
             scenario.close()
-            val edit = preferences.edit()
-            if (previousCheckpoint == null) {
-                edit.remove("checkpoint-v1")
-            } else {
-                edit.putString("checkpoint-v1", previousCheckpoint)
-            }
-            check(edit.commit())
         }
     }
 

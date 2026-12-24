@@ -60,6 +60,7 @@ import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -364,8 +365,22 @@ class ActivityRecreationTest {
             compose.onAllNodes(hasText(EVENT_EDIT_NAME)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onAllNodes(hasText(EVENT_EDIT_NAME))[0].performClick()
+
+        val shell = ViewModelProvider(graphOwner())[ShellViewModel::class.java]
+        compose.onNodeWithText("Edit").assertIsDisplayed()
+        compose.runOnIdle { assertNull(shell.peekScreenEntry(AppDestination.Collection)) }
+
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Delete event?").assertIsDisplayed()
+        compose.runOnIdle { assertNull(shell.peekScreenEntry(AppDestination.Collection)) }
+        compose.onNodeWithText("Cancel").performClick()
+
+        compose.onNodeWithText("Edit").assertIsDisplayed()
+        compose.runOnIdle { assertNull(shell.peekScreenEntry(AppDestination.Collection)) }
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithContentDescription("Title").performTextReplacement(EVENT_EDITED_NAME)
+        compose.runOnIdle { assertNotNull(shell.peekScreenEntry(AppDestination.Collection)) }
+
         val scheduledDate = compose.onNodeWithContentDescription("Scheduled Date")
         scheduledDate.performTextReplacement("not-a-date")
         val dateError = compose.onNodeWithText("Enter a valid calendar date in YYYY-MM-DD format.")

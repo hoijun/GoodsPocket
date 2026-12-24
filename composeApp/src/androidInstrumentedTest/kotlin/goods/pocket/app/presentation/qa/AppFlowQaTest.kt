@@ -228,6 +228,13 @@ class AppFlowQaTest {
         assertEquals(emptyList(), runBlocking { fixture.entries.getEntries() })
         selectSegment("All")
         compose.onNodeWithText("QA canceled reservation").assertDoesNotExist()
+
+        openQuickAdd()
+        compose.onNode(
+            hasText("Events") and hasAnyAncestor(isDialog()),
+        ).performScrollTo().performClick()
+        waitForText("No goods to link")
+        field("Related item").assertIsNotEnabled()
     }
 
     @Test
