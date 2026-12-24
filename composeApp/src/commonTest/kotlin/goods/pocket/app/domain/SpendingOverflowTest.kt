@@ -3,7 +3,7 @@ package goods.pocket.app.domain
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.dashboard.GetDashboardSummaryUseCase
-import goods.pocket.app.domain.money.sumAmountsOrNull
+import goods.pocket.app.domain.money.plusAmountOrNull
 import goods.pocket.app.presentation.collection.collectionSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,10 +12,12 @@ import kotlin.test.assertNull
 class SpendingOverflowTest {
     @Test
     fun signedBoundarySumsDoNotWrapOrReplaceValidZero() {
-        assertEquals(0L, emptyList<Long>().sumAmountsOrNull())
-        assertEquals(Long.MAX_VALUE, listOf(Long.MAX_VALUE, 0L).sumAmountsOrNull())
-        assertEquals(Long.MIN_VALUE, listOf(Long.MIN_VALUE, 0L).sumAmountsOrNull())
-        assertNull(listOf(Long.MIN_VALUE, -1L).sumAmountsOrNull())
+        assertEquals(0L, 0L.plusAmountOrNull(0L))
+        assertEquals(Long.MAX_VALUE, Long.MAX_VALUE.plusAmountOrNull(0L))
+        assertEquals(Long.MIN_VALUE, Long.MIN_VALUE.plusAmountOrNull(0L))
+        assertNull(Long.MIN_VALUE.plusAmountOrNull(-1L))
+        assertNull(Long.MAX_VALUE.plusAmountOrNull(1L))
+        assertNull(null.plusAmountOrNull(1L))
     }
 
     @Test
