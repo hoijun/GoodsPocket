@@ -10,7 +10,9 @@ import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -145,6 +147,13 @@ class NotificationPlatformTest {
             assertFailsWith<IllegalStateException> {
                 registry.deliver(saved.id, saved.triggerAtMillis) { error("Posting failed") }
             }
+
+            val cancellation = CancellationException("Posting canceled")
+            val thrown = assertFailsWith<CancellationException> {
+                registry.deliver(saved.id, saved.triggerAtMillis) { throw cancellation }
+            }
+
+            assertSame(cancellation, thrown)
             assertTrue(registry.deliver(saved.id, saved.triggerAtMillis) {})
             assertFalse(registry.deliver(saved.id, saved.triggerAtMillis) {})
         } finally {

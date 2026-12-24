@@ -106,11 +106,7 @@ class IosNotificationGateway : NotificationGateway {
     }
 
     private suspend fun reconcile(reminders: List<ScheduledReminder>) {
-        val desired = reminders
-            .distinctBy { it.id }
-            .sortedWith(compareBy<ScheduledReminder> { it.triggerAtMillis }.thenBy { it.id })
-            .mapNotNull { it.asRequest() }
-            .take(schedulingLimit)
+        val desired = reminders.mapNotNull { it.asRequest() }
         val desiredIds = desired.map { it.identifier }.toSet()
         val obsoletePending = pendingRequests()
             .map { it.identifier }

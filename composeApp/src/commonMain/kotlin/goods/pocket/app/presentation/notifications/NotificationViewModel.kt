@@ -103,8 +103,6 @@ class NotificationViewModel(
 
     fun retryLoad() = runtime.retryLoad()
 
-    fun retrySync() = runtime.requestSync()
-
     fun refresh() = runtime.requestSync()
 
     suspend fun resolvePendingOpen(): ReminderTarget? {

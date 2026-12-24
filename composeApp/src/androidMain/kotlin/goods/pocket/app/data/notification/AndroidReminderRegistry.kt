@@ -6,7 +6,6 @@ import goods.pocket.app.domain.notification.ReminderTarget
 import goods.pocket.app.domain.notification.ScheduledReminder
 import java.util.Calendar
 import java.util.TimeZone
-import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone as ReminderTimeZone
 import kotlinx.datetime.atTime
@@ -89,9 +88,6 @@ internal class AndroidReminderRegistry(
         writeRecords(records.map { if (it === record) it.copy(delivered = true) else it })
         try {
             post(reminder)
-        } catch (cancelled: CancellationException) {
-            rollbackDelivery(records, cancelled)
-            throw cancelled
         } catch (failure: Exception) {
             rollbackDelivery(records, failure)
             throw failure
