@@ -48,13 +48,12 @@ internal object UiCheckpointCodec {
         return try {
             val reader = Reader(encoded, HEADER.length)
             val value = reader.read(0) as? Map<*, *> ?: return null
-            if (!reader.isFinished ||
-                value.any { it.key !is String || it.value !is List<*> }
-            ) {
-                return null
-            }
+            if (!reader.isFinished) return null
+
             value.entries.associate { (key, items) ->
-                checkNotNull(key as? String) to checkNotNull(items as? List<*>)
+                if (key !is String || items !is List<*>) return null
+
+                key to items
             }
         } catch (_: IllegalArgumentException) {
             // Unknown or damaged checkpoints are optional restoration data, never business data.

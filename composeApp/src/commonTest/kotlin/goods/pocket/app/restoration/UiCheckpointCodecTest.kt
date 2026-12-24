@@ -83,6 +83,8 @@ class UiCheckpointCodecTest {
         assertNull(UiCheckpointCodec.decode("GoodsPocketUi:0:M0:"))
         assertNull(UiCheckpointCodec.decode("GoodsPocketUi:1:M1:S20:truncated"))
         assertNull(UiCheckpointCodec.decode("GoodsPocketUi:1:M0:garbage"))
+        assertNull(UiCheckpointCodec.decode("GoodsPocketUi:1:M1:I1:1L0:"))
+        assertNull(UiCheckpointCodec.decode("GoodsPocketUi:1:M2:S1:aL0:S1:bI1:1"))
         assertNull(UiCheckpointCodec.decode("GoodsPocketUi:1:L0:"))
         assertFalse(UiCheckpointCodec.supports(Any()))
         assertTrue(UiCheckpointCodec.supports(mutableStateOf(listOf("draft"))))
