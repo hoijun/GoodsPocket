@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import goods.pocket.app.presentation.navigation.SystemBackHandler
 
 @Composable
 fun SettingsRoute(
@@ -25,7 +26,7 @@ fun SettingsRoute(
         }
     }
 
-    SettingsSystemBackHandler(::handleBack)
+    SystemBackHandler(onBack = ::handleBack)
     SettingsScreen(
         state = state,
         appVersion = installedAppVersion(),
@@ -53,9 +54,6 @@ fun SettingsRoute(
         OpenSourceLicensesSheet(onDismiss = { showLicenses = false })
     }
 }
-
-@Composable
-internal expect fun SettingsSystemBackHandler(onBack: () -> Unit)
 
 @Composable
 internal expect fun installedAppVersion(): String?

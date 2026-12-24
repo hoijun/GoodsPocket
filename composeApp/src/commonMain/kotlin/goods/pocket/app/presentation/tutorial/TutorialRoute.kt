@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import goods.pocket.app.presentation.i18n.tr
 import goods.pocket.app.presentation.navigation.AppDestination
 import goods.pocket.app.presentation.navigation.ShellViewModel
+import goods.pocket.app.presentation.navigation.SystemBackHandler
 import goods.pocket.app.presentation.preferences.AppPreferencesViewModel
 import goods.pocket.app.presentation.tutorial.TutorialViewModel
 import goodspocket.composeapp.generated.resources.Res
@@ -67,7 +68,7 @@ fun TutorialRoute(
             onRetrySave = tutorialViewModel::retrySave,
             onContinue = tutorialViewModel::continueWithoutSaving,
         )
-        TutorialSystemBackHandler(state.isActive && !shell.isQuickAddOpen) {
+        SystemBackHandler(state.isActive && !shell.isQuickAddOpen) {
             if (state.hasSaveFailure) {
                 tutorialViewModel.continueWithoutSaving()
             } else {
@@ -121,6 +122,3 @@ fun TutorialWindowOverlay(targets: TutorialTargets, modifier: Modifier = Modifie
         onContinue = interaction.onContinue,
     )
 }
-
-@Composable
-internal expect fun TutorialSystemBackHandler(enabled: Boolean, onBack: () -> Unit)
