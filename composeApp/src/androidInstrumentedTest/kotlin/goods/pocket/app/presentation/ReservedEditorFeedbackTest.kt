@@ -74,6 +74,7 @@ class ReservedEditorFeedbackTest {
         save.assertIsEnabled()
         compose.onNodeWithContentDescription("메모").performScrollTo().performTextReplacement("배송 확인")
         save.performClick()
+        save.assertDoesNotExist()
         compose.onNodeWithText("다시 시도").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(RESERVED_COLLECTION_CATEGORY_CODE, submittedCategory)

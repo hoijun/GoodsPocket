@@ -59,6 +59,7 @@ class EventEditorDraftRetryTest {
         val title = compose.onNodeWithContentDescription("제목")
         val date = compose.onNodeWithContentDescription("예정일")
         compose.onNodeWithText("변경사항 저장").performClick()
+        compose.onNodeWithText("변경사항 저장").assertDoesNotExist()
         title.performScrollTo().performTextReplacement("수정한 초안")
         date.performScrollTo().performTextReplacement("2027-02-29")
         val retry = compose.onNodeWithText("다시 시도")

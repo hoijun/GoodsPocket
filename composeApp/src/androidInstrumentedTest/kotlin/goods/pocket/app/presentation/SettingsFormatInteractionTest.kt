@@ -52,6 +52,9 @@ class SettingsFormatInteractionTest {
         compose.onNodeWithText("USD").performClick().assertIsSelected()
         compose.runOnIdle { assertEquals("KRW", repository.stored.value.currencyCode) }
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("USD")).fetchSemanticsNodes().isEmpty()
+        }
         waitForText("통화: KRW")
         compose.onNodeWithText("USD").assertDoesNotExist()
         compose.runOnIdle { assertEquals("KRW", repository.stored.value.currencyCode) }
