@@ -29,15 +29,8 @@ class TutorialViewModel(
 
     fun startAutomatically(): Boolean {
         val current = _state.value
-        if (!viewModelScope.isActive ||
-            !current.shouldAutoStart ||
-            current.isLoading ||
-            current.hasLoadFailure ||
-            current.isActive ||
-            current.isSaving
-        ) {
-            return false
-        }
+        if (!viewModelScope.isActive || !current.shouldAutoStart) return false
+
         _state.value = current.copy(step = TutorialStep.OpenQuickAdd, shouldAutoStart = false)
         return true
     }
@@ -93,14 +86,8 @@ class TutorialViewModel(
     }
 
     fun retryLoad() {
-        val current = _state.value
-        if (!viewModelScope.isActive ||
-            !current.hasLoadFailure ||
-            current.isActive ||
-            current.isSaving
-        ) {
-            return
-        }
+        if (!viewModelScope.isActive || !_state.value.hasLoadFailure) return
+
         loadHistory()
     }
 

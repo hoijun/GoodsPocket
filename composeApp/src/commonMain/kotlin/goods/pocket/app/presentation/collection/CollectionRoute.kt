@@ -3,7 +3,6 @@ package goods.pocket.app.presentation.collection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import goods.pocket.app.presentation.collection.CollectionSegment
 import goods.pocket.app.presentation.tutorial.LocalTutorialInteraction
 import goods.pocket.app.presentation.tutorial.TutorialStep
 
@@ -20,9 +19,9 @@ fun CollectionRoute(viewModel: CollectionViewModel, onEntryClick: (String) -> Un
         hasLoadFailure = state.hasLoadFailure,
         hasLoaded = state.hasLoaded,
         onRetry = viewModel::retryLoad,
-        onSegmentChange = {
-            viewModel.selectSegment(it)
-            if (viewModel.state.value.segment == CollectionSegment.RESERVED) {
+        onSegmentChange = { segment ->
+            viewModel.selectSegment(segment)
+            if (segment == CollectionSegment.RESERVED) {
                 tutorial?.onActionCompleted?.invoke(TutorialStep.ChooseReservedFilter)
             }
         },

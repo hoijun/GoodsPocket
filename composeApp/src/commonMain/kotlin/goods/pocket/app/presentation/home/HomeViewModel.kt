@@ -59,7 +59,6 @@ class HomeViewModel(
                     summary = totals,
                     upcomingEvents = events,
                     currentDate = today,
-                    isLoading = false,
                 )
             }
         }

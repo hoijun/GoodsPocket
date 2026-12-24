@@ -112,6 +112,7 @@ class FeatureCommandTest {
         assertTrue(command.state.value.hasFailure)
         fail = false
         command.retry()
+        command.retry()
         runCurrent()
         command.retry()
         runCurrent()

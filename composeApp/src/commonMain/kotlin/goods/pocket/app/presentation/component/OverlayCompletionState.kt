@@ -22,13 +22,7 @@ internal class OverlayCompletionState {
     }
 
     fun clearUnless(navigation: ShellUiState) {
-        if (notice?.detail != navigation.detail ||
-            navigation.editor != null ||
-            navigation.pendingDelete != null ||
-            navigation.isQuickAddOpen
-        ) {
-            notice = null
-        }
+        if (notice?.detail != navigation.detail) notice = null
     }
 
     fun dismiss(expected: OverlayCompletionNotice) {
@@ -44,12 +38,7 @@ internal fun rememberOverlayCompletionState(
     ownerKey: Any,
 ): OverlayCompletionState {
     val completion = remember(ownerKey) { OverlayCompletionState() }
-    LaunchedEffect(
-        navigation.detail,
-        navigation.editor,
-        navigation.pendingDelete,
-        navigation.isQuickAddOpen,
-    ) {
+    LaunchedEffect(navigation.detail) {
         completion.clearUnless(navigation)
     }
     return completion

@@ -31,7 +31,8 @@ class FeatureCommand(private val scope: CoroutineScope) {
     }
 
     fun retry() {
-        if (!_state.value.hasFailure || _state.value.isRunning) return
+        if (!_state.value.hasFailure) return
+
         execute()
     }
 
