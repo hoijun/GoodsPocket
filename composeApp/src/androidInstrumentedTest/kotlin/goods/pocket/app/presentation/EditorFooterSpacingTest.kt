@@ -39,7 +39,7 @@ class EditorFooterSpacingTest {
 
     @Test
     fun eventEditorSaveStartsAtFooterTopAndKeepsLowerSpacing() {
-        compose.setContent {
+        compose.setContentWithoutSystemIme {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
                     EventEditorSheet(
@@ -62,7 +62,7 @@ class EditorFooterSpacingTest {
     }
 
     private fun showCollectionEditor(status: CollectionEntryStatus) {
-        compose.setContent {
+        compose.setContentWithoutSystemIme {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
                     CollectionEntryEditorSheet(
@@ -84,8 +84,12 @@ class EditorFooterSpacingTest {
     }
 
     private fun assertFooterSpacing(bottom: Dp) {
-        val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode().boundsInWindow
-        val save = compose.onNodeWithText("변경사항 저장").fetchSemanticsNode().boundsInWindow
+        val footerNode = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode()
+        val saveNode = compose.onNodeWithText("변경사항 저장").fetchSemanticsNode()
+        val (footer, save) = compose.runOnIdle {
+            footerNode.boundsInWindow to saveNode.boundsInWindow
+        }
+
         assertEquals(footer.top, save.top, 1f, "No blank strip above the edit save button")
         assertTrue(footer.bottom > save.bottom, "Keep the save button's lower backing and spacing")
         assertEquals(with(compose.density) { bottom.toPx() }, footer.bottom - save.bottom, 1f)

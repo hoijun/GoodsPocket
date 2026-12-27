@@ -3,6 +3,7 @@ package goods.pocket.app.presentation
 import android.os.Build
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,11 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,7 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -52,8 +52,10 @@ import goods.pocket.app.presentation.quickadd.QuickAddSheet
 import goods.pocket.app.presentation.settings.SettingsFormat
 import goods.pocket.app.presentation.settings.SettingsFormatEditor
 import goods.pocket.app.presentation.settings.SettingsFormatSheet
+import goods.pocket.app.testing.FontScaleTestActivity
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -83,16 +85,12 @@ class SheetFormViewportTest {
             }
         }
         compose.waitForIdle()
-        val nav = navigationBottom(sheetView)
+        val nav = compose.navigationBottom(sheetView)
         val ime = keyboardInset(sheetView)
-        val safeTop = compose.runOnIdle {
-            val bars = WindowInsetsCompat.Type.systemBars() or
-                WindowInsetsCompat.Type.displayCutout()
-            checkNotNull(ViewCompat.getRootWindowInsets(sheetView)).getInsets(bars).top.toFloat()
-        }
+        val safeTop = compose.runOnIdle { sheetView.safeTopInset().toFloat() }
 
         fun buttonBottom(view: View, keyboard: Int): Float {
-            applyInsets(view, nav, keyboard)
+            compose.applyInsets(view, nav, keyboard)
             val label = if (command.value.hasFailure) "다시 시도" else "저장"
             val button = compose.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode()
             val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode()
@@ -248,32 +246,120 @@ class SheetFormViewportTest {
     }
 
     @Test
+    fun notificationFailureShowsMessageAndRetryWithKeyboardOpen() {
+        val state = mutableStateOf(NotificationSettingsUiState(hasLoaded = true))
+        var retries = 0
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+        compose.setContent {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    NotificationSettingsSheet(
+                        state = state.value,
+                        onSave = { state.value = state.value.copy(hasSaveFailure = true) },
+                        onRetrySave = { retries++ },
+                        onRetryLoad = {},
+                        onRetrySync = {},
+                        onOpenSystemSettings = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        val save = compose.onNodeWithText("저장")
+        compose.limitBodyHeight(150.dp)
+        val viewport = compose.onNodeWithTag("sheet_form_scroll").fetchSemanticsNode().boundsInRoot
+
+        assertEquals(with(compose.density) { 150.dp.toPx() }, viewport.height, 1f)
+        save.assertIsDisplayed().performClick()
+        compose.onNodeWithText("알림 설정을 저장하지 못했어요. 입력한 내용은 유지돼요.").assertIsDisplayed()
+        compose.onNodeWithText("다시 시도").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, retries) }
+    }
+
+    @Test
+    fun formScrollsBehindSaveAreaAndLastFieldCanClearTheButton() {
+        compose.setContentWithoutSystemIme {
+            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    QuickAddSheet(
+                        target = QuickAddTarget.COLLECTION_ENTRY,
+                        onTargetChange = {},
+                        onDismiss = {},
+                        onSubmitCollectionEntry = {},
+                        onSubmitEvent = {},
+                    )
+                }
+            }
+        }
+        val bodyNode = compose.onNode(hasScrollAction()).fetchSemanticsNode()
+        val initialSaveNode = compose.onNodeWithText("저장").fetchSemanticsNode()
+        val (body, save) = compose.runOnIdle {
+            bodyNode.boundsInWindow to initialSaveNode.boundsInWindow
+        }
+
+        assertTrue(body.bottom > save.bottom, "Scroll viewport must extend through the save area")
+        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
+            it(0f, 100_000f)
+        }
+        val note = compose.onNodeWithContentDescription("메모").assertIsDisplayed()
+        assertTrue(
+            note.fetchSemanticsNode().boundsInWindow.bottom <= save.top,
+            "Last field must scroll above the fixed save button",
+        )
+        note.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        val sheetView = (note.fetchSemanticsNode().root as ViewRootForTest).view
+        val keyboard = keyboardInset(sheetView)
+        compose.applyInsets(sheetView, compose.navigationBottom(sheetView), keyboard)
+        val noteNode = note.assertIsFocused().assertIsDisplayed().fetchSemanticsNode()
+        val saveNode = compose.onNodeWithText("저장").assertIsDisplayed().fetchSemanticsNode()
+        // 키보드 전환 중 서로 다른 프레임의 좌표를 비교하지 않는다.
+        compose.runOnIdle {
+            val saveTop = saveNode.boundsInWindow.top
+            assertTrue(saveTop < save.top, "IME must move the save button up")
+            assertTrue(
+                noteNode.boundsInWindow.bottom <= saveTop,
+                "Focused last field must clear the button with IME open",
+            )
+        }
+    }
+
+    // 고정 동작을 검사할 때는 짧은 화면에도 폼을 표시할 공간을 남긴다.
+    private fun keyboardInset(view: View): Int = compose.runOnIdle {
+        minOf(with(compose.density) { 240.dp.roundToPx() }, view.rootView.height / 4)
+    }
+}
+
+class LargeFontSheetFormViewportTest {
+    @get:Rule val compose = createAndroidComposeRule<FontScaleTestActivity>()
+
+    @Before
+    fun useAppWindowInsets() {
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+    }
+
+    @Test
     fun longFeedbackAtLargeFontShowsTheWholeRetryButtonWithoutScrolling() {
         val command = mutableStateOf(CommandState())
         var submissions = 0
         compose.setContent {
-            val density = Density(LocalDensity.current.density, fontScale = 2f)
-
-            CompositionLocalProvider(LocalDensity provides density) {
-                ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
-                    GoodsPocketTheme {
-                        Column(Modifier.width(240.dp).height(120.dp)) {
-                            SheetFormBody(
-                                hasFailure = command.value.hasFailure,
-                                footer = {
-                                    SheetSubmitButton(
-                                        label = "Save",
-                                        commandState = command.value,
-                                        enabled = true,
-                                        bottomPadding = 12.dp,
-                                    ) {
-                                        submissions++
-                                        command.value = CommandState(hasFailure = true)
-                                    }
-                                },
-                            ) {
-                                Text("Field", Modifier.height(160.dp))
-                            }
+            ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    Column(Modifier.width(240.dp).height(120.dp)) {
+                        SheetFormBody(
+                            hasFailure = command.value.hasFailure,
+                            footer = {
+                                SheetSubmitButton(
+                                    label = "Save",
+                                    commandState = command.value,
+                                    enabled = true,
+                                    bottomPadding = 12.dp,
+                                ) {
+                                    submissions++
+                                    command.value = CommandState(hasFailure = true)
+                                }
+                            },
+                        ) {
+                            Text("Field", Modifier.height(160.dp))
                         }
                     }
                 }
@@ -286,22 +372,11 @@ class SheetFormViewportTest {
             .performScrollTo().assertIsDisplayed()
     }
 
-    private fun limitBodyTo130Dp(save: SemanticsNodeInteraction) {
-        val view = (save.fetchSemanticsNode().root as ViewRootForTest).view
-        val header = compose.onNodeWithTag("sheet_header").fetchSemanticsNode().size.height
-        val keyboard = compose.runOnIdle {
-            val insets = checkNotNull(ViewCompat.getRootWindowInsets(view))
-            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            view.rootView.height - top - header - with(compose.density) { 130.dp.roundToPx() }
-        }
-
-        applyInsets(view, navigationBottom(view), keyboard)
-    }
-
     private fun tapFullyVisibleRetry(
         body: SemanticsNodeInteraction = compose.onNodeWithTag("sheet_form_scroll"),
     ) {
         val retry = compose.onNodeWithText("Retry").assertIsDisplayed()
+        assertEquals(2f, retry.fetchSemanticsNode().layoutInfo.density.fontScale)
         val button = retry.getUnclippedBoundsInRoot()
         val viewport = body.fetchSemanticsNode().boundsInRoot
 
@@ -325,28 +400,26 @@ class SheetFormViewportTest {
         val command = mutableStateOf(CommandState())
         var retries = 0
         compose.setContent {
-            val density = Density(LocalDensity.current.density, fontScale = 2f)
-
-            CompositionLocalProvider(LocalDensity provides density) {
-                ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
-                    GoodsPocketTheme {
-                        SettingsFormatSheet(
-                            editor = SettingsFormatEditor(format, selected),
-                            command = command.value,
-                            onSelect = {},
-                            onSave = { command.value = CommandState(hasFailure = true) },
-                            onRetry = { retries++ },
-                            onDismiss = {},
-                        )
-                    }
+            ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
+                GoodsPocketTheme {
+                    SettingsFormatSheet(
+                        editor = SettingsFormatEditor(format, selected),
+                        command = command.value,
+                        onSelect = {},
+                        onSave = { command.value = CommandState(hasFailure = true) },
+                        onRetry = { retries++ },
+                        onDismiss = {},
+                    )
                 }
             }
         }
         val save = compose.onNodeWithText("Save")
-        limitBodyTo130Dp(save)
+        compose.limitBodyHeight(130.dp)
         val body = compose.onNode(hasScrollAction())
-        val range = body.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        val viewport = body.fetchSemanticsNode()
+        val range = viewport.config[SemanticsProperties.VerticalScrollAxisRange]
 
+        assertEquals(with(compose.density) { 130.dp.toPx() }, viewport.boundsInRoot.height, 1f)
         assertTrue(range.maxValue() > 0)
         save.performScrollTo().assertIsDisplayed().performClick()
         tapFullyVisibleRetry(body)
@@ -360,43 +433,7 @@ class SheetFormViewportTest {
         val state = mutableStateOf(NotificationSettingsUiState(hasLoaded = true))
         var retries = 0
         compose.setContent {
-            val density = Density(LocalDensity.current.density, fontScale = 2f)
-
-            CompositionLocalProvider(LocalDensity provides density) {
-                ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
-                    GoodsPocketTheme {
-                        NotificationSettingsSheet(
-                            state = state.value,
-                            onSave = { state.value = state.value.copy(hasSaveFailure = true) },
-                            onRetrySave = { retries++ },
-                            onRetryLoad = {},
-                            onRetrySync = {},
-                            onOpenSystemSettings = {},
-                            onDismiss = {},
-                        )
-                    }
-                }
-            }
-        }
-        val save = compose.onNodeWithText("Save")
-        limitBodyTo130Dp(save)
-        save.assertIsDisplayed().performClick()
-        val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode()
-        val viewport = compose.onNodeWithTag("sheet_form_scroll").fetchSemanticsNode().boundsInRoot
-
-        assertTrue(footer.size.height > viewport.height)
-        tapFullyVisibleRetry()
-        compose.runOnIdle { assertEquals(1, retries) }
-        compose.onNodeWithText("Could not save notification settings. Your changes have been kept.")
-            .performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun notificationFailureShowsMessageAndRetryWithKeyboardOpen() {
-        val state = mutableStateOf(NotificationSettingsUiState(hasLoaded = true))
-        var retries = 0
-        compose.setContent {
-            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
+            ProvideLocalizedResources("en", "USD", "yyyy-MM-dd") {
                 GoodsPocketTheme {
                     NotificationSettingsSheet(
                         state = state.value,
@@ -410,86 +447,59 @@ class SheetFormViewportTest {
                 }
             }
         }
-        val save = compose.onNodeWithText("저장")
-        val view = (save.fetchSemanticsNode().root as ViewRootForTest).view
-        val keyboard = compose.runOnIdle {
-            val insets = checkNotNull(ViewCompat.getRootWindowInsets(view))
-            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            // 헤더 72dp와 본문 150dp를 남기는 키보드 전환을 재현한다.
-            view.rootView.height - top - with(compose.density) { 222.dp.roundToPx() }
-        }
-
-        applyInsets(view, navigationBottom(view), keyboard)
+        val save = compose.onNodeWithText("Save")
+        compose.limitBodyHeight(130.dp)
         save.assertIsDisplayed().performClick()
-        compose.onNodeWithText("알림 설정을 저장하지 못했어요. 입력한 내용은 유지돼요.").assertIsDisplayed()
-        compose.onNodeWithText("다시 시도").assertIsDisplayed().performClick()
+        val footer = compose.onNodeWithTag("sheet_form_footer").fetchSemanticsNode()
+        val viewport = compose.onNodeWithTag("sheet_form_scroll").fetchSemanticsNode().boundsInRoot
+
+        assertEquals(with(compose.density) { 130.dp.toPx() }, viewport.height, 1f)
+        assertTrue(footer.size.height > viewport.height)
+        tapFullyVisibleRetry()
         compose.runOnIdle { assertEquals(1, retries) }
+        compose.onNodeWithText("Could not save notification settings. Your changes have been kept.")
+            .performScrollTo().assertIsDisplayed()
+    }
+}
+
+private fun ComposeTestRule.limitBodyHeight(height: Dp) {
+    val header = onNodeWithTag("sheet_header").fetchSemanticsNode()
+    val view = (header.root as ViewRootForTest).view
+    val keyboard = runOnIdle {
+        val body = with(density) { height.roundToPx() }
+
+        view.rootView.height - view.safeTopInset() - header.size.height - body
     }
 
-    @Test
-    fun formScrollsBehindSaveAreaAndLastFieldCanClearTheButton() {
-        compose.setContent {
-            ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
-                GoodsPocketTheme {
-                    QuickAddSheet(
-                        target = QuickAddTarget.COLLECTION_ENTRY,
-                        onTargetChange = {},
-                        onDismiss = {},
-                        onSubmitCollectionEntry = {},
-                        onSubmitEvent = {},
-                    )
-                }
-            }
-        }
-        val body = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInWindow
-        val save = compose.onNodeWithText("저장").fetchSemanticsNode().boundsInWindow
-        assertTrue(body.bottom > save.bottom, "Scroll viewport must extend through the save area")
-        compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
-            it(0f, 100_000f)
-        }
-        val note = compose.onNodeWithContentDescription("메모").assertIsDisplayed()
-        assertTrue(
-            note.fetchSemanticsNode().boundsInWindow.bottom <= save.top,
-            "Last field must scroll above the fixed save button",
-        )
-        note.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
-        val sheetView = (note.fetchSemanticsNode().root as ViewRootForTest).view
-        val keyboard = keyboardInset(sheetView)
-        applyInsets(sheetView, navigationBottom(sheetView), keyboard)
-        val noteNode = note.assertIsFocused().assertIsDisplayed().fetchSemanticsNode()
-        val saveNode = compose.onNodeWithText("저장").assertIsDisplayed().fetchSemanticsNode()
-        // 키보드 전환 중 서로 다른 프레임의 좌표를 비교하지 않는다.
-        compose.runOnIdle {
-            val saveTop = saveNode.boundsInWindow.top
-            assertTrue(saveTop < save.top, "IME must move the save button up")
-            assertTrue(
-                noteNode.boundsInWindow.bottom <= saveTop,
-                "Focused last field must clear the button with IME open",
-            )
-        }
-    }
+    applyInsets(view, navigationBottom(view), keyboard)
+}
 
-    // 고정 동작을 검사할 때는 짧은 화면에도 폼을 표시할 공간을 남긴다.
-    private fun keyboardInset(view: View): Int = compose.runOnIdle {
-        minOf(with(compose.density) { 240.dp.roundToPx() }, view.rootView.height / 4)
-    }
+private fun View.safeTopInset(): Int {
+    val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+    return checkNotNull(ViewCompat.getRootWindowInsets(this)).getInsets(types).top
+}
 
-    private fun navigationBottom(view: View): Int = compose.runOnIdle {
-        val insets = checkNotNull(ViewCompat.getRootWindowInsets(view))
-        insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars()).bottom
-    }
+private fun ComposeTestRule.navigationBottom(view: View): Int = runOnIdle {
+    val insets = checkNotNull(ViewCompat.getRootWindowInsets(view))
+    insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars()).bottom
+}
 
-    private fun applyInsets(view: View, nav: Int, keyboard: Int) {
-        compose.runOnIdle {
-            val original = checkNotNull(ViewCompat.getRootWindowInsets(view))
-            // API 29 이하에서는 하단 시스템 영역이 내비게이션과 키보드를 함께 나타낸다.
-            val bottom = if (Build.VERSION.SDK_INT < 30) maxOf(nav, keyboard) else nav
-            val insets = WindowInsetsCompat.Builder(original)
-                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
-                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
-                .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
-                .build()
-            ViewCompat.dispatchApplyWindowInsets(view, insets)
+private fun ComposeTestRule.applyInsets(view: View, nav: Int, keyboard: Int) {
+    runOnIdle {
+        val original = checkNotNull(ViewCompat.getRootWindowInsets(view))
+        // API 29 이하에서는 하단 시스템 영역이 내비게이션과 키보드를 함께 나타낸다.
+        val bottom = if (Build.VERSION.SDK_INT < 30) maxOf(nav, keyboard) else nav
+        val insets = WindowInsetsCompat.Builder(original)
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
+            .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
+            .build()
+
+        if (Build.VERSION.SDK_INT < 30) {
+            // AndroidX가 창에 인셋을 다시 요청해도 같은 단계의 값을 유지한다.
+            ViewCompat.setOnApplyWindowInsetsListener(view.parent as View) { _, _ -> insets }
+            ViewCompat.setWindowInsetsAnimationCallback(view, null)
         }
+        ViewCompat.dispatchApplyWindowInsets(view, insets)
     }
 }
