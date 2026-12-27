@@ -62,9 +62,7 @@ class NotificationDeliveryTest {
                 posted.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
             )
             assertTrue(posted.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                assertEquals(REMINDER_CHANNEL_ID, posted.notification.channelId)
-            }
+            assertEquals(REMINDER_CHANNEL_ID, posted.notification.channelId)
 
             fixture.sendDueBroadcast(reminder)
             assertEquals(posted.postTime, fixture.awaitPosted(reminder.id).postTime)

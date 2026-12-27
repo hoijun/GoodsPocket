@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import goods.pocket.app.MainActivity
 import goods.pocket.app.R
@@ -78,17 +77,15 @@ internal class AndroidReminderAlarms(private val context: Context) {
     }
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            notifications.createNotificationChannel(
-                NotificationChannel(
-                    REMINDER_CHANNEL_ID,
-                    context.getString(R.string.notification_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = context.getString(R.string.notification_channel_description)
-                },
-            )
-        }
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                REMINDER_CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notification_channel_description)
+            },
+        )
     }
 
     private fun alarmIntent(reminder: ScheduledReminder): Intent =

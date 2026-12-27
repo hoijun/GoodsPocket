@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.Lifecycle
 import goods.pocket.app.R
 import goods.pocket.app.domain.notification.NotificationPermission
@@ -80,6 +81,7 @@ internal class AndroidNotificationPermissionHost(private val activity: Component
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun launchRequest() {
         AndroidNotificationPermissionBridge.markSystemRequestStarted()
         try {
@@ -184,9 +186,9 @@ internal class AndroidNotificationPermissionState(context: Context) {
                 NotificationPermission.NOT_REQUESTED
             }
         }
-        val channelBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        val channelBlocked =
             notifications.getNotificationChannel(REMINDER_CHANNEL_ID)?.importance ==
-            NotificationManager.IMPORTANCE_NONE
+                NotificationManager.IMPORTANCE_NONE
         return if (notifications.areNotificationsEnabled() && !channelBlocked) {
             NotificationPermission.GRANTED
         } else {
