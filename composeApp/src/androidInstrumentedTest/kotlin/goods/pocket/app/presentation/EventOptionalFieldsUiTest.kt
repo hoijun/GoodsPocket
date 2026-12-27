@@ -285,7 +285,7 @@ class EventOptionalFieldsUiTest {
         compose.onNodeWithContentDescription(
             "메모",
         ).performScrollTo().performTextReplacement("저장하지 않을 메모")
-        compose.onNodeWithContentDescription("닫기").performClick()
+        compose.tapSheetAction(compose.onNodeWithContentDescription("닫기"))
         compose.onNodeWithText("변경사항 저장").assertDoesNotExist()
         compose.runOnIdle { assertNull(submitted) }
     }

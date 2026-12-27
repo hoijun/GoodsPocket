@@ -2,6 +2,7 @@ package goods.pocket.app.presentation
 
 import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -27,6 +28,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -200,7 +203,7 @@ class ActivityRecreationTest {
         compose.onNodeWithContentDescription("Price").assertTextEquals("12000")
         compose.onNodeWithContentDescription("Category").assertTextEquals("goods")
         compose.onNodeWithContentDescription("Series").assertTextEquals("Retained series")
-        compose.onNodeWithText("Save").performClick()
+        saveRestoredDraft("Save")
         compose.waitUntil(10_000) {
             runBlocking { createdEntries().count { it.name == QUICK_NAME } == 1 }
         }
@@ -271,7 +274,7 @@ class ActivityRecreationTest {
 
         compose.onNodeWithContentDescription("Item name").assertTextEquals(EDITED_NAME)
         compose.onNodeWithContentDescription("Note").assertTextEquals("Unsaved editor note")
-        compose.onNodeWithText("Save Changes").performClick()
+        saveRestoredDraft("Save Changes")
         compose.waitUntil(10_000) {
             runBlocking { entries.getEntry(EDIT_ID)?.name == EDITED_NAME }
         }
@@ -327,7 +330,7 @@ class ActivityRecreationTest {
         }
         compose.onNodeWithContentDescription("Event name").assertTextEquals(EVENT_QUICK_NAME)
         compose.onNodeWithContentDescription("Target date").assertTextEquals("2030-04-05")
-        compose.onNodeWithText("Save").performClick()
+        saveRestoredDraft("Save")
         compose.waitUntil(10_000) {
             runBlocking { createdEvents().count { it.title == EVENT_QUICK_NAME } == 1 }
         }
@@ -395,7 +398,7 @@ class ActivityRecreationTest {
 
         compose.onNodeWithContentDescription("Title").assertTextEquals(EVENT_EDITED_NAME)
         compose.onNodeWithContentDescription("Scheduled Date").assertTextEquals("2030-05-06")
-        compose.onNodeWithText("Save Changes").performClick()
+        saveRestoredDraft("Save Changes")
         compose.waitUntil(10_000) {
             runBlocking { events.getEvents().any { it.title == EVENT_EDITED_NAME } }
         }
@@ -446,6 +449,19 @@ class ActivityRecreationTest {
         compose.onNodeWithContentDescription("Quick Add").performClick()
         compose.onNodeWithContentDescription("Item name").assertTextEquals("")
         assertEquals(0, runBlocking { createdEntries().count { it.name == QUICK_NAME } })
+    }
+
+    private fun saveRestoredDraft(label: String) {
+        val save = compose.onNodeWithText(label)
+        val view = (save.fetchSemanticsNode().root as ViewRootForTest).view
+        // 재생성 직후에는 복원된 값이 보여도 이전 창의 키보드가 닫히는 중일 수 있다.
+        compose.waitUntil(10_000) {
+            compose.runOnUiThread {
+                val insets = ViewCompat.getRootWindowInsets(view)
+                view.hasWindowFocus() && insets?.isVisible(WindowInsetsCompat.Type.ime()) == false
+            }
+        }
+        compose.tapSheetAction(save)
     }
 
     private fun launch() {

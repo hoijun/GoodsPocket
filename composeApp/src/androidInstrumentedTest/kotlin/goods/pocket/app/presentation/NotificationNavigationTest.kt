@@ -411,7 +411,7 @@ class NotificationNavigationTest {
     }
 
     private fun closeSheet() {
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.tapSheetAction(compose.onNodeWithContentDescription("Close"))
         compose.waitForIdle()
     }
 

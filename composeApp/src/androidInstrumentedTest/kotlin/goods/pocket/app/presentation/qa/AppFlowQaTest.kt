@@ -29,6 +29,7 @@ import goods.pocket.app.domain.event.EventType
 import goods.pocket.app.presentation.GoodsPocketApp
 import goods.pocket.app.presentation.designsystem.GoodsPocketTheme
 import goods.pocket.app.presentation.scrollAboveFooter
+import goods.pocket.app.presentation.tapSheetAction
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -491,7 +492,7 @@ class AppFlowQaTest {
         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
     private fun closeSheet() {
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.tapSheetAction(compose.onNodeWithContentDescription("Close"))
         compose.waitForIdle()
     }
 
