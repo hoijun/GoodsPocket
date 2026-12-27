@@ -3,6 +3,7 @@ package goods.pocket.app.presentation.events.editor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -75,6 +79,7 @@ internal fun EventLinkedEntryPicker(
     var expanded by remember { mutableStateOf(false) }
     var anchorWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    val touchMode = LocalInputModeManager.current.inputMode == InputMode.Touch
     val focusManager = LocalFocusManager.current
     val pickerFocus = remember { FocusRequester() }
     val available = collection.entries.mapNotNull { entry ->
@@ -118,15 +123,16 @@ internal fun EventLinkedEntryPicker(
             lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
         )
-        Box(Modifier.fillMaxWidth()) {
+        // 터치 시 선택란이 비활성화되어도 포커스가 첫 입력란으로 돌아가지 않게 한다.
+        Box(
+            Modifier.fillMaxWidth().focusRequester(pickerFocus).focusable(enabled = touchMode),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)
                     .onSizeChanged { anchorWidth = it.width }
                     .clip(shape).border(1.dp, outline, shape)
-                    .focusRequester(pickerFocus)
                     .clickable(enabled = canOpen, role = Role.Button) {
-                        // 키보드 모드에서 포커스만 해제하면 첫 입력란이 다시 선택된다.
-                        if (!pickerFocus.requestFocus()) focusManager.clearFocus()
+                        pickerFocus.requestFocus()
                         expanded = true
                     }
                     .semantics { contentDescription = label }
@@ -183,6 +189,10 @@ internal fun EventLinkedEntryPicker(
                                 )
                             },
                             onClick = {
+                                // 키보드 탐색 중 마지막 연결을 해제하면 선택란이 비활성화된다.
+                                if (!touchMode && available.isEmpty()) {
+                                    focusManager.moveFocus(FocusDirection.Next)
+                                }
                                 onSelected(option.id)
                                 expanded = false
                             },

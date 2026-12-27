@@ -143,16 +143,22 @@ class FormControlAlignmentTest {
         compose.setContent {
             ProvideLocalizedResources("ko", "KRW", "yyyy-MM-dd") {
                 GoodsPocketTheme {
-                    EventLinkedEntryPicker(loaded, selectedId.value, true, {}) {
-                        selectedId.value = it
+                    Column {
+                        QuickAddField("행사", "이벤트 이름", {})
+                        EventLinkedEntryPicker(loaded, selectedId.value, true, {}) {
+                            selectedId.value = it
+                        }
                     }
                 }
             }
         }
+        val name = compose.onNodeWithContentDescription("이벤트 이름")
+        name.performClick().assertIsFocused()
         compose.onNodeWithText("연결된 굿즈를 불러올 수 없어요").assertExists()
         compose.onNodeWithContentDescription("연결된 굿즈").performClick()
         compose.onNodeWithText("연결 안 함").performClick()
         compose.onNodeWithContentDescription("연결된 굿즈").assertIsNotEnabled()
+        name.assertIsNotFocused()
         compose.onNodeWithText("연결할 굿즈가 없어요").assertExists()
         compose.runOnIdle { assertEquals(null, selectedId.value) }
     }
@@ -223,9 +229,11 @@ class FormControlAlignmentTest {
         compose.onNodeWithContentDescription("연결된 굿즈").performClick()
         name.assertIsNotFocused()
         compose.onNodeWithText("바로 선택 · 보유 중").performClick()
+        name.assertIsNotFocused()
         compose.runOnIdle { assertEquals("direct", chosen.value) }
         compose.onNodeWithContentDescription("연결된 굿즈").performClick()
         compose.onNodeWithText("연결 안 함").performClick()
+        name.assertIsNotFocused()
         compose.runOnIdle { assertEquals(null, chosen.value) }
     }
 

@@ -2,18 +2,26 @@ package goods.pocket.app.presentation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import goods.pocket.app.domain.collection.CollectionEntry
 import goods.pocket.app.domain.collection.CollectionEntryStatus
 import goods.pocket.app.domain.event.Event
@@ -175,6 +183,20 @@ class EventOptionalFieldsUiTest {
 
     @Test
     fun failedCollectionReadAllowsExplicitUnlinkAndReloadDoesNotUndoIt() {
+        compose.withTouchMode(true) {
+            verifyUnlinkAfterReadFailure { performClick() }
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun unlinkWithEnterKeepsFocusOffTheTitle() = compose.withTouchMode(false) {
+        verifyUnlinkAfterReadFailure {
+            requestFocus().assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        }
+    }
+
+    private fun verifyUnlinkAfterReadFailure(activate: SemanticsNodeInteraction.() -> Unit) {
         val event = Event(
             "event",
             "팝업 방문",
@@ -200,10 +222,14 @@ class EventOptionalFieldsUiTest {
                 }
             }
         }
+        val title = compose.onNodeWithContentDescription("제목")
+        title.performClick().assertIsFocused()
         val picker = compose.onNodeWithContentDescription("연결된 굿즈")
-        compose.scrollAboveFooter(picker).assertIsEnabled().performClick()
-        compose.onNodeWithText("연결 안 함").performClick()
+        compose.scrollAboveFooter(picker).assertIsEnabled().activate()
+        title.assertIsNotFocused()
+        compose.onNodeWithText("연결 안 함").activate()
         picker.assertIsNotEnabled()
+        title.assertIsNotFocused()
         compose.onNodeWithText("연결할 굿즈가 없어요").assertDoesNotExist()
         compose.scrollAboveFooter(compose.onNodeWithText("다시 불러오기")).performClick()
         compose.onNodeWithText("연결 안 함").assertExists()
