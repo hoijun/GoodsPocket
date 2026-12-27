@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -96,8 +98,9 @@ class NotificationNavigationTest {
         val events = dialogText("Event reminders")
         compose.runOnIdle { session.shell.openNotificationSettings() }
         waitFor(events)
-        compose.onNode(dialogText("Reservation release reminders")).performClick()
-        compose.onNode(events).performClick()
+        compose.onNode(dialogText("Reservation release reminders"))
+            .assertIsDisplayed().performClick().assertIsOn()
+        compose.onNode(events).assertIsDisplayed().performClick().assertIsOn()
         compose.onNode(dialogText("Save")).performClick()
         compose.waitUntil(10_000) {
             !session.shell.state.value.isNotificationSettingsOpen && gateway.scheduled.size == 4
@@ -113,7 +116,7 @@ class NotificationNavigationTest {
                 ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
             )
         }
-        compose.onNode(events).performClick()
+        compose.onNode(events).assertIsDisplayed().performClick().assertIsOff()
         compose.onNode(dialogText("Save")).performClick()
         waitFor(dialogText("Retry reminder scheduling"))
         assertEquals(reservations, gateway.scheduled)
@@ -134,7 +137,7 @@ class NotificationNavigationTest {
         }
 
         openSettings()
-        compose.onNode(toggle).performClick()
+        compose.onNode(toggle).assertIsDisplayed().performClick().assertIsOn()
         compose.onNode(dialogText("Save")).performClick()
         compose.waitUntil(10_000) {
             !session.shell.state.value.isNotificationSettingsOpen &&
@@ -147,7 +150,7 @@ class NotificationNavigationTest {
                 ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
             )
         }
-        compose.onNode(toggle).performClick()
+        compose.onNode(toggle).assertIsDisplayed().performClick().assertIsOff()
         compose.onNode(dialogText("Save")).performClick()
         compose.waitUntil(10_000) { !session.shell.state.value.isNotificationSettingsOpen }
         val state = session.notifications.state.value
@@ -170,7 +173,8 @@ class NotificationNavigationTest {
                 ReminderMessages("예약", "이벤트", "내일", "오늘", "내일", "오늘"),
             )
         }
-        compose.onNode(dialogText("Reservation release reminders")).performClick()
+        compose.onNode(dialogText("Reservation release reminders"))
+            .assertIsDisplayed().performClick().assertIsOn()
         compose.onNodeWithContentDescription("Hour (0–23)")
             .performScrollTo().performTextReplacement("19")
         compose.onNode(dialogText("Save")).performClick()

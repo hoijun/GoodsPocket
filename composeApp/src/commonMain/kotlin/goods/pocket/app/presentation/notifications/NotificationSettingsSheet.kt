@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -331,6 +332,7 @@ private fun NotificationToggle(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .focusProperties { canFocus = enabled }
             .toggleable(
                 value = checked,
                 enabled = enabled,
